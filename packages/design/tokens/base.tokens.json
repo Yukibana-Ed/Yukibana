@@ -54,7 +54,19 @@
       "function": { "$value": { "colorSpace": "oklch", "components": [0.46, 0.13, 245] } },
       "string": { "$value": { "colorSpace": "oklch", "components": [0.46, 0.1, 165] } },
       "number": { "$value": { "colorSpace": "oklch", "components": [0.52, 0.13, 55] } },
-      "comment": { "$value": { "colorSpace": "oklch", "components": [0.47, 0.018, 260] } }
+      "comment": { "$value": { "colorSpace": "oklch", "components": [0.47, 0.018, 260] } },
+      "current-line": {
+        "$value": { "colorSpace": "oklch", "components": [0.9387, 0.0092, 258.3] },
+        "$description": "The editor's current line: a step from code.bg past sunken."
+      },
+      "selection": {
+        "$value": { "colorSpace": "oklch", "components": [0.5, 0.11, 245], "alpha": 0.2 },
+        "$description": "Selected text in the editor: info, faint, over code.bg."
+      },
+      "suggestion": {
+        "$value": { "colorSpace": "oklch", "components": [0.91, 0.04, 245] },
+        "$description": "The chosen row of the editor's suggestions: info's hue a step past info-bg, which is too faint to find on a widget."
+      }
     },
     "chip": {
       "$description": "Tinted chips: a pale fill and a dark label of one hue. A status chip also carries an icon (check for Graded, circle for Open, pencil for Draft).",

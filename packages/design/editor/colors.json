@@ -1,0 +1,52 @@
+{
+    "light": {
+        "background": "#f1f4f8",
+        "currentLine": "#e7ebf1",
+        "selection": "#1f689d33",
+        "cursor": "#141b25",
+        "lineNumber": "#4f5359",
+        "activeLineNumber": "#141b25",
+        "text": {
+            "plain": "#1b222d",
+            "comment": "#4d525b",
+            "keyword": "#653c9c",
+            "function": "#00548e",
+            "string": "#005f43",
+            "number": "#814100"
+        },
+        "widget": {
+            "background": "#ffffff",
+            "border": "#dadee4",
+            "hover": "#ebeef3",
+            "ink": "#141b25",
+            "soft": "#555b65",
+            "chosen": "#cce5fb",
+            "match": "#1f689d"
+        }
+    },
+    "dark": {
+        "background": "#0e1218",
+        "currentLine": "#171c23",
+        "selection": "#87c6f240",
+        "cursor": "#e8ebf0",
+        "lineNumber": "#989fa9",
+        "activeLineNumber": "#e8ebf0",
+        "text": {
+            "plain": "#e1e5eb",
+            "comment": "#9a9fa7",
+            "keyword": "#c9a3f5",
+            "function": "#80c7f8",
+            "string": "#82d9b4",
+            "number": "#f6b575"
+        },
+        "widget": {
+            "background": "#12161d",
+            "border": "#262c34",
+            "hover": "#1d222a",
+            "ink": "#e8ebf0",
+            "soft": "#a2a8b1",
+            "chosen": "#163045",
+            "match": "#87c6f2"
+        }
+    }
+}
