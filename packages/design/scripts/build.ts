@@ -1,11 +1,12 @@
-/** Writes the generated stylesheets: css/tokens.css from the token files, and css/base.css from its parts in
- *  css/base/. `--check` writes nothing and exits non-zero if a committed file is not what its sources build to, which is
+/** Writes the generated files: css/tokens.css and editor/colors.json from the token files, and css/base.css from its
+ *  parts in css/base/. `--check` writes nothing and exits non-zero if a committed file is not what its sources build to, which is
  *  how CI catches a token or a part edited without a rebuild. */
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BASE_PARTS, concatBase } from '../src/base.ts';
-import { compileCss, parseTokens } from '../src/tokens.ts';
+import { editorJson } from '../src/editor.ts';
+import { compileCss, parseTokens, type Token } from '../src/tokens.ts';
 
 const at = (p: string): string => fileURLToPath(new URL('../' + p, import.meta.url));
 const read = (p: string): unknown => JSON.parse(readFileSync(at(p), 'utf8'));
@@ -16,8 +17,14 @@ if (unlisted.length > 0) {
     process.exit(1);
 }
 
+const light = parseTokens(read('tokens/base.tokens.json'));
+const dark = parseTokens(read('tokens/dark.tokens.json'));
+/** The dark theme as a full set: every light token, with the dark file's colours in place. */
+const darkFull: Token[] = light.map(t => dark.find(d => d.path.join('.') === t.path.join('.')) ?? t);
+
 const outputs: [string, string][] = [
-    ['css/tokens.css', compileCss(parseTokens(read('tokens/base.tokens.json')), parseTokens(read('tokens/dark.tokens.json')))],
+    ['css/tokens.css', compileCss(light, dark)],
+    ['editor/colors.json', editorJson(light, darkFull)],
     ['css/base.css', concatBase(BASE_PARTS.map(name => ({ name, css: readFileSync(at(`css/base/${name}.css`), 'utf8') })))],
 ];
 
