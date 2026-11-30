@@ -162,11 +162,14 @@
     border-color: var(--yk-line-strong);
     color: var(--yk-ok);
 }
+/* No padding: the browser's (1px 6px) would leave a narrower content box than the icon in a button made smaller than
+   28px, and the icon's grid track would then start at the padding and spill to the right, off centre. */
 .yk-icon-btn {
     display: inline-grid;
     place-items: center;
     width: 28px;
     height: 28px;
+    padding: 0;
     border: 0;
     border-radius: var(--yk-radius-sm);
     background: transparent;
