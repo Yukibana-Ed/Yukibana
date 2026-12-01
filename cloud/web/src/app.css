@@ -392,6 +392,21 @@
     form.stack > .yk-btn {
         justify-self: start;
     }
+    /* A field whose control is not one input, such as a segmented choice: its name on top, as a label's is. */
+    form.stack .field {
+        display: grid;
+        gap: var(--yk-space-1);
+        justify-items: start;
+        font-size: var(--yk-font-size-sm);
+        font-weight: var(--yk-font-weight-bold);
+    }
+    form.stack .field > .yk-segmented {
+        font-weight: var(--yk-font-weight-regular);
+    }
+    /* What is typed as code, a slug or a repository's name. */
+    .yk-input.mono {
+        font-family: var(--yk-font-family-mono);
+    }
     form.stack:not(:last-child) {
         margin-bottom: var(--yk-space-3);
     }
@@ -640,28 +655,6 @@
         gap: var(--yk-space-2) var(--yk-space-4);
         align-items: center;
     }
-    /* The recommended templates on a project page: one bordered card each, its name, the repository and a sentence,
-       and beside them the button that sends the teacher to GitHub's "Use this template". */
-    ul.templates {
-        display: grid;
-        gap: var(--yk-space-3);
-        padding: 0;
-        list-style: none;
-    }
-    ul.templates li {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--yk-space-2) var(--yk-space-4);
-        align-items: center;
-        justify-content: space-between;
-        padding: var(--yk-space-3);
-        border: 1px solid var(--yk-line);
-        border-radius: var(--yk-radius-md);
-    }
-    ul.templates li p {
-        margin: var(--yk-space-1) 0 0;
-    }
-
     /* Code blocks (#lib/CodeBlock.svelte), the docs site's Expressive Code frames: the page's own <pre> look (a bordered
        box that wraps) is undone inside one, where the frame is the box and long lines scroll. A file's block has the
        dock bar with the file as its one, current tab, as on the docs site. */
@@ -755,18 +748,13 @@
         gap: var(--yk-space-3);
         justify-items: start;
     }
-    section.publishing .panel > :is(pre, .scroll, form.pick, .linked, .more, ul.templates, fieldset) {
+    section.publishing .panel > :is(pre, .scroll, form.pick, form.link, .linked, .more, fieldset) {
         justify-self: stretch;
     }
     section.publishing .panel > pre {
         margin: 0;
     }
-    section.publishing ul.templates {
-        margin: 0;
-    }
-    section.publishing:has(input[name='source'][value='existing']:checked) .panel[data-source='existing'],
-    section.publishing:not(:has(input[name='source'])) .panel[data-source='existing'],
-    section.publishing:has(input[name='source'][value='new']:checked) .panel[data-source='new'],
+    section.publishing .panel[data-source='existing'],
     section.publishing:has(input[name='method'][value='github']:checked) .panel[data-method='github'],
     section.publishing:has(input[name='method'][value='token']:checked) .panel[data-method='token'],
     section.publishing:has(input[name='method'][value='cli']:checked) .panel[data-method='cli'] {

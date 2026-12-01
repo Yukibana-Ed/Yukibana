@@ -16,8 +16,6 @@
  *  page on a sibling subdomain. Nothing about them is stored server-side.
  */
 
-import { uuidOf, type EditionId, type ProjectId } from '#lib/ids.ts';
-
 /** The GitHub token cookie's name. */
 export const GITHUB_COOKIE = '__Host-yukibana-github';
 /** The connection-in-flight cookie's name. */
@@ -118,8 +116,11 @@ export async function openToken(value: string | undefined, sub: string, key: Cry
     return v['token'];
 }
 
-/** A connection in flight: what `?/connectGithub` started, and what
- *  `/auth/github/return` must find before it asks GitHub anything. */
+/** A connection in flight: what `POST /auth/github/connect` started, and
+ *  what `/auth/github/return` must find before it asks GitHub anything. It
+ *  names no page to go back to: the connection runs in a window of its own,
+ *  which ends on `/auth/github/done` and closes, and the page that opened it
+ *  is still where it was, with whatever was typed into it. */
 export interface GitHubState {
     /** The random value sent to GitHub as `state`, which GitHub sends back:
      *  a return whose `state` is not this one is not this browser's. */
@@ -127,18 +128,11 @@ export interface GitHubState {
     /** The Supabase id of the person who pressed Connect: a return to
      *  anybody else's session is refused. */
     readonly sub: string;
-    /** The edition and project whose page Connect was pressed on, to go back to. */
-    readonly edition: EditionId;
-    readonly project: ProjectId;
-    /** True iff Connect was pressed while changing an existing link
-     *  (`?relink`), so that the return shows the picker again rather than
-     *  the link being changed. */
-    readonly relink: boolean;
 }
 
 /** Seals `s` for the state cookie, valid for `GITHUB_STATE_SECONDS` from `now`. */
 export const sealState = (s: GitHubState, key: CryptoKey, now: Date): Promise<string> =>
-    seal(GITHUB_STATE_COOKIE, { ...s, expires: now.getTime() + GITHUB_STATE_SECONDS * 1000 }, key);
+    seal(GITHUB_STATE_COOKIE, { state: s.state, sub: s.sub, expires: now.getTime() + GITHUB_STATE_SECONDS * 1000 }, key);
 
 /** The connection in the state cookie `value`, or null when it is absent,
  *  does not open, or has expired by `now`. Whose it is, is the caller's
@@ -148,8 +142,6 @@ export async function openState(value: string | undefined, key: CryptoKey, now: 
     const v = await open(GITHUB_STATE_COOKIE, value, key);
     if (v === null || typeof v['expires'] !== 'number' || v['expires'] <= now.getTime()) return null;
     const { state, sub } = v;
-    const edition = uuidOf<EditionId>(typeof v['edition'] === 'string' ? v['edition'] : null);
-    const project = uuidOf<ProjectId>(typeof v['project'] === 'string' ? v['project'] : null);
-    if (typeof state !== 'string' || typeof sub !== 'string' || edition === null || project === null) return null;
-    return { state, sub, edition, project, relink: v['relink'] === true };
+    if (typeof state !== 'string' || typeof sub !== 'string') return null;
+    return { state, sub };
 }

@@ -2,9 +2,10 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { workerConfig } from '#lib/server/worker.ts';
 
-/** Where a return from GitHub with no connection in flight lands, as when
- *  somebody installs the App from github.com: there is nothing to finish,
- *  only somewhere to go. Reads nothing; a 404 where the GitHub App is not
+/** Where the window GitHub was opened in ends: after Connect GitHub, or
+ *  after "Add repositories" (a return with no connection in flight). Reads
+ *  nothing; the page tells the pages of this site open in this browser that
+ *  GitHub changed, and closes. A 404 where the GitHub App is not
  *  configured. */
 export const load: PageServerLoad = () => {
     if (workerConfig().github === null) error(404, 'This registry does not link projects to GitHub.');

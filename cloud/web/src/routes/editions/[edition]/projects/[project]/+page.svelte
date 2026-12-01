@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import Tabs from '#lib/Tabs.svelte';
   import Chip from '#lib/Chip.svelte';
   import Confirm from '#lib/Confirm.svelte';
@@ -9,7 +10,12 @@
   import { viewer } from '#lib/viewer.svelte.ts';
   import { local } from '#lib/wall-time.ts';
   import { ideUrl } from '#lib/ide.ts';
-  import { useTemplateUrl } from '#lib/templates.ts';
+  import { newRepositoryUrl, type NewRepository } from '#lib/templates.ts';
+  import { postAction } from '#lib/action.ts';
+  import { GitHubState, openGitHubWindow } from '#lib/github/access.svelte.ts';
+  import RepositoryChoice from '#lib/github/RepositoryChoice.svelte';
+  import WaitForRepository from '#lib/github/WaitForRepository.svelte';
+  import type { Pickable } from '#lib/github/types.ts';
   import { hold, live, refresh } from '#lib/live.svelte.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import { handInsOf } from '#lib/hand-ins.ts';
@@ -82,8 +88,37 @@
   const choosing = $derived(gh !== null && data.owner && (gh.link === null || gh.relink));
   // The command that publishes this project from a checkout.
   const cli = $derived(`$ yukibana publish --project ${p.project_id}`);
-  // The templates a new project can start from: an owner's, where the GitHub App is configured.
-  const templates = $derived(gh !== null && data.owner ? gh.templates : []);
+  // The person's GitHub, asked only while an owner is choosing a repository (#lib/github/access.svelte.ts).
+  const github = new GitHubState();
+  $effect(() => {
+    return choosing ? github.watch() : undefined;
+  });
+  let repositoryMode = $state<'new' | 'existing'>('existing');
+  let existing = $state('');
+  let plan = $state<NewRepository | null>(null);
+  let linkFailure = $state<string | null>(null);
+  let waiting = $state<{ plan: NewRepository; url: string } | null>(null);
+  const waitingAccount = $derived(waiting !== null && github.current?.connected ? github.current.accounts.find((a) => a.login === waiting?.plan.owner) : undefined);
+  /** A new repository for this project: GitHub's new-repository page opens beside this one, filled in, and the page
+   *  links the repository once the App sees it. */
+  function createRepository(e: SubmitEvent): void {
+    if (repositoryMode !== 'new') return;
+    e.preventDefault();
+    if (plan === null) return;
+    const url = newRepositoryUrl(plan, p.title);
+    openGitHubWindow(url);
+    linkFailure = null;
+    waiting = { plan, url };
+  }
+  async function linkFound(r: Pickable): Promise<void> {
+    waiting = null;
+    try {
+      await postAction(actionIn('releases', 'linkRepository'), { repository_id: r.id });
+      await goto('?tab=releases#repository', { invalidateAll: true });
+    } catch (err) {
+      linkFailure = `Linking ${r.fullName} failed: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
   // The ways this person may publish, the recommended first. A link needs the GitHub App, a token an owner, the CLI
   // someone who may edit the edition's projects.
   const methods = $derived([
@@ -91,10 +126,9 @@
     ...(data.owner ? [{ id: 'token', title: 'Project token', blurb: 'Store a token as a secret in any CI, GitHub Actions included.' }] : []),
     ...(p.can_edit ? [{ id: 'cli', title: 'CLI', blurb: 'Publish from a checkout on your computer, signed in as staff.' }] : []),
   ]);
-  // Which card each choice starts on: what the address asks (`?source=new`, `?method=token`), so a link can open a
-  // choice and a token form's answer comes back to the token panel; else the first. A token just made is on the token
-  // panel whatever the address says, since its secret is shown there once.
-  const source = $derived(page.url.searchParams.get('source') === 'new' && templates.length > 0 ? 'new' : 'existing');
+  // Which card the choice starts on: what the address asks (`?method=token`), so a link can open a choice and a token
+  // form's answer comes back to the token panel; else the first. A token just made is on the token panel whatever the
+  // address says, since its secret is shown there once.
   const method = $derived.by(() => {
     const asked = form?.token ? 'token' : page.url.searchParams.get('method');
     return methods.find((m) => m.id === asked)?.id ?? methods[0]?.id ?? '';
@@ -286,10 +320,8 @@ jobs:
     </section>
   {/if}
 
-  <!-- How releases get here, in two choices: where the project comes from (a repository that exists, or a new one
-       from a template), and, for one that exists, how it publishes. Each choice is a row of radio cards and shows only
-       the panel of the card chosen, by CSS (`:has`), so it works without JavaScript and nothing else is on screen. The
-       first choice is left out where there are no templates to offer. -->
+  <!-- How releases get here: a row of radio cards, one per way of publishing, which shows only the panel of the card
+       chosen, by CSS (`:has`), so it works without JavaScript and nothing else is on screen. -->
   {#if p.can_edit || gh !== null}
     <section class="publishing">
       <h2>Publishing</h2>
@@ -298,42 +330,6 @@ jobs:
           No releases yet. A release is two archives built from the project's repository: the starter students get, and
           the whole project for staff.
         </p>
-      {/if}
-
-      {#if templates.length > 0}
-        <fieldset class="choices">
-          <legend>Start from</legend>
-          <label class="choice">
-            <input type="radio" name="source" value="existing" checked={source === 'existing'} />
-            <b>Publish an existing project</b>
-            <span>The project is already in a repository.</span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="source" value="new" checked={source === 'new'} />
-            <b>Create a new project</b>
-            <span>Start a repository from a template.</span>
-          </label>
-        </fieldset>
-      {/if}
-
-      {#if templates.length > 0}
-        <div class="panel" data-source="new">
-          <ul class="templates">
-            {#each templates as t (t.repository)}
-              <li>
-                <div>
-                  <strong>{t.name}</strong> <span class="note">{t.repository}</span>
-                  <p class="note">{t.description}</p>
-                </div>
-                <a class="yk-btn yk-btn--secondary" href={useTemplateUrl(t)} target="_blank" rel="noreferrer" aria-label="Use template {t.name}">Use template</a>
-              </li>
-            {/each}
-          </ul>
-          <p class="note">
-            GitHub makes the repository, under your account or an organisation, with the publishing workflow already in it.
-            Then come back, choose <b>Publish an existing project</b>, and link it.
-          </p>
-        </div>
       {/if}
 
       <div class="panel" data-source="existing">
@@ -396,59 +392,24 @@ jobs:
                   published from runs on a tag.
                 </p>
               {/if}
-              {#if !gh.connected}
-                <form method="POST" action={actionIn('releases', 'connectGithub')} class="row">
-                  {#if gh.relink}<input type="hidden" name="relink" value="1" />{/if}
-                  <button class="yk-btn yk-btn--primary">Connect GitHub</button>
-                  <span class="note">GitHub asks you to authorise the Yukibana Cloud App; you need admin or maintain on the repository.</span>
-                </form>
-              {:else if gh.picker !== null && gh.picker.failed !== null}
-                <p class="error">{gh.picker.failed}</p>
-              {:else if gh.picker !== null && gh.picker.repositories.length > 0}
-                <form method="POST" action={actionIn('releases', 'linkRepository')} class="row pick">
-                  <label class="sr-only" for="repository-id">Repository</label>
-                  <select id="repository-id" class="yk-input" name="repository_id" required>
-                    {#each gh.picker.repositories as r (r.id)}
-                      <option value={r.id}>{r.fullName}{r.private ? ' (private)' : ''}</option>
-                    {/each}
-                  </select>
-                  <button class="yk-btn yk-btn--primary">Link</button>
-                </form>
-              {:else}
-                <!-- The list is the signed-in person's own (#lib/server/github-link `pickerFor`): an owner of the edition
-                     who has no admin or maintain on the course repository yet, or no longer, sees nothing here. -->
-                <p class="note">
-                  GitHub shows no repository you administer or maintain. You need admin or maintain on the repository
-                  yourself: ask its administrators, or, if you have it, give the App access to it below.
-                </p>
-              {/if}
+              <form method="POST" action={actionIn('releases', 'linkRepository')} class="stack link" onsubmit={createRepository}>
+                {#if gh.templates.length > 0}
+                  <div class="yk-segmented" role="group" aria-label="Repository">
+                    <button type="button" aria-pressed={repositoryMode === 'existing'} onclick={() => (repositoryMode = 'existing')}>Existing repository</button>
+                    <button type="button" aria-pressed={repositoryMode === 'new'} onclick={() => (repositoryMode = 'new')}>New repository</button>
+                  </div>
+                {/if}
+                <RepositoryChoice {github} templates={gh.templates} suggested={p.slug} install={gh.install} mode={repositoryMode} bind:existing bind:plan />
+                {#if linkFailure !== null}<p class="error">{linkFailure}</p>{/if}
+                {#if waiting !== null}
+                  <WaitForRepository fullName="{waiting.plan.owner}/{waiting.plan.name}" url={waiting.url} account={waitingAccount} onfound={(r) => void linkFound(r)} oncancel={() => (waiting = null)} />
+                {:else if github.current?.connected && github.current.failed === null}
+                  <button class="yk-btn yk-btn--primary" disabled={repositoryMode === 'new' ? plan === null : existing === ''}>{repositoryMode === 'new' ? 'Create and link' : 'Link'}</button>
+                {/if}
+              </form>
             {/if}
 
             <div class="more">
-              {#if choosing && gh.connected}
-                <!-- Open by itself when there is nothing to pick from: then it is the only way forward. -->
-                <details open={gh.picker !== null && gh.picker.failed === null && gh.picker.repositories.length === 0}>
-                  <summary>Repository not listed?{#if gh.picker?.truncated} <span class="muted">Not every repository is shown.</span>{/if}</summary>
-                  <div class="body">
-                    <form method="POST" action={actionIn('releases', 'linkRepository')} class="row pick">
-                      <label class="sr-only" for="repository-name">Repository, as owner/name</label>
-                      <input id="repository-name" class="yk-input" name="repository" placeholder="owner/name" required />
-                      <button class="yk-btn yk-btn--secondary">Link</button>
-                    </form>
-                    <p class="note">
-                      Only repositories you administer or maintain yourself are listed, wherever the App is installed. If
-                      you have that access and it is still missing, give the App access to it: install the App on the
-                      repository's account, or add the repository to an existing installation, then refresh. In an
-                      organisation an owner may have to approve.
-                    </p>
-                    <form method="POST" action={actionIn('releases', 'connectGithub')} class="row">
-                      {#if gh.relink}<input type="hidden" name="relink" value="1" />{/if}
-                      <button class="yk-btn yk-btn--secondary" name="install" value="1">Install the App or add repositories</button>
-                      <a href="?tab=releases{gh.relink ? '&relink' : ''}#repository">Refresh the list</a>
-                    </form>
-                  </div>
-                </details>
-              {/if}
               <details>
                 <summary>Set up the workflow</summary>
                 <div class="body">

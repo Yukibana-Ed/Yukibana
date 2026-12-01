@@ -1,8 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { uuidOf, type EditionId, type ProjectId } from '#lib/ids.ts';
-import { KINDS, type Kind } from '#lib/kinds.ts';
-import { asUser, clashOf, refusalOf, statusOf } from '#lib/server/db.ts';
+import { asUser, clashOf, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { studentProjects } from '#lib/server/student.ts';
@@ -86,7 +85,7 @@ export const load: PageServerLoad = async event => {
             // `canEdit` is the database's answer, the same function its policies
             // ask: the page draws the reorder handles and the new-project form only
             // when they would be accepted.
-            return { edition: head, role: head.role, staff, owner: head.owner, canEdit: head.can_edit, projects, mine, roster, kinds: KINDS };
+            return { edition: head, role: head.role, staff, owner: head.owner, canEdit: head.can_edit, projects, mine, roster };
         }),
     );
 };
@@ -198,41 +197,6 @@ export const actions: Actions = {
             return failing(e);
         }
         return { ok: true };
-    },
-    /** A new project in this edition, from `slug` (lowercased; letters,
-     *  digits and dashes, starting with a letter or digit, at most 64),
-     *  `title` and `kind` (one of `KINDS`), inserted under the project
-     *  policy, which takes it only from those who may edit the edition's
-     *  projects. A slug the edition has is a 409. Answers with a 303 to the
-     *  new project's page. */
-    createProject: async event => {
-        const claims = requireClaims(event);
-        const edition = editionOf(event.params.edition);
-        const form = await event.request.formData();
-        const slug = text(form, 'slug').toLowerCase();
-        const title = text(form, 'title');
-        const kind = text(form, 'kind');
-        if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return fail(400, { error: 'A slug is lowercase letters, digits and dashes: it names the folder students unpack.' });
-        if (title === '') return fail(400, { error: 'A project needs a title.' });
-        if (!(KINDS as readonly string[]).includes(kind)) return fail(400, { error: 'Unknown project kind.' });
-        let id: string;
-        try {
-            id = await withContext(ctx =>
-                asUser(ctx.sql, claims, async tx => {
-                    const [row] = await tx<{ project_id: string }[]>`
-            insert into project (edition_id, slug, title, kind) values (${edition}, ${slug}, ${title}, ${kind as Kind}::app.project_kind)
-            returning project_id`;
-                    if (row === undefined) throw new Error('insert returned nothing');
-                    return row.project_id;
-                }),
-            );
-        } catch (e) {
-            // The one refusal a person can fix by typing something else: the
-            // constraint's own sentence names an index, not the slug.
-            if (statusOf(e).code === '23505') return fail(409, { error: `This edition already has a project called "${slug}". Choose another slug.` });
-            return failing(e);
-        }
-        redirect(303, `/editions/${edition}/projects/${id}`);
     },
     /** A copy of this edition labelled `label`, through
      *  `app.duplicate_edition`, owners only. A label the course has is a

@@ -106,7 +106,7 @@ its own, the cloud protects itself, by these rules:
   `load` only read. Three exceptions, each bounded. The login callback sets
   the session, in cookies only this host can set. The GitHub App's return
   (`/auth/github/return`) sets the GitHub token cookie, also a `__Host-`
-  one, and only for the connection this browser's own `?/connectGithub`
+  one, and only for the connection this browser's own Connect GitHub (`POST /auth/github/connect`)
   form started, for the person signed in: any other request to it is
   refused before GitHub is asked and touches no cookie. The IDE login's consent
   route (`/auth/connect/consent`) is a GET because Auth's

@@ -1,8 +1,7 @@
 import { test, expect } from 'vitest';
 import { accessTokenOf, githubClient, GitHubError, installationsOf, mayLink, repositoryOf, repositoryPageOf, type GitHub, type Repository } from '../src/lib/server/github';
-import { MAX_INSTALLATIONS, authorizeUrlOf, installUrlOf, pickerFor, returned, wantedOf } from '../src/lib/server/github-link';
+import { MAX_INSTALLATIONS, accessFor, authorizeUrlOf, installUrlOf, linkableByName, returned, settingsUrlOf, wantedOf } from '../src/lib/server/github-link';
 import { cookieKey, openToken, sealState } from '../src/lib/server/github-cookie';
-import type { EditionId, ProjectId } from '../src/lib/ids';
 
 // Answers as GitHub's REST API gives them (2022-11-28), trimmed to the
 // fields that matter and a few that do not.
@@ -52,10 +51,13 @@ test("GitHub's description of a repository is read as its ids, its name and the 
 
 test('the installations and the repositories of one are read from what GitHub lists, skipping what cannot be read', () => {
     expect(installationsOf(RECORDED_INSTALLATIONS)).toEqual([
-        { id: 55501, account: 'heig-isc' },
-        { id: 55502, account: 'luis' },
+        { id: 55501, account: 'heig-isc', organization: true, all: false },
+        { id: 55502, account: 'luis', organization: false, all: true },
     ]);
-    expect(installationsOf({ installations: [{ id: 'x' }, { id: 7 }] })).toEqual([{ id: 7, account: 'installation 7' }]);
+    // Without a login there is no owner to create under, nor settings to send anyone to.
+    expect(installationsOf({ installations: [{ id: 'x' }, { id: 7 }, { id: 8, account: { login: 'a/b' } }, { id: 9, account: { login: 'me' } }] })).toEqual([
+        { id: 9, account: 'me', organization: false, all: false },
+    ]);
     expect(installationsOf({ message: 'Bad credentials' })).toBeNull();
     const page = repositoryPageOf(RECORDED_PAGE);
     expect(page?.total).toBe(2);
@@ -97,11 +99,13 @@ test('the link form names a repository by id or by owner/name, and nothing that 
         expect(typeof wantedOf(id, name), `${id} ${name}`).toBe('string');
 });
 
-test("Connect goes to GitHub's authorize page with the site's callback, and the install button to the App's installation page, each with the state", () => {
+test("Connect goes to GitHub's authorize page with the site's callback and the state; adding repositories goes to the App's installation page, or an installation's settings", () => {
     const authorize = authorizeUrlOf('Iv1.abc', 'https://cloud.example', 'S7ATE');
     expect(`${authorize.origin}${authorize.pathname}`).toBe('https://github.com/login/oauth/authorize');
     expect(Object.fromEntries(authorize.searchParams)).toEqual({ client_id: 'Iv1.abc', redirect_uri: 'https://cloud.example/auth/github/return', state: 'S7ATE' });
-    expect(installUrlOf('yukibana-cloud', 'S7ATE').toString()).toBe('https://github.com/apps/yukibana-cloud/installations/new?state=S7ATE');
+    expect(installUrlOf('yukibana-cloud').toString()).toBe('https://github.com/apps/yukibana-cloud/installations/new');
+    expect(settingsUrlOf({ id: 55501, account: 'heig-isc', organization: true, all: false })).toBe('https://github.com/organizations/heig-isc/settings/installations/55501');
+    expect(settingsUrlOf({ id: 55502, account: 'luis', organization: false, all: true })).toBe('https://github.com/settings/installations/55502');
 });
 
 /** A fetch that answers from `routes` by method and URL, and records what it was asked. */
@@ -198,8 +202,8 @@ function stubGitHub(over: Partial<GitHub> = {}): GitHub & { calls: string[] } {
     };
 }
 
-test('the picker lists only repositories the person administers or maintains, from at most ten installations, and says when the list is not whole', async () => {
-    const many = Array.from({ length: MAX_INSTALLATIONS + 2 }, (_, i) => ({ id: i + 1, account: `acct${i + 1}` }));
+test('the picker lists the accounts the App is on and only repositories the person administers or maintains, from at most ten installations, and says when the list is not whole', async () => {
+    const many = Array.from({ length: MAX_INSTALLATIONS + 2 }, (_, i) => ({ id: i + 1, account: `acct${i + 1}`, organization: false, all: i % 2 === 0 }));
     const gh = stubGitHub({
         installations: () => Promise.resolve(many),
         installationRepositories: (_t, id) =>
@@ -208,15 +212,20 @@ test('the picker lists only repositories the person administers or maintains, fr
                 total: 2,
             }),
     });
-    const picker = await pickerFor(gh, 'ghu_x');
+    const picker = await accessFor(gh, 'ghu_x');
     expect(gh.calls.filter(c => c === 'installationRepositories').length).toBe(MAX_INSTALLATIONS);
+    expect(picker.accounts.length).toBe(MAX_INSTALLATIONS);
+    expect(picker.accounts.find(a => a.login === 'acct1')).toEqual({ login: 'acct1', all: true, settings: 'https://github.com/settings/installations/1' });
     expect(picker.repositories.length).toBe(MAX_INSTALLATIONS);
     expect(picker.repositories.every(r => r.fullName.endsWith('/b'))).toBe(true);
     expect(picker.truncated).toBe(true);
     expect(picker.failed).toBeNull();
 
-    const one = await pickerFor(
-        stubGitHub({ installations: () => Promise.resolve([{ id: 1, account: 'a' }]), installationRepositories: () => Promise.resolve({ repositories: [repo()], total: 300 }) }),
+    const one = await accessFor(
+        stubGitHub({
+            installations: () => Promise.resolve([{ id: 1, account: 'a', organization: false, all: true }]),
+            installationRepositories: () => Promise.resolve({ repositories: [repo()], total: 300 }),
+        }),
         't',
     );
     expect(one.truncated).toBe(true);
@@ -239,36 +248,56 @@ test('an App installed on a whole organisation lists, to each person, only the r
         ],
     });
     if (orgWide === null) throw new Error('the recorded page did not read');
-    const gh = stubGitHub({ installations: () => Promise.resolve([{ id: 55501, account: 'heig-isc' }]), installationRepositories: () => Promise.resolve(orgWide) });
-    expect((await pickerFor(gh, 'ghu_member')).repositories.map(r => r.fullName)).toEqual(['heig-isc/administered', 'heig-isc/maintained']);
+    const gh = stubGitHub({
+        installations: () => Promise.resolve([{ id: 55501, account: 'heig-isc', organization: true, all: true }]),
+        installationRepositories: () => Promise.resolve(orgWide),
+    });
+    expect((await accessFor(gh, 'ghu_member')).repositories.map(r => r.fullName)).toEqual(['heig-isc/administered', 'heig-isc/maintained']);
 
     // A member of the edition's staff with no access to anything there yet,
     // or none any more: GitHub lists nothing, and so does the picker.
     const nobody = stubGitHub({
-        installations: () => Promise.resolve([{ id: 55501, account: 'heig-isc' }]),
+        installations: () => Promise.resolve([{ id: 55501, account: 'heig-isc', organization: true, all: true }]),
         installationRepositories: () => Promise.resolve({ repositories: [], total: 0 }),
     });
-    expect(await pickerFor(nobody, 'ghu_newcomer')).toEqual({ repositories: [], truncated: false, failed: null });
+    expect(await accessFor(nobody, 'ghu_newcomer')).toEqual({
+        accounts: [{ login: 'heig-isc', all: true, settings: 'https://github.com/organizations/heig-isc/settings/installations/55501' }],
+        repositories: [],
+        truncated: false,
+        failed: null,
+    });
 });
 
 test('GitHub failing or rate limiting the picker is a sentence on the page, not a failed page', async () => {
-    const picker = await pickerFor(
+    const picker = await accessFor(
         stubGitHub({ installations: () => Promise.reject(new GitHubError('GitHub answered 403 to the list of installations (rate limited)', 403)) }),
         't',
     );
-    expect(picker).toEqual({ repositories: [], truncated: false, failed: 'GitHub did not answer; Refresh, or Connect GitHub again.' });
+    expect(picker).toEqual({ accounts: [], repositories: [], truncated: false, failed: 'GitHub did not answer. Try again in a minute.' });
+});
+
+test('a repository being created is waited for until the App shows it to the person, and only one they may link counts', async () => {
+    const names: string[] = [];
+    const gh = stubGitHub({
+        repositoryByName: (_t, name) => {
+            names.push(name);
+            if (name === 'me/new-course') return Promise.resolve(repo({ id: '77', fullName: 'me/new-course', private: true, admin: true }));
+            if (name === 'org/theirs') return Promise.resolve(repo({ fullName: 'org/theirs', admin: false, maintain: false }));
+            return Promise.resolve(null);
+        },
+    });
+    expect(await linkableByName(gh, 't', 'me/new-course')).toEqual({ id: '77', fullName: 'me/new-course', private: true });
+    expect(await linkableByName(gh, 't', 'me/not-yet')).toBeNull();
+    expect(await linkableByName(gh, 't', 'org/theirs')).toBeNull();
+    // A name that is not owner/name is not sent to GitHub.
+    expect(await linkableByName(gh, 't', '../user')).toBeNull();
+    expect(names).toEqual(['me/new-course', 'me/not-yet', 'org/theirs']);
 });
 
 const ME = '6f1c1c6e-0000-4000-8000-000000000001';
 const SOMEBODY = '6f1c1c6e-0000-4000-8000-000000000002';
 const now = new Date('2026-11-18T12:00:00Z');
-const flight = {
-    state: 'c3RhdGUtb2YtdGhlLWJyb3dzZXI',
-    sub: ME,
-    edition: '11111111-1111-4111-8111-111111111111' as EditionId,
-    project: '22222222-2222-4222-8222-222222222222' as ProjectId,
-    relink: false,
-};
+const flight = { state: 'c3RhdGUtb2YtdGhlLWJyb3dzZXI', sub: ME };
 /** What GitHub sends back after an installation with user authorisation on. */
 const installShaped = (state: string) => new URLSearchParams({ code: 'c0de', installation_id: '55501', setup_action: 'install', state });
 
@@ -303,19 +332,14 @@ test("a return whose state is not this browser's, or after the connection expire
     expect(gh.calls).toEqual([]);
 });
 
-test('a return to this browser’s own connection trades the code for a token sealed for this person, and goes back to the project page, to the picker when a link was being changed', async () => {
+test('a return to this browser’s own connection trades the code for a token sealed for this person', async () => {
     const gh = stubGitHub();
     const key = await cookieKey('shh');
     const decided = await returned({ query: installShaped(flight.state), stateCookie: await sealState(flight, key, now), sub: ME, key, github: gh, now });
     expect(gh.calls).toEqual(['exchangeCode']);
     if (decided.kind !== 'connected') throw new Error(`not connected: ${JSON.stringify(decided)}`);
-    expect(decided.to).toBe(`/editions/${flight.edition}/projects/${flight.project}?tab=releases`);
     expect(await openToken(decided.cookie, ME, key, now)).toBe('ghu_new');
     expect(await openToken(decided.cookie, SOMEBODY, key, now)).toBeNull();
-    // Connect pressed while changing a link comes back to the picker, not to the old link.
-    const changing = await returned({ query: installShaped(flight.state), stateCookie: await sealState({ ...flight, relink: true }, key, now), sub: ME, key, github: gh, now });
-    if (changing.kind !== 'connected') throw new Error(`not connected: ${JSON.stringify(changing)}`);
-    expect(changing.to).toBe(`/editions/${flight.edition}/projects/${flight.project}?tab=releases&relink#repository`);
 });
 
 test('a person who says no on GitHub, or a code GitHub refuses, ends the connection with a sentence', async () => {

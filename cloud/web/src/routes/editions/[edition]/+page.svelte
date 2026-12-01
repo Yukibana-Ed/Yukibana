@@ -41,19 +41,7 @@
   {/if}
 
   {#if data.canEdit}
-    <section>
-      <h2>New project</h2>
-      <form method="POST" action={actionIn('projects', 'createProject')} class="stack">
-        <!-- The dash is escaped: browsers compile `pattern` with the v flag, where a bare one is an error and the check is silently dropped. -->
-        <label>Slug <input class="yk-input" name="slug" pattern="[a-z0-9][a-z0-9\-]*" placeholder="warmup" required /></label>
-        <label>Title <input class="yk-input" name="title" required /></label>
-        <label>Kind
-          <select class="yk-input" name="kind">{#each data.kinds as k (k)}<option value={k}>{k}</option>{/each}</select>
-        </label>
-        <button class="yk-btn yk-btn--primary">Create project</button>
-      </form>
-      <p class="note">A project starts as a draft: students see it once you set its dates on its page.</p>
-    </section>
+    <p><a class="yk-btn yk-btn--primary" href="/editions/{data.edition.edition_id}/projects/new">New project</a></p>
   {/if}
 {:else if tab === 'roster'}
   <section>

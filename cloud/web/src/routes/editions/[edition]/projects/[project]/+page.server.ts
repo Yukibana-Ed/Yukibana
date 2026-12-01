@@ -1,4 +1,4 @@
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { TEMPLATES, type Template } from '#lib/templates.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type SubmissionId, type TokenId, type UserId } from '#lib/ids.ts';
@@ -8,9 +8,9 @@ import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
 import { workerConfig } from '#lib/server/worker.ts';
-import { siteOrigin, nonce } from '#lib/server/connect.ts';
-import { GITHUB_COOKIE, GITHUB_STATE_COOKIE, GITHUB_STATE_COOKIE_OPTIONS, openToken, sealState } from '#lib/server/github-cookie.ts';
-import { authorizeUrlOf, githubFor, installUrlOf, linkOf, linkRepository, pickerFor, unlinkRepository, wantedOf, type LinkView, type Picker } from '#lib/server/github-link.ts';
+import { siteOrigin } from '#lib/server/connect.ts';
+import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
+import { githubFor, installUrlOf, linkOf, linkRepository, unlinkRepository, wantedOf, type LinkView } from '#lib/server/github-link.ts';
 import { instantOf, isZone, type Reading } from '#lib/wall-time.ts';
 
 interface ProjectRow {
@@ -93,20 +93,13 @@ interface ReleaseRow {
 interface GitHubSection {
     /** The project's link; null when it has none. */
     link: LinkView | null;
-    /** Whether this browser holds a GitHub connection for this person, so
-     *  the picker can be shown. Always false for staff who are not owners. */
-    connected: boolean;
-    /** The repositories to pick from, listed with the connection only when
-     *  the project has no link or the address asks to change it
-     *  (`?relink`); null when not listed. */
-    picker: Picker | null;
     /** Whether the address asks to change the link (`?relink`). */
     relink: boolean;
     /** The recommended templates (#lib/templates), for an owner; empty for
      *  other staff, who cannot link. */
     templates: readonly Template[];
-    /** The App's page on GitHub, `https://github.com/apps/<slug>`. */
-    app: string;
+    /** The App's installation page, where repositories are added to it. */
+    install: string;
 }
 
 interface TokenRow {
@@ -132,11 +125,10 @@ function ids(params: { edition: string; project: string }): { edition: EditionId
  *  newest 20 releases in full for staff, and the tokens
  *  for an owner (never their secrets, which are not stored). Where the
  *  GitHub App is configured, staff also get the Repository section
- *  (`github`; null otherwise and for students): the link, and for an owner
- *  holding a GitHub connection, the repositories they may link, listed
- *  after the transaction (no transaction waits on GitHub) and only when
- *  the project has no link or the address says `?relink`. GitHub failing
- *  never fails the page (`pickerFor`). A 404 for a
+ *  (`github`; null otherwise and for students): the link, and what an
+ *  owner needs to choose a repository. GitHub is not asked here: the page
+ *  asks `/auth/github/repositories` itself, once a repository is wanted, so
+ *  GitHub never slows or fails the page. A 404 for a
  *  project the caller cannot see, for one that is not in the edition the
  *  address names, and for parameters that are not uuids; the login page
  *  for nobody. */
@@ -222,15 +214,7 @@ export const load: PageServerLoad = async event => {
         const { link, ...rest } = page;
         if (app === null || !page.staff) return { ...rest, github: null };
         const relink = page.owner && event.url.searchParams.has('relink');
-        let connected = false;
-        let picker: Picker | null = null;
-        if (page.owner) {
-            const { github, key } = await githubFor(app);
-            const token = await openToken(event.cookies.get(GITHUB_COOKIE), claims.sub, key, new Date());
-            connected = token !== null;
-            if (token !== null && (link === null || relink)) picker = await pickerFor(github, token);
-        }
-        const section: GitHubSection = { link, connected, picker, relink, templates: page.owner ? TEMPLATES : [], app: `https://github.com/apps/${app.slug}` };
+        const section: GitHubSection = { link, relink, templates: page.owner ? TEMPLATES : [], install: installUrlOf(app.slug).toString() };
         return { ...rest, github: section };
     });
 };
@@ -288,10 +272,9 @@ function timesOf(form: FormData): { ok: true; availableAfter: Date | null; deadl
  *  act on the project (or token) by its own id, so under another edition's
  *  address they do what they would do under the right one; `load` answers
  *  that address with a 404. Nothing is widened by it: the database decides
- *  by the project, not the address. `connectGithub` decides nothing and
- *  only remembers the address, to come back to it.
+ *  by the project, not the address.
  *
- *  The three GitHub actions answer 404 where no GitHub App is configured. */
+ *  The two GitHub actions answer 404 where no GitHub App is configured. */
 export const actions: Actions = {
     /** The page's upload form: the `archive` file, through
      *  `acceptSubmission`, with no base release. Answers `{ submitted }`
@@ -381,29 +364,6 @@ export const actions: Actions = {
         }
         return { ok: true };
     },
-    /** Connect GitHub: seals a connection in flight into the state cookie
-     *  (a fresh random state, the person's `sub`, this edition and project,
-     *  and whether a link is being changed, the field `relink=1`; ten minutes) and redirects (303) to GitHub's authorize page, or, with
-     *  the field `install=1`, to the App's installation page. Asks nobody
-     *  and decides nothing: what may be linked is decided when linking. A
-     *  POST like every cookie write, so only this site's own form can start
-     *  one. 404 where the GitHub App is not configured. */
-    connectGithub: async event => {
-        const claims = requireClaims(event);
-        const { edition, project } = ids(event.params);
-        const app = githubApp();
-        if (app === null) return noGitHub();
-        const form = await event.request.formData();
-        const state = nonce();
-        const { key } = await githubFor(app);
-        event.cookies.set(
-            GITHUB_STATE_COOKIE,
-            await sealState({ state, sub: claims.sub, edition, project, relink: text(form, 'relink') === '1' }, key, new Date()),
-            GITHUB_STATE_COOKIE_OPTIONS,
-        );
-        const to = text(form, 'install') === '1' ? installUrlOf(app.slug, state) : authorizeUrlOf(app.clientId, siteOrigin(workerConfig().siteUrl, event.url), state);
-        redirect(303, to.toString(), { external: ['https://github.com'] });
-    },
     /** Links the project to the repository the form names (`repository_id`
      *  from the picker, or a typed `repository`, `owner/name`), with this
      *  browser's GitHub connection, through `linkRepository`
@@ -411,9 +371,8 @@ export const actions: Actions = {
      *  maintain on it, and `app.link_repository` decides whether they may
      *  link this project. Without a connection sealed for this person it is
      *  a 400 that says to connect (and a cookie sealed for somebody else is
-     *  deleted). After a link the GitHub cookie is deleted: nothing needs
-     *  the token any more. Answers `{ linked }` with the repository's
-     *  `owner/name`. */
+     *  deleted). The connection stays for its fifteen minutes, for the
+     *  next link. Answers `{ linked }` with the repository's `owner/name`. */
     linkRepository: async event => {
         const claims = requireClaims(event);
         const { project } = ids(event.params);
@@ -431,7 +390,6 @@ export const actions: Actions = {
         }
         const linked = await withContext(ctx => linkRepository(ctx.sql, claims, project, github, token, wanted));
         if (!linked.ok) return fail(linked.status, { error: linked.message });
-        event.cookies.delete(GITHUB_COOKIE, { path: '/' });
         return { linked: linked.repository };
     },
     /** Unlinks the project's repository through `app.unlink_repository`,

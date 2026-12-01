@@ -1,18 +1,11 @@
 import { test, expect } from 'vitest';
 import { cookieKey, openState, openToken, sealState, sealToken, GITHUB_TOKEN_SECONDS, GITHUB_STATE_SECONDS } from '../src/lib/server/github-cookie';
-import type { EditionId, ProjectId } from '../src/lib/ids';
 
 const ME = '6f1c1c6e-0000-4000-8000-000000000001';
 const SOMEBODY = '6f1c1c6e-0000-4000-8000-000000000002';
 const now = new Date('2026-11-18T12:00:00Z');
 const later = (seconds: number) => new Date(now.getTime() + seconds * 1000);
-const flight = {
-    state: 'c3RhdGUtb2YtdGhlLWJyb3dzZXI',
-    sub: ME,
-    edition: '11111111-1111-4111-8111-111111111111' as EditionId,
-    project: '22222222-2222-4222-8222-222222222222' as ProjectId,
-    relink: false,
-};
+const flight = { state: 'c3RhdGUtb2YtdGhlLWJyb3dzZXI', sub: ME };
 
 test('a GitHub token sealed for the person signed in opens for them until it expires', async () => {
     const key = await cookieKey('client-secret');
@@ -45,7 +38,7 @@ test('a state cookie is never read as a token cookie, nor the other way round', 
     expect(await openState(await sealToken('ghu_secret', ME, key, now), key, now)).toBeNull();
 });
 
-test('a connection in flight opens with its state, person, edition and project for ten minutes', async () => {
+test('a connection in flight opens with its state and person for ten minutes', async () => {
     const key = await cookieKey('client-secret');
     const sealed = await sealState(flight, key, now);
     expect(await openState(sealed, key, later(GITHUB_STATE_SECONDS - 1))).toEqual(flight);
