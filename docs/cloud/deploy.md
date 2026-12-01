@@ -406,6 +406,7 @@ production, so that no one person's account holds it):
 | Request user authorization (OAuth) during installation | **on**, so that installing comes back to the callback with a code |
 | Enable Device Flow | off |
 | Setup URL | empty |
+| Redirect on update | **on**, so that adding repositories to an installation also comes back to the callback, whose `/auth/github/done` closes the window and has the page list them again |
 | Webhook | **Active off**: the registry takes no webhooks |
 | Repository permissions | **Metadata: Read-only**, and nothing else |
 | Organization and account permissions | none |

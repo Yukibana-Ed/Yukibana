@@ -2,7 +2,8 @@ import { test, expect, afterAll, beforeAll } from 'vitest';
 import { asUser, connect } from '../../src/lib/server/db.js';
 import { linkOf, linkRepository, unlinkRepository } from '../../src/lib/server/github-link.js';
 import type { GitHub, Repository } from '../../src/lib/server/github.js';
-import { trustId, type ProjectId } from '../../src/lib/ids.js';
+import { trustId, type EditionId, type ProjectId } from '../../src/lib/ids.js';
+import { createProject } from '../../src/lib/server/projects.js';
 import { ALICE, ASSISTANT, TEACHER, claimsOf, config } from './env.js';
 
 // Linking a project to a repository, as the project page's action does it,
@@ -107,4 +108,25 @@ test('linking again replaces the link, and an assistant cannot unlink it while a
     await unlinkRepository(sql, claimsOf(TEACHER), project);
     expect(await linkRow()).toBeUndefined();
     await expect(unlinkRepository(sql, claimsOf(TEACHER), project)).rejects.toMatchObject({ code: 'P0002' });
+});
+
+test('a project made with a repository is made and linked at once, and one the database will not link is not made at all', async () => {
+    const edition = await asUser(sql, claimsOf(TEACHER), async tx => {
+        const [row] = await tx<{ edition_id: string }[]>`select edition_id from project where project_id = ${project}`;
+        if (row === undefined) throw new Error('no project');
+        return trustId<EditionId>(row.edition_id);
+    });
+    const slugs = async (): Promise<string[]> =>
+        (await asUser(sql, claimsOf(TEACHER), tx => tx<{ slug: string }[]>`select slug from project where slug like ${`made-${run}-%`} order by slug`)).map(r => r.slug);
+    // An assistant may add projects, but not link one: the whole of it is refused, so no unlinked project is left behind.
+    await expect(createProject(sql, claimsOf(ASSISTANT), edition, { slug: `made-${run}-a`, title: 'By an assistant', kind: 'scala-sbt' }, repo())).rejects.toMatchObject({
+        code: '42501',
+    });
+    expect(await slugs()).toEqual([]);
+    const made = await createProject(sql, claimsOf(TEACHER), edition, { slug: `made-${run}-b`, title: 'By an owner', kind: 'scala-sbt' }, repo({ id: String(run + 9) }));
+    expect(await slugs()).toEqual([`made-${run}-b`]);
+    expect(await asUser(sql, claimsOf(TEACHER), tx => linkOf(tx, made))).toMatchObject({ repository: 'heig-isc/intro-exercise', ownerCurrent: true });
+    // Without a repository an assistant makes one, unlinked.
+    const plain = await createProject(sql, claimsOf(ASSISTANT), edition, { slug: `made-${run}-c`, title: 'Plain', kind: 'rust-cargo' }, null);
+    expect(await asUser(sql, claimsOf(TEACHER), tx => linkOf(tx, plain))).toBeNull();
 });

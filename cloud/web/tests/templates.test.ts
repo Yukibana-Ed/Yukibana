@@ -1,15 +1,41 @@
 import { test, expect } from 'vitest';
 import { REPOSITORY_NAME } from '../src/lib/server/github';
-import { TEMPLATES, useTemplateUrl } from '../src/lib/templates';
+import { KINDS } from '../src/lib/kinds';
+import { TEMPLATES, newRepositoryUrl, repositoryNameOf } from '../src/lib/templates';
 
-test('every recommended template names a GitHub repository, once', () => {
+test('every recommended template names a GitHub repository, once, and a kind of project', () => {
     expect(TEMPLATES.length).toBeGreaterThan(0);
-    for (const t of TEMPLATES) expect(t.repository).toMatch(REPOSITORY_NAME);
+    for (const t of TEMPLATES) {
+        expect(t.repository).toMatch(REPOSITORY_NAME);
+        expect(KINDS).toContain(t.kind);
+    }
     expect(new Set(TEMPLATES.map(t => t.repository.toLowerCase())).size).toBe(TEMPLATES.length);
 });
 
-test("a teacher is sent to GitHub's own page for making a repository from the template", () => {
-    expect(useTemplateUrl({ name: 'Scala', repository: 'Yukibana-Ed/scala-project-template', description: '' })).toBe(
-        'https://github.com/Yukibana-Ed/scala-project-template/generate',
-    );
+test("a teacher is sent to GitHub's own new-repository page, filled in with the template, the owner, the name and the visibility", () => {
+    const template = { name: 'Scala', repository: 'Yukibana-Ed/scala-project-template', description: '', kind: 'scala-sbt' } as const;
+    const url = new URL(newRepositoryUrl({ template, owner: 'heig-isc', name: 'warmup', private: true }, 'Warm-up exercise'));
+    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/new');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+        template_owner: 'Yukibana-Ed',
+        template_name: 'scala-project-template',
+        owner: 'heig-isc',
+        name: 'warmup',
+        visibility: 'private',
+        description: 'Warm-up exercise',
+    });
+    expect(new URL(newRepositoryUrl({ template, owner: 'me', name: 'x', private: false }, '')).searchParams.has('description')).toBe(false);
+});
+
+test('a repository name is what GitHub would make of the text typed', () => {
+    for (const [typed, name] of [
+        ['warmup', 'warmup'],
+        ['Hello, Scala!', 'Hello-Scala'],
+        ['Übung 1', 'Ubung-1'],
+        ['  .hidden.  ', 'hidden'],
+        ['a.b_c-d', 'a.b_c-d'],
+        ['***', 'project'],
+        ['x'.repeat(120), 'x'.repeat(100)],
+    ] as const)
+        expect(repositoryNameOf(typed), typed).toBe(name);
 });

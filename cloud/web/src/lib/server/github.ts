@@ -39,8 +39,16 @@ export interface Repository {
 export interface Installation {
     /** GitHub's numeric id of the installation. */
     readonly id: number;
-    /** The account's login, for display. */
+    /** The account's login, for display and for the address of the
+     *  installation's settings on GitHub. */
     readonly account: string;
+    /** Whether the account is an organisation (its settings are under
+     *  `/organizations/<login>/`) rather than a user (under `/settings/`). */
+    readonly organization: boolean;
+    /** Whether the App may see every repository of the account
+     *  (`repository_selection` `all`), so that a repository created there
+     *  is visible to it at once; false when only selected ones are. */
+    readonly all: boolean;
 }
 
 /** One page of an installation's repositories, as the person can see them. */
@@ -141,8 +149,11 @@ export function repositoryOf(v: unknown): Repository | null {
 }
 
 /** Returns the installations in `v`, the answer of `GET /user/installations`,
- *  or null when it is not one. An installation without a numeric id is
- *  skipped; one whose account has no login is shown by its id. */
+ *  or null when it is not one. An installation without a numeric id, or
+ *  whose account has no login, is skipped: without a login there is no
+ *  owner to create a repository under, nor settings page to send anyone
+ *  to. An account that does not say it is an `Organization` is a user's;
+ *  a selection that does not say `all` is `selected`, the narrower. */
 export function installationsOf(v: unknown): Installation[] | null {
     const list = record(v)?.['installations'];
     if (!Array.isArray(list)) return null;
@@ -150,8 +161,10 @@ export function installationsOf(v: unknown): Installation[] | null {
         const r = record(i);
         const id = r?.['id'];
         if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return [];
-        const login = record(r?.['account'])?.['login'];
-        return [{ id, account: typeof login === 'string' ? login : `installation ${id}` }];
+        const account = record(r?.['account']);
+        const login = account?.['login'];
+        if (typeof login !== 'string' || !/^[A-Za-z0-9-]+$/.test(login)) return [];
+        return [{ id, account: login, organization: account?.['type'] === 'Organization', all: r?.['repository_selection'] === 'all' }];
     });
 }
 

@@ -7,7 +7,6 @@ import { SESSION_COOKIE } from '../../src/lib/session-cookie.js';
 import { CONNECT_COOKIE_PREFIX, authorizeUrl, connectCookie } from '../../src/lib/connect.js';
 import { nonce, returnUrlOf } from '../../src/lib/server/connect.js';
 import { GITHUB_COOKIE, GITHUB_STATE_COOKIE, cookieKey, sealState } from '../../src/lib/server/github-cookie.js';
-import type { EditionId, ProjectId } from '../../src/lib/ids.js';
 import { ALICE, TEACHER, claimsOf, config, uid } from './env.js';
 import { codeMailedTo } from './mail.js';
 import { GITHUB_APP, startApp, type App } from './app.js';
@@ -326,16 +325,12 @@ test('a page on a sibling subdomain cannot finish, cancel or spend the GitHub co
     // The teacher's own project page has the Repository section: the GitHub
     // App is on in this app, so the refusals below are the routes', not a 404.
     const own = await fetch(`${app.origin}/editions/${edition}/projects/${project}?tab=releases`, { headers: { cookie: teacher } });
-    expect(await own.text()).toContain('Connect GitHub');
+    expect(await own.text()).toContain('GitHub repository');
 
     // The teacher pressed Connect GitHub: their browser holds the state cookie
     // this app sealed, which a sibling can neither read nor set (__Host-).
     const state = 'dGhlLXRlYWNoZXJzLW93bi1zdGF0ZQ';
-    const sealed = await sealState(
-        { state, sub: uid(TEACHER), edition: edition as EditionId, project: project as ProjectId, relink: false },
-        await cookieKey(GITHUB_APP.clientSecret),
-        new Date(),
-    );
+    const sealed = await sealState({ state, sub: uid(TEACHER) }, await cookieKey(GITHUB_APP.clientSecret), new Date());
     const browser = `${teacher}; ${GITHUB_STATE_COOKIE}=${sealed}`;
     const sibling = { 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'no-cors', cookie: browser };
     const before = await fingerprint();
@@ -366,7 +361,7 @@ test('a page on a sibling subdomain cannot finish, cancel or spend the GitHub co
         redirect: 'manual',
     });
     await stateless.arrayBuffer();
-    expect([stateless.status, stateless.headers.get('location'), setCookies(stateless).length]).toEqual([303, '/auth/github/installed', 0]);
+    expect([stateless.status, stateless.headers.get('location'), setCookies(stateless).length]).toEqual([303, '/auth/github/done', 0]);
     expect(await fingerprint()).toEqual(before);
     expect(await whoIs(teacher)).toBe(TEACHER);
 });

@@ -16,24 +16,40 @@ token on the project page, copy it, open the repository's settings, add the
 secret, add the variable, make sure the workflow is there, push a tag. With a
 link:
 
-1. On the project page (Releases tab, **Publishing**: **Publish an
-   existing project**, then **GitHub repository**), an owner presses
-   **Connect GitHub** once. GitHub asks them to authorise the Yukibana Cloud
-   GitHub App. The first time, or for a repository the App cannot see yet,
-   they open **Repository not listed?** and press **Install the App or add
-   repositories**, and choose the
-   accounts or organisations, and the repositories, the App may see. In an
-   organisation, an owner of the organisation may have to approve the
-   installation.
-2. They **pick an existing repository** from the ones the App can see and
-   they administer or maintain, or type its `owner/name` (or paste its
-   `https://github.com/owner/name` address). To start from a template, they
-   choose **Create a new project** instead and press **Use template** beside one of the recommended
-   templates (`cloud/web/src/lib/templates.ts`; for now
-   `Yukibana-Ed/scala-project-template`), which opens GitHub's own "Use this
-   template" page, then come back and pick the new repository like any
-   other. A repository made from a recommended template already has the
-   workflow below.
+1. An owner presses **New project** on the edition, types a title (the
+   slug follows it), and chooses where its releases come from:
+   **New** (a repository made from a recommended template,
+   `cloud/web/src/lib/templates.ts`, for now
+   `Yukibana-Ed/scala-project-template`), **Existing** (a repository they
+   administer or maintain), or **None** (a token or the CLI later, or a
+   link made on the project page). GitHub is asked for nothing until New or
+   Existing is chosen. Then **Connect GitHub** opens a window beside the
+   page, where GitHub asks them, once, to authorise the Yukibana Cloud
+   GitHub App; the window closes by itself, and the page, with everything
+   typed on it, lists what the App can see. Somebody who authorised it
+   before is not asked again: GitHub answers at once and the window only
+   flashes.
+2. **Existing**: they pick the repository, or press **Add repositories**,
+   which opens the App's installation page in that window, where they
+   install the App on an account or add repositories to it (in an
+   organisation an owner of it may have to approve). What they add appears
+   in the list by itself, without a reload. **Create project** makes the
+   project and the link in one step.
+   **New**: they pick the account (one the App is installed on, or
+   **Another account**, which installs it there), the name (the slug) and
+   private or public. **Create project and repository** makes the project
+   and opens GitHub's own new-repository page in the window, filled in from
+   the template; once they press Create there, the page sees the repository
+   and links it. Where the App is installed on all of the account's
+   repositories that is all. Where it is installed on chosen ones only, the
+   page offers **Give access**, the installation's settings, to add the new
+   repository: GitHub lets an App's user token neither create repositories
+   nor add one to an installation (`PUT
+   /user/installations/{id}/repositories/{id}` takes only a classic personal
+   token), so this one step stays the person's. A repository made from a
+   recommended template already has the workflow below.
+   The project page's **GitHub repository** panel offers the same two
+   choices for a project made with none, and **Change** for one linked.
 3. The repository needs the workflow the project page shows, collapsed,
    under "The workflow a linked repository needs", in
    `.github/workflows/publish.yml`:
@@ -126,8 +142,8 @@ allows it.
   request by GitHub, and never stored. `yukibana_publisher` still has no
   table grant. The App asks for nothing but repository metadata. The GitHub
   user token is held for fifteen minutes at most, encrypted and bound to the
-  person who connected, in a `__Host-` cookie; it is deleted once a link is
-  made and revoked at logout, and never stored server-side.
+  person who connected, in a `__Host-` cookie; it is revoked at logout, and
+  never stored server-side.
 
 ## The identity a link binds to (and what npm got wrong)
 
@@ -322,30 +338,35 @@ projects and editions it names.
   there.
 * `cloud/web/src/lib/server/github-link.ts` holds the decisions, and the
   routes call it:
-  * `POST ?/connectGithub` on the project page (a same-origin form, as every
-    cookie write) sets the state cookie and redirects to GitHub's authorize
-    page; with `install=1` (**Install the App or add repositories**) to the
-    App's installation page instead, which, with "Request user authorization
-    during installation" on, comes back to the same route with a code.
-    Connect itself stays on the authorize page, because for somebody who
-    installed the App already, the installation page is a settings screen
-    that may not come back.
+  * `POST /auth/github/connect` (a same-origin form, as every cookie
+    write, which the pages post into a window of their own) sets the state
+    cookie, `{ state, sub }`, and redirects to GitHub's authorize page. The
+    state names no page to go back to: the window ends on
+    `/auth/github/done`, which tells the site's pages open in the browser
+    (a BroadcastChannel) to ask again, and closes.
   * `GET /auth/github/return?code&state` is refused, before GitHub is asked
     and without touching a cookie, unless `state` equals the state cookie
     and the cookie was sealed for the person signed in. A return with no
-    state cookie at all (somebody installed the App from github.com) goes to
-    `/auth/github/installed`, which says to go back and press Connect.
-    Otherwise it exchanges the code, sets the token cookie, deletes the
-    state cookie and goes back to the Repository section. `installation_id`
-    and `setup_action` are ignored: the installations are listed again with
-    the token.
-  * The page's `load` lists repositories only for an owner with a token
-    cookie, when the project has no link or the address has `?relink`, and
-    only after its database transaction has closed: one page of 100
-    repositories from each of at most ten installations, keeping those with
-    admin or maintain, so its requests stay well under the Worker's
-    subrequest limit. A GitHub failure or rate limit is reported and shown as
-    a sentence; it never fails the page.
+    state cookie at all (after **Add repositories**, which opens the App's
+    installation page with no state, or an installation started on
+    github.com) goes to `/auth/github/done` and changes nothing. Otherwise
+    it exchanges the code, sets the token cookie, deletes the state cookie
+    and goes to `/auth/github/done`. `installation_id` and `setup_action`
+    are ignored: the installations are listed again with the token.
+  * `GET /auth/github/repositories` answers, for the person's connection in
+    this browser, the accounts the App is installed on (with whether it sees
+    all their repositories, and the installation's settings page) and the
+    repositories they may link (`accessFor`): one page of 100 repositories
+    from each of at most ten installations, keeping those with admin or
+    maintain, so a request stays well under the Worker's subrequest limit.
+    With `?name=owner/name`, only whether that one may be linked now
+    (`linkableByName`), for waiting on a repository being created. Without
+    a connection it answers `{ connected: false }` and asks GitHub nothing.
+    A read: it sets and deletes no cookie. The pages ask it when a
+    repository is wanted, again when the done page speaks, when the person
+    comes back to the page, and every four seconds for three minutes after a
+    GitHub window was opened (`cloud/web/src/lib/github/access.svelte.ts`),
+    so nothing is listed in a page's `load` and GitHub never slows a page.
     The list is the person's own, wherever the App is installed: asked with
     a user's token, GitHub lists only the repositories that user has
     explicit access to, each with that user's permissions ("The access the
@@ -354,16 +375,26 @@ projects and editions it names.
     member nothing they could not open themselves, and only what they
     administer or maintain is kept. Staff's access on GitHub need not match
     their role in the edition, either way: an owner without access, not yet
-    or not any more, sees an empty list and a refusal that says it may be
-    their access; an assistant who administers the repository sees it and
-    the database refuses the link. Unlinking needs no GitHub access, so an
-    owner who lost theirs can still end a link. A link already made keeps
-    publishing while its maker owns the edition, whatever their access on
-    GitHub since (see "Many projects, one repository").
-  * `POST ?/linkRepository` asks GitHub for the repository, by id or by name,
-    with the person's token, requires admin or maintain, then calls
-    `app.link_repository` with the ids GitHub returned, and deletes the token
-    cookie: nothing needs it any more. `POST ?/unlinkRepository` unlinks.
+    or not any more, sees an empty list; an assistant who administers the
+    repository is not offered a repository at all on the New project page
+    (owners on the roster only) and is refused by the database on the
+    project page. Unlinking needs no GitHub access, so an owner who lost
+    theirs can still end a link. A link already made keeps publishing while
+    its maker owns the edition, whatever their access on GitHub since (see
+    "Many projects, one repository").
+  * The New project page's `?/create` (`cloud/web/src/lib/server/projects.ts`)
+    with `repository_id` asks GitHub for the repository with the person's
+    token, requires admin or maintain (`provenRepository`), then inserts the
+    project and calls `app.link_repository` with the ids GitHub returned in
+    one transaction, so a refused link makes no project. For a new
+    repository the page makes the project first (`answer=id`), so a slug
+    the edition has stops it before anything waits on GitHub, then links
+    through the project page's `?/linkRepository` once the repository
+    appears. `POST ?/linkRepository` asks GitHub for the repository, by id
+    or by name, with the person's token, requires admin or maintain, then
+    calls `app.link_repository`. The token cookie stays for its fifteen
+    minutes, so the next project needs no Connect. `POST ?/unlinkRepository`
+    unlinks.
   * `/auth/logout` revokes the GitHub token, if the cookie holds one for
     this person (best effort, reported on failure), and deletes both cookies.
 
@@ -421,8 +452,12 @@ projects and editions it names.
 * **GitLab and Forgejo** now: adding a forge is a migration that adds an
   issuer column, an adapter in `oidc.ts` and a connect flow (and, for
   GitLab, a CI component).
-* **Creating repositories from the App**: GitHub's "Use this template" page
-  does it with the teacher's own rights, and the App keeps to metadata.
+* **Creating repositories from the App**: GitHub's new-repository page,
+  filled in with the template, does it with the teacher's own rights, and
+  the App keeps to metadata. Adding the new repository to an installation
+  that sees chosen repositories only is not possible with the App's user
+  token either (GitHub takes a classic personal token only), so the page
+  links to the installation's settings for it.
 * **Per-link ref patterns** and **publishing from branches**: tags only,
   until a teacher needs otherwise; an additive migration can add a column.
 * **Skipping a commit already published**: it silently dropped a release
@@ -578,3 +613,16 @@ Each was decided while building, for the reason given:
   picker** (the state cookie carries `relink`); it came back to the old link.
 * **Any JWT not from Supabase Auth takes the CI path**, so a GitHub
   Enterprise job is told which issuer is accepted rather than to log in.
+
+## Project creation, 2026-12-01
+
+Making a project and connecting its repository became one page, after
+Papers' new-paper page: the New project page asks for a title, the kind and
+the repository (new from a template, existing, or none) and does the rest.
+GitHub is asked for the "act on your behalf" authorisation only when a
+repository is chosen, in a window beside the page so nothing typed is lost,
+and the repository lists follow GitHub by themselves. The project page's
+template cards and "Start from" choice went into it; its GitHub panel uses
+the same picker. The token cookie is no longer deleted after a link, so
+several projects in a row need one Connect; it still lasts fifteen minutes
+and is revoked at logout.

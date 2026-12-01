@@ -7,9 +7,10 @@
 import { deserialize } from '$app/forms';
 
 /** Posts `fields` to `action` (a URL such as `?tab=projects&/move`) and
- *  resolves when the action succeeded. Rejects with the action's own
+ *  resolves, when the action succeeded, to what it answered (an empty
+ *  object for nothing). Rejects with the action's own
  *  `error` sentence when it refused, so a caller can show it as it is. */
-export async function postAction(action: string, fields: Record<string, string>): Promise<void> {
+export async function postAction(action: string, fields: Record<string, string>): Promise<Record<string, unknown>> {
     const body = new FormData();
     for (const [name, value] of Object.entries(fields)) body.set(name, value);
     const res = await fetch(action, { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } });
@@ -19,7 +20,7 @@ export async function postAction(action: string, fields: Record<string, string>)
     } catch {
         throw new Error(`the server answered ${res.status}`);
     }
-    if (result.type === 'success') return;
+    if (result.type === 'success') return result.data ?? {};
     // An action that saves redirects only when it did not get as far as
     // saving: requireClaims sends a lapsed session to the login page. Counting
     // that as success once left a reorder on screen that was never stored.
