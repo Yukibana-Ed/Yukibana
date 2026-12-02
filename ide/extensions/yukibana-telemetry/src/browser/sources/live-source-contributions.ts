@@ -8,6 +8,7 @@ import { ProblemsSource } from './problems-source';
 import { SelectionSource } from './selection-source';
 import { WorkbenchStateSource } from './workbench-state-source';
 
+// oxlint-disable-next-line typescript/no-explicit-any
 type SourceContribution = new (...args: any[]) => LiveTelemetrySourceContribution;
 
 function bindSource(bind: interfaces.Bind, source: SourceContribution) {

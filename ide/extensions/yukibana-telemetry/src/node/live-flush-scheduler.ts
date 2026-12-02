@@ -21,7 +21,7 @@ export class LiveFlushScheduler implements Disposable {
     protected rateMs: number = DEFAULT_FLUSH_INTERVAL_MS;
 
     start(): void {
-        this.logger.info('Initializing');
+        void this.logger.info('Initializing');
         this.toDispose.push(
             this.hub.onCommand(cmd => {
                 if (cmd.type === 'cadence') {
@@ -70,7 +70,7 @@ export class LiveFlushScheduler implements Disposable {
     }
 
     protected setFlushRate(rateMs: number): void {
-        this.logger.info(`Set flush rate to ${rateMs}`);
+        void this.logger.info(`Set flush rate to ${rateMs}`);
         this.rateMs = rateMs;
         this.startInterval();
     }
@@ -80,8 +80,8 @@ export class LiveFlushScheduler implements Disposable {
         if (batch.length === 0) {
             return;
         }
-        this.logger.info(`Flush ${batch.length} events`);
-        this.hub.sendBatch({ events: batch });
+        void this.logger.info(`Flush ${batch.length} events`);
+        void this.hub.sendBatch({ events: batch });
     }
 
     notify(priority: LiveEventPriority): void {

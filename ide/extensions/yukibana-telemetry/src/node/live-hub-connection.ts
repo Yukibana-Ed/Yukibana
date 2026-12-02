@@ -104,7 +104,7 @@ export class LiveHubConnection {
     }
 
     protected async sendHello(): Promise<void> {
-        this.send({
+        await this.send({
             v: 2,
             seq: 0,
             ts: Date.now(),
@@ -124,13 +124,13 @@ export class LiveHubConnection {
     async sendBatch(batch: Batch<ClientToServerPayload>): Promise<boolean> {
         return new Promise(resolve => {
             if (!this.ws) {
-                this.logger.warn('WebSocket not initialized');
+                void this.logger.warn('WebSocket not initialized');
                 return resolve(false);
             }
             try {
                 this.ws.send(JSON.stringify(batch), err => resolve(!err));
             } catch {
-                this.logger.error('Error');
+                void this.logger.error('Error');
                 resolve(false);
             }
         });
@@ -156,7 +156,7 @@ export class LiveHubConnection {
         }
         if (TERMINAL_CODES.has(code)) {
             this.state = 'stopped';
-            this.logger.warn('Hub closed the session for good', { code });
+            void this.logger.warn('Hub closed the session for good', { code });
             return;
         }
         this.scheduleRetry(code === CloseCode.BadHello ? 60_000 : this.backoff.next());
@@ -165,7 +165,7 @@ export class LiveHubConnection {
 
     protected scheduleRetry(delayMs: number): void {
         this.state = 'waiting';
-        this.logger.warn(`Lost connection, retrying in ${delayMs}ms`);
+        void this.logger.warn(`Lost connection, retrying in ${delayMs}ms`);
         clearTimeout(this.retryTimer);
         this.retryTimer = setTimeout(() => this.connect(), delayMs);
     }

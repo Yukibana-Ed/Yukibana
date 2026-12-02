@@ -23,7 +23,7 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
     protected readonly toDispose = new DisposableCollection();
 
     start(ctx: Omit<LiveSessionContext, 'studentId'>): void {
-        this.logger.info('Starting');
+        void this.logger.info('Starting');
         this.toDispose.push(this.hub.onWelcome(e => this.onWelcome(e)));
         this.session.setStudentId('unknown');
         this.session.setProjectId(ctx.projectId);
@@ -43,7 +43,7 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
     }
 
     stop(): void {
-        this.logger.info('Stopping');
+        void this.logger.info('Stopping');
     }
 
     setClient(client: LiveTelemetryClient | undefined): void {

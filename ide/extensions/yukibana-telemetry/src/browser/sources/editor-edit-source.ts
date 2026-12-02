@@ -36,7 +36,9 @@ export class EditorEditSource implements LiveTelemetrySourceContribution {
             }),
         );
 
-        this.editors.all.map(w => this.attach(w));
+        this.editors.all.map(w => {
+            void this.attach(w);
+        });
         this.editors.onCreated(w => this.attach(w));
 
         const interval = setInterval(() => this.sendCheckpoints(), CHECKPOINT_INTERVAL_MS);
@@ -136,7 +138,7 @@ export class EditorEditSource implements LiveTelemetrySourceContribution {
 
     protected sendCheckpoints(): void {
         this.editors.all.forEach(widget => {
-            this.sendCheckpoint(widget);
+            void this.sendCheckpoint(widget);
         });
     }
 

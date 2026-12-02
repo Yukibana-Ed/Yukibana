@@ -21,11 +21,11 @@ export class LiveTelemetryJournal implements FrontendApplicationContribution {
     @inject(ILogger) @named('yukibana:LiveTelemetryJournal') protected readonly logger!: ILogger;
 
     async onStart(): Promise<void> {
-        this.logger.info('Initializing');
+        void this.logger.info('Initializing');
         void this.configProvider.onConfigChanged(config => this.setStatusBarElement(config.telemetry.liveTypingStats));
         void this.configProvider.ready.then(async config => {
             if (!config.telemetry.liveTypingStats) {
-                this.logger.info('Live telemetry is disabled');
+                void this.logger.info('Live telemetry is disabled');
                 return;
             }
             const consent = (await new LiveTelemetryConsentDialog().open()) ?? false;
@@ -37,7 +37,7 @@ export class LiveTelemetryJournal implements FrontendApplicationContribution {
                     configHash: await this.configProvider.getHash(),
                 });
             } else {
-                this.logger.info('Closing workspace');
+                void this.logger.info('Closing workspace');
                 await this.workspace.close();
             }
         });
