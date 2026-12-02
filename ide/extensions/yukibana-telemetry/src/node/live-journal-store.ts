@@ -42,6 +42,15 @@ export class LiveJournalStore {
         this.store = this.store.filter(e => e.seq > seq);
     }
 
+    setSeq(seq: number): void {
+        this.seq = seq;
+    }
+
+    reset(): void {
+        // TODO: keep orphaned payloads to send later
+        this.store = [];
+    }
+
     protected computePriority(payload: ClientToServerPayload): LiveEventPriority {
         if (payload.type === 'hello') {
             return LiveEventPriority.IMPORTANT;

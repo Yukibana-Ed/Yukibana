@@ -1,9 +1,9 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { Disposable, ILogger } from '@theia/core';
+import { Disposable, DisposableCollection, ILogger } from '@theia/core';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
-import { ClientToServerPayload } from '@yukibana/telemetry-protocol';
+import { ClientToServerPayload, ServerToClient } from '@yukibana/telemetry-protocol';
 import { LiveSessionContext, LiveTelemetryClient, LiveTelemetryService } from '../common/telemetry-protocol';
 import { LiveFlushScheduler } from './live-flush-scheduler';
 import { LiveHubConnection } from './live-hub-connection';
@@ -20,8 +20,11 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
 
     protected client: LiveTelemetryClient | undefined;
 
+    protected readonly toDispose = new DisposableCollection();
+
     start(ctx: Omit<LiveSessionContext, 'studentId'>): void {
         this.logger.info('Starting');
+        this.toDispose.push(this.hub.onWelcome(e => this.onWelcome(e)));
         this.session.setStudentId('unknown');
         this.session.setProjectId(ctx.projectId);
         this.session.setConfigHash(ctx.configHash);
@@ -36,6 +39,7 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
 
     dispose(): void {
         this.stop();
+        this.toDispose.dispose();
     }
 
     stop(): void {
@@ -48,5 +52,11 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
 
     getClient(): LiveTelemetryClient | undefined {
         return this.client;
+    }
+
+    protected onWelcome(welcome: ServerToClient.Welcome): void {
+        if (!welcome.resumed) {
+            this.store.reset();
+        }
     }
 }

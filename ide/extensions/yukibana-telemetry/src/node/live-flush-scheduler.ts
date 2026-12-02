@@ -41,6 +41,7 @@ export class LiveFlushScheduler implements Disposable {
             },
         });
         this.toDispose.push(this.store.onEntry(e => this.notify(e.priority)));
+        this.toDispose.push(this.hub.onWelcome(() => this.flush()));
     }
 
     dispose(): void {

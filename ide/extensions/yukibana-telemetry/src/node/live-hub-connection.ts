@@ -3,7 +3,7 @@
  */
 import { Emitter, ILogger } from '@theia/core';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
-import { Batch, ClientToServerPayload, Envelope, ServerToClientPayload } from '@yukibana/telemetry-protocol';
+import { Batch, ClientToServerPayload, Envelope, ServerToClient, ServerToClientPayload } from '@yukibana/telemetry-protocol';
 import { WebSocket } from 'ws';
 import { LiveJournalStore } from './live-journal-store';
 import { LiveSessionIdentity } from './live-session-identity';
@@ -20,6 +20,9 @@ export class LiveHubConnection {
 
     protected readonly onCommandEmitter = new Emitter<ServerToClientPayload>();
     readonly onCommand = this.onCommandEmitter.event;
+
+    protected readonly onWelcomeEmitter = new Emitter<ServerToClient.Welcome>();
+    readonly onWelcome = this.onWelcomeEmitter.event;
 
     start(): void {
         void this.logger.info('Starting');
@@ -51,6 +54,8 @@ export class LiveHubConnection {
         this.onCommand(cmd => {
             if (cmd.type === 'ack') {
                 this.store.acknowledge(cmd.seq);
+            } else if (cmd.type === 'welcome') {
+                this.handleWelcome(cmd);
             }
         });
     }
@@ -90,5 +95,12 @@ export class LiveHubConnection {
                 resolve(false);
             }
         });
+    }
+
+    protected async handleWelcome(cmd: ServerToClient.Welcome): Promise<void> {
+        this.store.acknowledge(cmd.ackedSeq);
+        this.store.setSeq(cmd.ackedSeq + 1);
+        this.session.setSessionId(cmd.sessionId);
+        this.onWelcomeEmitter.fire(cmd);
     }
 }
