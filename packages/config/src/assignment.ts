@@ -45,12 +45,5 @@ export const assignmentSchema = z.object({
             "Written by yukibana build and publish into the starter's copy of this file: the registry project a submission from this folder goes to. A course repository leaves it out.",
         ),
     submission: submissionSchema.prefault({}),
-    releaseId: z
-        .uuid()
-        .nullable()
-        .default(null)
-        .describe(
-            "Written by yukibana build and publish into the starter's copy of this file: the release this starter is, chosen before the upload so the release row has the same id. A submission sends it, so a teacher can tell which release it started from. A course repository leaves it out.",
-        ),
 });
 export type AssignmentSettings = z.infer<typeof assignmentSchema>;

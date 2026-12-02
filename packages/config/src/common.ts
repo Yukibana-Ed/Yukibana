@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { assignmentSchema } from './assignment.js';
 import { ideSchema } from './ide.js';
+import { studentSchema } from './student.js';
 import { teacherSchema } from './teacher.js';
 
 export const SCHEMA_VERSION = 1;
@@ -20,6 +21,7 @@ export const fullStudentSchema = z.object({
     ...baseConfigSchema.shape,
     ...ideSchema.shape,
     ...assignmentSchema.shape,
+    ...studentSchema.shape,
 });
 export type StudentConfig = z.infer<typeof fullStudentSchema>;
 
