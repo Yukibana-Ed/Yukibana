@@ -10,7 +10,7 @@ const MiB = 1024 * KiB;
 export const DEFAULT_MAX_BYTES = 32 * MiB;
 
 /** What `submission.filename` is when the file does not say. */
-export const DEFAULT_FILENAME = 'submission.tar.gz';
+export const DEFAULT_SUBMISSION_FILENAME = 'submission.tar.gz';
 
 /** Every project kind this version knows: the build system a project uses, which decides its build output. */
 export const KINDS = ['rust-cargo', 'scala-sbt'] as const;
@@ -32,7 +32,7 @@ const submissionSchema = z
         filename: z
             .string()
             .refine((name: string) => name !== '' && !/[/\\]/.test(name), 'must be a file name, without a directory')
-            .default(DEFAULT_FILENAME)
+            .default(DEFAULT_SUBMISSION_FILENAME)
             .describe('What yukibana pack calls the archive it writes. The bytes are always a gzipped tar, whatever the name says.'),
         maxBytes: z
             .int()
