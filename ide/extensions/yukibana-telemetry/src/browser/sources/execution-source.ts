@@ -1,8 +1,16 @@
-import { Disposable, DisposableCollection, ILogger } from '@theia/core';
-import { FrontendApplicationContribution } from '@theia/core/lib/browser';
+import { DisposableCollection, ILogger } from '@theia/core';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
 import { TestController, TestExecutionState, TestItem, TestRun, TestService } from '@theia/test/lib/browser/test-service';
-import { LiveTelemetry, LiveTelemetryService } from '../../common/yukibana-telemetry';
+import { ClientToServer } from '@yukibana/telemetry-protocol';
+import { LiveTelemetrySourceContribution } from '../../common/telemetry-protocol';
+import { LiveTelemetryJournal } from '../live-telemetry-journal';
+
+const TEST_STATES: Partial<Record<TestExecutionState, 'error' | 'passed' | 'failed' | 'skipped'>> = {
+    [TestExecutionState.Passed]: 'passed',
+    [TestExecutionState.Skipped]: 'skipped',
+    [TestExecutionState.Failed]: 'failed',
+    [TestExecutionState.Errored]: 'error',
+};
 
 /**
  * Watches test runs and reports to the teacher, once a run completes, how many
@@ -18,15 +26,15 @@ import { LiveTelemetry, LiveTelemetryService } from '../../common/yukibana-telem
  * Adapted from https://github.com/eclipse-theia/theia/blob/master/packages/test/src/browser/view/test-output-ui-model.ts
  */
 @injectable()
-export class TestWatcher implements FrontendApplicationContribution, Disposable {
+export class ExecutionSource implements LiveTelemetrySourceContribution {
     @inject(TestService) protected readonly tests!: TestService;
-    @inject(ILogger) @named('yukibana:TestWatcher') protected readonly logger!: ILogger;
-    @inject(LiveTelemetryService) protected readonly telemetry!: LiveTelemetryService;
+    @inject(LiveTelemetryJournal) protected readonly journal!: LiveTelemetryJournal;
+    @inject(ILogger) @named('yukibana:ExecutionSource') protected readonly logger!: ILogger;
 
     protected readonly controllerListeners = new Map<string, DisposableCollection>();
     protected readonly toDispose = new DisposableCollection();
 
-    onStart(): void {
+    start(): void {
         this.tests.getControllers().forEach(controller => this.addController(controller));
         this.toDispose.push(
             this.tests.onControllersChanged(deltas => {
@@ -34,10 +42,6 @@ export class TestWatcher implements FrontendApplicationContribution, Disposable 
                 deltas.removed?.forEach(controllerId => this.removeController(controllerId));
             }),
         );
-    }
-
-    onStop(): void {
-        this.dispose();
     }
 
     dispose(): void {
@@ -83,28 +87,28 @@ export class TestWatcher implements FrontendApplicationContribution, Disposable 
         this.collectLeaves(controller.tests, leaves);
         this.collectLeaves(run.items, leaves);
 
-        let passed = 0;
-        let failed = 0;
+        const results: {
+            name: string;
+            status: 'error' | 'passed' | 'failed' | 'skipped';
+        }[] = [];
         leaves.forEach(test => {
+            const name = test.label;
             const state = run.getTestState(test)?.state;
-            if (state === TestExecutionState.Passed) {
-                passed++;
-            } else if (state === TestExecutionState.Failed || state === TestExecutionState.Errored) {
-                failed++;
+            if (state === undefined) {
+                results.push({ name, status: 'skipped' });
+                return;
             }
+            const status = TEST_STATES[state];
+            if (status === undefined) {
+                return;
+            }
+            results.push({ name, status });
         });
 
-        const total = leaves.size;
-        void this.logger.info(`Test run completed (${controller.id}): ${passed} passed, ${failed} failed, ${total - passed - failed} not run, ${total} total`);
-        this.telemetry.report({
-            type: 'event',
-            kind: 'test',
-            data: {
-                total,
-                passed,
-                failed,
-            },
-        } satisfies LiveTelemetry.Event);
+        this.journal.record({
+            type: 'test',
+            results: results,
+        } satisfies ClientToServer.Test);
     }
 
     protected collectLeaves(tests: readonly TestItem[], into: Map<string, TestItem>): void {
