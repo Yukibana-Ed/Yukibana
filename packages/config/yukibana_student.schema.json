@@ -151,6 +151,14 @@
         }
       ]
     },
+    "kind": {
+      "description": "The build system. Chooses the build output no archive carries and the manifest checks the build makes.",
+      "type": "string",
+      "enum": [
+        "rust-cargo",
+        "scala-sbt"
+      ]
+    },
     "submission": {
       "default": {},
       "type": "object",
@@ -204,19 +212,13 @@
       "description": "What a submission from this folder holds, and where the IDE sends it."
     },
     "releaseId": {
-      "default": null,
       "description": "Written by yukibana build and publish into the starter's copy of this file: the release this starter is, chosen before the upload so the release row has the same id. A submission sends it, so a teacher can tell which release it started from. A course repository leaves it out.",
-      "anyOf": [
-        {
-          "type": "string",
-          "format": "uuid",
-          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-        },
-        {
-          "type": "null"
-        }
-      ]
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     }
   },
-  "required": ["version"]
+  "required": [
+    "version"
+  ]
 }
