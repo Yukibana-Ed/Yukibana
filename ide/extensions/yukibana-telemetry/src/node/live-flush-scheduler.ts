@@ -17,6 +17,8 @@ export class LiveFlushScheduler implements Disposable {
 
     protected readonly toDispose = new DisposableCollection();
     protected interval?: ReturnType<typeof setInterval>;
+    protected paused: boolean = false;
+    protected rateMs: number = DEFAULT_FLUSH_INTERVAL_MS;
 
     start(): void {
         this.logger.info('Initializing');
@@ -31,7 +33,6 @@ export class LiveFlushScheduler implements Disposable {
             }),
         );
 
-        this.interval = setInterval(() => this.flush(), DEFAULT_FLUSH_INTERVAL_MS);
         this.toDispose.push({
             dispose: () => {
                 if (this.interval !== undefined) {
@@ -42,18 +43,36 @@ export class LiveFlushScheduler implements Disposable {
         });
         this.toDispose.push(this.store.onEntry(e => this.notify(e.priority)));
         this.toDispose.push(this.hub.onWelcome(() => this.flush()));
+        this.toDispose.push(
+            this.hub.onDisconnected(() => {
+                this.paused = true;
+                clearInterval(this.interval);
+                this.interval = undefined;
+            }),
+        );
+        this.toDispose.push(
+            this.hub.onConnected(() => {
+                this.paused = false;
+                this.startInterval();
+            }),
+        );
     }
 
     dispose(): void {
         this.toDispose.dispose();
     }
 
-    protected setFlushRate(rateMs: number): void {
-        this.logger.info(`Set flush rate to ${rateMs}`);
+    protected startInterval(): void {
         if (this.interval !== undefined) {
             clearInterval(this.interval);
         }
-        this.interval = setInterval(() => this.flush(), rateMs);
+        this.interval = setInterval(() => this.flush(), this.rateMs);
+    }
+
+    protected setFlushRate(rateMs: number): void {
+        this.logger.info(`Set flush rate to ${rateMs}`);
+        this.rateMs = rateMs;
+        this.startInterval();
     }
 
     protected flush(): void {
