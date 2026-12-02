@@ -3,7 +3,7 @@
  */
 import { Emitter, ILogger } from '@theia/core';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
-import { Batch, ClientToServerPayload, Envelope, ServerToClient, ServerToClientPayload } from '@yukibana/telemetry-protocol';
+import { Batch, ClientToServerPayload, CloseCode, Envelope, ServerToClient, ServerToClientPayload } from '@yukibana/telemetry-protocol';
 import { WebSocket } from 'ws';
 import { LiveJournalStore } from './live-journal-store';
 import { LiveSessionIdentity } from './live-session-identity';
@@ -30,6 +30,8 @@ class Backoff {
 }
 
 type ConnState = 'idle' | 'connecting' | 'handshaking' | 'open' | 'waiting' | 'stopped';
+
+const TERMINAL_CODES: Set<number> = new Set([CloseCode.Superseded, CloseCode.Unauthorized, CloseCode.Forbidden]);
 
 @injectable()
 export class LiveHubConnection {
@@ -144,7 +146,7 @@ export class LiveHubConnection {
         this.onConnectedEmitter.fire();
     }
 
-    protected onClose(ws: WebSocket, _code: number): void {
+    protected onClose(ws: WebSocket, code: number): void {
         if (ws !== this.ws) {
             return;
         }
@@ -152,7 +154,12 @@ export class LiveHubConnection {
         if (this.state === 'stopped') {
             return;
         }
-        this.scheduleRetry(this.backoff.next());
+        if (TERMINAL_CODES.has(code)) {
+            this.state = 'stopped';
+            this.logger.warn('Hub closed the session for good', { code });
+            return;
+        }
+        this.scheduleRetry(code === CloseCode.BadHello ? 60_000 : this.backoff.next());
         this.onDisconnectedEmitter.fire();
     }
 

@@ -32,4 +32,18 @@ export namespace ServerToClient {
     }
 }
 
+/** WebSocket close codes (4000-4999 are application-defined). */
+export const CloseCode = {
+    /** A newer connection took over this session */
+    Superseded: 4000,
+    /** Handshake missing / malformed / too slow */
+    BadHello: 4400,
+    /** Reserved for the auth step added later */
+    Unauthorized: 4401,
+    /** Reserved for the auth step added later */
+    Forbidden: 4403,
+} as const;
+
+export type CloseCode = (typeof CloseCode)[keyof typeof CloseCode];
+
 export type ServerToClientPayload = ServerToClient.Welcome | ServerToClient.Cadence | ServerToClient.Ack | ServerToClient.Resync;
