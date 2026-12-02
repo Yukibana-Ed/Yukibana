@@ -33,7 +33,7 @@ function sentence(issues: readonly z.core.$ZodIssue[]): string {
     return issues
         .map(issue => {
             const field = fieldOf(issue.path);
-            return field === '' ? `${expectation(issue)}` : `"${field}" ${expectation(issue)}`;
+            return field === '' ? expectation(issue) : `"${field}" ${expectation(issue)}`;
         })
         .join('; ');
 }
