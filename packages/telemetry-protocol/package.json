@@ -26,15 +26,13 @@
   "scripts": {
     "prepare": "tsc --build tsconfig.build.json",
     "clean": "rimraf lib tsconfig.build.tsbuildinfo",
-    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --type-aware --deny-warnings"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "rimraf": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   },
   "dependencies": {},
   "publishConfig": {
