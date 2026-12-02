@@ -25,8 +25,9 @@ link:
    kind the owner chooses), **Existing** (a repository they
    administer or maintain), or **None** (a token or the CLI later, or a
    link made on the project page). GitHub is asked for nothing until New or
-   Existing is chosen. Then **Connect GitHub** opens a window beside the
-   page, where GitHub asks them, once, to authorise the Yukibana Cloud
+   Existing is chosen. Then **Connect GitHub** opens a tab beside the
+   page (a tab, not a popup window, which password managers take for the
+   cloud's page), where GitHub asks them, once, to authorise the Yukibana Cloud
    GitHub App; the window closes by itself, and the page, with everything
    typed on it, lists what the App can see. Somebody who authorised it
    before is not asked again: GitHub answers at once and the window only
@@ -44,8 +45,9 @@ link:
    the template; once they press Create there, the page sees the repository
    and links it. Where the App is installed on all of the account's
    repositories that is all. Where it is installed on chosen ones only, the
-   page offers **Give access**, the installation's settings, to add the new
-   repository: GitHub lets an App's user token neither create repositories
+   page asks them, once GitHub has made it, to **Give access**, the
+   installation's settings, to add the new repository, and shows itself
+   waiting only after they pressed it: GitHub lets an App's user token neither create repositories
    nor add one to an installation (`PUT
    /user/installations/{id}/repositories/{id}` takes only a classic personal
    token), so this one step stays the person's. A repository made from a

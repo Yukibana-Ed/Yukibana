@@ -6,7 +6,7 @@
  *  `/auth/github/done` (`announceGitHub`, heard on a BroadcastChannel by
  *  every page of this site in the browser), when the person comes back to
  *  the page, and every few seconds for a while after a GitHub window was
- *  opened, since GitHub's settings pages do not come back. So a repository
+ *  opened, since GitHub's settings pages do not always come back. So a repository
  *  added on GitHub appears by itself.
  *
  *  Browser only. Nothing here holds a token: the connection is an httpOnly
@@ -37,13 +37,16 @@ export function announceGitHub(): void {
 }
 
 /** Opens `url` (or nothing yet, for a form to post into) in the GitHub
- *  window, a popup beside the page, and returns it, or null when the browser
- *  refused. Call it from a click: browsers refuse a popup any later. The
+ *  window, a tab beside the page, and returns it, or null when the browser
+ *  refused. Call it from a click: browsers refuse a new window any later.
+ *  A tab, not a popup window: password managers (Bitwarden among them)
+ *  take a popup window's page to be the site of the normal window behind
+ *  it, so they offer this site's logins and passkeys on GitHub's. The
  *  window keeps its `opener`: it only ever shows github.com and this site,
  *  and cutting it (`noopener`, or setting it to null) makes the browser
  *  refuse to reuse the window by its name. */
 export function openGitHubWindow(url = ''): Window | null {
-    return window.open(url === '' ? 'about:blank' : url, GITHUB_WINDOW, 'popup,width=1000,height=800');
+    return window.open(url === '' ? 'about:blank' : url, GITHUB_WINDOW);
 }
 
 /** The repository `fullName` if the person may link it now, else null (not
