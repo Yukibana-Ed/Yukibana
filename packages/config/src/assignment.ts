@@ -12,7 +12,7 @@ export const DEFAULT_MAX_BYTES = 32 * MiB;
 /** What `submission.filename` is when the file does not say. */
 export const DEFAULT_FILENAME = 'submission.tar.gz';
 
-const projectIdSchema = z.uuidv7('must be a project id, a uuidv7');
+export const projectIdSchema = z.uuidv7('must be a project id, a uuidv7').toLowerCase();
 
 const submissionSchema = z
     .object({
