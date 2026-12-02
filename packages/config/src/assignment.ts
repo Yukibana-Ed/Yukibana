@@ -12,6 +12,12 @@ export const DEFAULT_MAX_BYTES = 32 * MiB;
 /** What `submission.filename` is when the file does not say. */
 export const DEFAULT_FILENAME = 'submission.tar.gz';
 
+/** Every project kind this version knows: the build system a project uses, which decides its build output. */
+export const KINDS = ['rust-cargo', 'scala-sbt'] as const;
+
+/** A project kind, one of `KINDS`. */
+export type Kind = (typeof KINDS)[number];
+
 export const projectIdSchema = z.uuidv7('must be a project id, a uuidv7').toLowerCase();
 
 const submissionSchema = z
@@ -44,6 +50,7 @@ export const assignmentSchema = z.object({
         .describe(
             "Written by yukibana build and publish into the starter's copy of this file: the registry project a submission from this folder goes to. A course repository leaves it out.",
         ),
+    kind: z.enum(KINDS).optional().describe('The build system. Chooses the build output no archive carries and the manifest checks the build makes.'),
     submission: submissionSchema.prefault({}),
 });
 export type AssignmentSettings = z.infer<typeof assignmentSchema>;
