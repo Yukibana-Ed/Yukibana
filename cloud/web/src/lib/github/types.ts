@@ -2,6 +2,13 @@
  *  `GET /auth/github/repositories` (#lib/server/github-link `accessFor`).
  *  Shared by the Worker, which answers, and the pages, which ask. */
 
+/** What a typed `owner/name` must look like before it is sent to GitHub:
+ *  GitHub's own alphabet for owners (no dot) and names, one slash, and a
+ *  name that is not `.` or `..`. Anything else would change the path asked
+ *  for: `../user` once passed a looser pattern and asked GitHub for
+ *  `/user`. */
+export const REPOSITORY_NAME = /^[A-Za-z0-9_-]+\/(?!\.\.?$)[A-Za-z0-9_.-]+$/;
+
 /** A repository the person may link, as the pages list it. */
 export interface Pickable {
     /** GitHub's id, which a link form sends back. */

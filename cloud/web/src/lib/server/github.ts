@@ -16,6 +16,11 @@
  *  logs a token.
  */
 
+import { REPOSITORY_NAME } from '#lib/github/types.ts';
+
+/** Re-exported for the callers that check a name before asking GitHub. */
+export { REPOSITORY_NAME };
+
 /** A repository as GitHub describes it to the person asking. */
 export interface Repository {
     /** GitHub's numeric id of the repository, as decimal digits: what a link
@@ -109,13 +114,6 @@ export interface GitHub {
  *  `push` alone is not enough: a collaborator who may push may not decide
  *  where the repository publishes. */
 export const mayLink = (repo: Repository): boolean => repo.admin || repo.maintain;
-
-/** What a typed `owner/name` must look like before it is sent to GitHub:
- *  GitHub's own alphabet for owners (no dot) and names, one slash, and a
- *  name that is not `.` or `..`. Anything else would change the path asked
- *  for: `../user` once passed a looser pattern and asked GitHub for
- *  `/user`. */
-export const REPOSITORY_NAME = /^[A-Za-z0-9_-]+\/(?!\.\.?$)[A-Za-z0-9_.-]+$/;
 
 /** What GitHub's numeric ids look like here: decimal digits, as the
  *  database's check constraints want them. */

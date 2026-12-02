@@ -58,9 +58,10 @@
   });
   // A project made from a template is the template's kind; switching away keeps it chosen.
   $effect(() => {
-    if (source === 'new' && plan !== null) kind = plan.template.kind;
+    if (source === 'new' && plan !== null && plan.template.kind !== null) kind = plan.template.kind;
   });
-  const kindShown = $derived(source === 'new' && plan !== null ? plan.template.kind : kind);
+  // The kind a recommended template fixes, or null where the person chooses it.
+  const kindFixed = $derived(source === 'new' && plan !== null ? plan.template.kind : null);
   const account = $derived(waiting !== null && github.current?.connected ? github.current.accounts.find((a) => a.login === waiting?.plan.owner) : undefined);
   const ready = $derived(
     title.trim() !== '' && slug !== '' && !busy && waiting === null && (source === 'none' || (source === 'existing' ? existing !== '' : plan !== null)),
@@ -80,7 +81,7 @@
     busy = true;
     openGitHubWindow(url);
     try {
-      const answer = await postAction('?/create', { title, slug, kind: chosen.template.kind, answer: 'id' });
+      const answer = await postAction('?/create', { title, slug, kind: chosen.template.kind ?? kind, answer: 'id' });
       const project = typeof answer['project'] === 'string' ? answer['project'] : null;
       if (project === null) throw new Error('the project was made, but its page did not say where');
       waiting = { project, plan: chosen, url };
@@ -129,9 +130,9 @@
       <!-- The dash is escaped: browsers compile `pattern` with the v flag, where a bare one is an error and the check is silently dropped. -->
       <input class="yk-input mono" name="slug" bind:value={slug} oninput={() => (slugTouched = true)} pattern="[a-z0-9][a-z0-9\-]*" placeholder="warmup" required spellcheck="false" />
     </label>
-    {#if source === 'new' && plan !== null}
-      <input type="hidden" name="kind" value={kindShown} />
-      <label>Kind <input class="yk-input" value={kindShown} disabled /></label>
+    {#if kindFixed !== null}
+      <input type="hidden" name="kind" value={kindFixed} />
+      <label>Kind <input class="yk-input" value={kindFixed} disabled /></label>
     {:else}
       <label>Kind
         <select class="yk-input" name="kind" bind:value={kind}>{#each data.kinds as k (k)}<option value={k}>{k}</option>{/each}</select>

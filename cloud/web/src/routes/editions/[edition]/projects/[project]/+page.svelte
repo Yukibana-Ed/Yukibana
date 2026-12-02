@@ -399,7 +399,7 @@ jobs:
                     <button type="button" aria-pressed={repositoryMode === 'new'} onclick={() => (repositoryMode = 'new')}>New repository</button>
                   </div>
                 {/if}
-                <RepositoryChoice {github} templates={gh.templates} suggested={p.slug} install={gh.install} mode={repositoryMode} bind:existing bind:plan />
+                <RepositoryChoice {github} templates={gh.templates.toSorted((a, b) => Number(b.kind === p.kind) - Number(a.kind === p.kind))} suggested={p.slug} install={gh.install} mode={repositoryMode} bind:existing bind:plan />
                 {#if linkFailure !== null}<p class="error">{linkFailure}</p>{/if}
                 {#if waiting !== null}
                   <WaitForRepository fullName="{waiting.plan.owner}/{waiting.plan.name}" url={waiting.url} account={waitingAccount} onfound={(r) => void linkFound(r)} oncancel={() => (waiting = null)} />
