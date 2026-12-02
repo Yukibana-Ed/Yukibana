@@ -46,14 +46,14 @@
 
 <div class="wait" role="status" aria-live="polite">
   {#if chosenOnly && !giving}
-    <span>Once GitHub has made <code>{fullName}</code>, give the App access to it</span>
+    <span>After you create <code>{fullName}</code> on GitHub, grant the Yukibana Cloud app access to it</span>
   {:else}
     <span class="yk-spinner" aria-hidden="true"></span>
-    <span>{chosenOnly ? 'Waiting for access to' : 'Waiting for'} <code>{fullName}</code> on GitHub</span>
+    <span>{#if chosenOnly}Waiting for access to <code>{fullName}</code>{:else}Waiting for <code>{fullName}</code> to be created on GitHub{/if}</span>
   {/if}
   <span class="grow"></span>
   {#if chosenOnly && account !== undefined}
-    <a class="yk-btn {giving ? 'yk-btn--secondary' : 'yk-btn--primary'}" href={account.settings} target="_blank" rel="noreferrer" onclick={giveAccess}>Give access</a>
+    <a class="yk-btn {giving ? 'yk-btn--secondary' : 'yk-btn--primary'}" href={account.settings} target="_blank" rel="noreferrer" onclick={giveAccess}>Grant access</a>
   {/if}
   <a
     class="yk-btn yk-btn--secondary"
@@ -62,7 +62,7 @@
     rel="noreferrer"
     onclick={(e) => {
       if (openGitHubWindow(url) !== null) e.preventDefault();
-    }}>GitHub</a
+    }}>Open GitHub</a
   >
   <button type="button" class="yk-btn yk-btn--ghost" onclick={oncancel}>Cancel</button>
 </div>

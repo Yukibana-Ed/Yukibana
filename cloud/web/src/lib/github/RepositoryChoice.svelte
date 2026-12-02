@@ -65,7 +65,7 @@
 
 <div class="choice-box">
   {#if access === null}
-    <span class="yk-spinner" role="status" aria-label="Asking GitHub"></span>
+    <span class="yk-spinner" role="status" aria-label="Loading from GitHub"></span>
   {:else if !access.connected}
     <ConnectGitHub {github} />
   {:else if access.failed !== null}
@@ -77,7 +77,7 @@
         <label class="sr-only" for="new-template">Template</label>
         <select id="new-template" class="yk-input template" bind:value={templateChoice}>
           {#each templates as t (t.repository)}<option value={t.repository}>{t.name}</option>{/each}
-          <option value="">Another template</option>
+          <option value="">Other template…</option>
         </select>
         {#if templateChoice === ''}
           <label class="sr-only" for="other-template">Template repository, as owner/name</label>
@@ -88,11 +88,11 @@
       {#if template !== null && template.description !== ''}
         <p class="note">{template.description} <span class="mono-note">{template.repository}</span></p>
       {:else if templateChoice === ''}
-        <p class="note">Any template repository on GitHub you can see. It needs the publishing workflow to publish here.</p>
+        <p class="note">Any GitHub template repository you can access. It must contain the publishing workflow to publish here.</p>
       {/if}
       {#if accounts.length === 0}
-        <p class="note">The Yukibana Cloud App is not installed on any account you can see.</p>
-        <a class="yk-btn yk-btn--primary" href={install} target="_blank" rel="noreferrer" onclick={addOnGitHub}>Install the App</a>
+        <p class="note">The Yukibana Cloud app is not installed on any of your GitHub accounts.</p>
+        <a class="yk-btn yk-btn--primary" href={install} target="_blank" rel="noreferrer" onclick={addOnGitHub}>Install the app</a>
       {:else}
         <div class="row">
           <label class="sr-only" for="new-owner">Owner</label>
@@ -108,8 +108,8 @@
           </div>
         </div>
         <p class="note">
-          GitHub makes the repository in a window beside this one, from the template, with the publishing workflow in it.
-          <a href={install} target="_blank" rel="noreferrer" onclick={addOnGitHub}>Another account</a>
+          GitHub opens in a new tab to create the repository from this template.
+          <a href={install} target="_blank" rel="noreferrer" onclick={addOnGitHub}>Use another account</a>
         </p>
       {/if}
     {:else}
@@ -119,11 +119,11 @@
           {#each repositories as r (r.id)}<option value={r.id}>{r.fullName}{r.private ? ' (private)' : ''}</option>{/each}
         </select>
       {:else}
-        <p class="note">GitHub shows no repository you administer or maintain where the App is installed.</p>
+        <p class="note">No repositories found. You need admin or maintain access, and the Yukibana Cloud app must be installed on the repository.</p>
       {/if}
       <p class="note">
-        Not listed? <a href={install} target="_blank" rel="noreferrer" onclick={addOnGitHub}>Add repositories</a> to the App
-        on GitHub; they appear here once added.{#if access.truncated} Not every repository is shown.{/if}
+        Missing a repository? <a href={install} target="_blank" rel="noreferrer" onclick={addOnGitHub}>Add it to the app</a> on GitHub,
+        and it appears here automatically.{#if access.truncated} Some repositories are not shown.{/if}
       </p>
     {/if}
   {/if}
