@@ -41,9 +41,8 @@ export function excludes(config: AssignmentSettings & TeacherSettings): readonly
 /** What a teacher assembly takes from the teacher's version rather than the
  *  student's: this file, which decides the rest and so is never the
  *  student's to say, everything read-only and everything hidden. */
-export function protectedPaths(config: IDESettings | (IDESettings & TeacherSettings)): readonly string[] {
-    const hidden = 'hidden' in config ? config.hidden : [];
-    return [CONFIG_FILE, ...config.readOnly, ...hidden];
+export function protectedPaths(config: IDESettings & TeacherSettings): readonly string[] {
+    return [CONFIG_FILE, ...config.readOnly, ...config.hidden];
 }
 
 export function starterConfig(config: TeacherConfig, releaseId?: string): StudentConfig {
