@@ -1,7 +1,7 @@
 <script lang="ts">
   import { openGitHubWindow, type GitHubState } from './access.svelte.ts';
   import ConnectGitHub from './ConnectGitHub.svelte';
-  import { repositoryNameOf, type NewRepository, type Template } from '#lib/templates.ts';
+  import { repositoryNameOf, templateOf, type NewRepository, type Template } from '#lib/templates.ts';
 
   /** Where a project's releases come from on GitHub: a new repository made from a template, or one that exists. Asks
    *  for the GitHub connection only here, when a repository is wanted. The lists follow GitHub by themselves
@@ -32,7 +32,11 @@
   const accounts = $derived(access?.connected ? access.accounts : []);
   const repositories = $derived(access?.connected ? access.repositories : []);
 
-  let templateIndex = $state(0);
+  // A recommended template by its repository, or '' for another one, typed as owner/name.
+  // svelte-ignore state_referenced_locally
+  let templateChoice = $state(templates[0]?.repository ?? '');
+  let otherTemplate = $state('');
+  const template = $derived(templateChoice === '' ? templateOf(otherTemplate) : (templates.find((t) => t.repository === templateChoice) ?? null));
   let owner = $state('');
   let name = $state('');
   let named = $state(false);
@@ -49,8 +53,7 @@
     if (!named) name = repositoryNameOf(suggested);
   });
   $effect(() => {
-    const template = templates[templateIndex];
-    plan = template !== undefined && owner !== '' && name.trim() !== '' ? { template, owner, name: repositoryNameOf(name), private: isPrivate } : null;
+    plan = template !== null && owner !== '' && name.trim() !== '' ? { template, owner, name: repositoryNameOf(name), private: isPrivate } : null;
   });
 
   /** Opens the App's installation page beside this one, and keeps the lists following GitHub while it is open. */
@@ -70,19 +73,22 @@
     <button type="button" class="yk-btn yk-btn--secondary" onclick={() => void github.reload()}>Try again</button>
   {:else}
     {#if mode === 'new'}
-      {#if templates.length > 1}
-        <fieldset class="templates">
-          <legend class="sr-only">Template</legend>
-          {#each templates as t, i (t.repository)}
-            <label class="template">
-              <input type="radio" name="template" value={i} bind:group={templateIndex} />
-              <b>{t.name}</b>
-              <span class="note">{t.description}</span>
-            </label>
-          {/each}
-        </fieldset>
-      {:else if templates[0] !== undefined}
-        <p class="note"><b>{templates[0].name}</b>: {templates[0].description}</p>
+      <div class="row">
+        <label class="sr-only" for="new-template">Template</label>
+        <select id="new-template" class="yk-input template" bind:value={templateChoice}>
+          {#each templates as t (t.repository)}<option value={t.repository}>{t.name}</option>{/each}
+          <option value="">Another template</option>
+        </select>
+        {#if templateChoice === ''}
+          <label class="sr-only" for="other-template">Template repository, as owner/name</label>
+          <!-- svelte-ignore a11y_autofocus -->
+          <input id="other-template" class="yk-input mono" bind:value={otherTemplate} placeholder="owner/name" spellcheck="false" autofocus required />
+        {/if}
+      </div>
+      {#if template !== null && template.description !== ''}
+        <p class="note">{template.description} <span class="mono-note">{template.repository}</span></p>
+      {:else if templateChoice === ''}
+        <p class="note">Any template repository on GitHub you can see. It needs the publishing workflow to publish here.</p>
       {/if}
       {#if accounts.length === 0}
         <p class="note">The Yukibana Cloud App is not installed on any account you can see.</p>
@@ -147,23 +153,14 @@
   .row > .owner {
     flex: 0 1 12rem;
   }
-  .mono {
+  .row > .template {
+    flex: 0 1 16rem;
+  }
+  .mono-note {
     font-family: var(--yk-font-family-mono);
   }
-  .templates {
-    display: grid;
-    gap: var(--yk-space-2, 8px);
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-  .template {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--yk-space-2, 8px);
-  }
-  .template .note {
-    grid-column: 2;
+  .mono {
+    font-family: var(--yk-font-family-mono);
   }
   .existing {
     min-width: 18rem;

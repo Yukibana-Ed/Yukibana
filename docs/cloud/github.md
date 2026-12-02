@@ -18,9 +18,11 @@ link:
 
 1. An owner presses **New project** on the edition, types a title (the
    slug follows it), and chooses where its releases come from:
-   **New** (a repository made from a recommended template,
-   `cloud/web/src/lib/templates.ts`, for now
-   `Yukibana-Ed/scala-project-template`), **Existing** (a repository they
+   **New** (a repository made from a template: one of the recommended
+   templates, `cloud/web/src/lib/templates.ts`, for now
+   `Yukibana-Ed/scala-project-template`, or **Another template**, any
+   template repository on GitHub typed as `owner/name` or its URL, whose
+   kind the owner chooses), **Existing** (a repository they
    administer or maintain), or **None** (a token or the CLI later, or a
    link made on the project page). GitHub is asked for nothing until New or
    Existing is chosen. Then **Connect GitHub** opens a window beside the

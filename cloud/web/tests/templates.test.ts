@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
-import { REPOSITORY_NAME } from '../src/lib/server/github';
+import { REPOSITORY_NAME } from '../src/lib/github/types';
 import { KINDS } from '../src/lib/kinds';
-import { TEMPLATES, newRepositoryUrl, repositoryNameOf } from '../src/lib/templates';
+import { TEMPLATES, newRepositoryUrl, repositoryNameOf, templateOf } from '../src/lib/templates';
 
 test('every recommended template names a GitHub repository, once, and a kind of project', () => {
     expect(TEMPLATES.length).toBeGreaterThan(0);
@@ -38,4 +38,11 @@ test('a repository name is what GitHub would make of the text typed', () => {
         ['x'.repeat(120), 'x'.repeat(100)],
     ] as const)
         expect(repositoryNameOf(typed), typed).toBe(name);
+});
+
+test('any template repository can be typed, as owner/name or its address, and a recommended one is recognised with its kind', () => {
+    expect(templateOf('heig-isc/rust-template')).toEqual({ name: 'heig-isc/rust-template', repository: 'heig-isc/rust-template', description: '', kind: null });
+    expect(templateOf(' https://github.com/heig-isc/rust-template.git ')?.repository).toBe('heig-isc/rust-template');
+    expect(templateOf('https://github.com/yukibana-ed/Scala-Project-Template/')).toBe(TEMPLATES.find(t => t.repository === 'Yukibana-Ed/scala-project-template'));
+    for (const bad of ['', 'heig-isc', 'a/b/c', '../user', 'https://evil.example/a/b']) expect(templateOf(bad), bad).toBeNull();
 });

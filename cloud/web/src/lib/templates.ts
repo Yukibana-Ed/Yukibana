@@ -1,3 +1,4 @@
+import { REPOSITORY_NAME } from './github/types';
 import type { Kind } from './kinds';
 
 /** The template repositories a new project's repository can start from,
@@ -23,8 +24,9 @@ export interface Template {
     /** One sentence on what a repository made from it starts with. */
     readonly description: string;
     /** The kind of project its repository is: a project made from it is
-     *  this kind. */
-    readonly kind: Kind;
+     *  this kind. Null for a template the person typed (`templateOf`),
+     *  whose kind nobody here knows: the page's kind field decides. */
+    readonly kind: Kind | null;
 }
 
 /** The recommended templates, in the order the page shows them. */
@@ -36,6 +38,23 @@ export const TEMPLATES: readonly Template[] = [
         kind: 'scala-sbt',
     },
 ];
+
+/** Returns the template repository `text` names, as `owner/name` or its
+ *  GitHub address (`https://github.com/owner/name`, with or without `.git`
+ *  or a trailing slash), one of `TEMPLATES` when it is one of them (by
+ *  name, whatever the case), else a template of unknown kind named by its
+ *  `owner/name`; null when `text` names no repository. Whether GitHub has
+ *  it, and as a template, is GitHub's to say: its new-repository page
+ *  leaves out a template it cannot use. */
+export function templateOf(text: string): Template | null {
+    const name = text
+        .trim()
+        .replace(/^https:\/\/github\.com\//i, '')
+        .replace(/\/$/, '')
+        .replace(/\.git$/, '');
+    if (!REPOSITORY_NAME.test(name)) return null;
+    return TEMPLATES.find(t => t.repository.toLowerCase() === name.toLowerCase()) ?? { name, repository: name, description: '', kind: null };
+}
 
 /** A new repository, as the person chose it. */
 export interface NewRepository {
