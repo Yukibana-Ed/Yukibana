@@ -10,6 +10,27 @@ import { LiveSessionIdentity } from './live-session-identity';
 
 const WS_URL = 'ws://localhost:5432/ws/student';
 
+class Backoff {
+    protected attempt = 0;
+    constructor(
+        protected readonly baseMs = 500,
+        protected readonly maxMs = 10_000,
+        protected readonly minMs = 100,
+    ) {}
+
+    next(): number {
+        const cap = Math.min(this.maxMs, this.baseMs * 2 ** this.attempt);
+        this.attempt = Math.min(this.attempt + 1, 30);
+        return Math.max(this.minMs, Math.random() * cap);
+    }
+
+    reset(): void {
+        this.attempt = 0;
+    }
+}
+
+type ConnState = 'idle' | 'connecting' | 'handshaking' | 'open' | 'waiting' | 'stopped';
+
 @injectable()
 export class LiveHubConnection {
     @inject(LiveJournalStore) protected readonly store!: LiveJournalStore;
@@ -17,6 +38,9 @@ export class LiveHubConnection {
     @inject(ILogger) @named('yukibana:LiveHubConnection') protected readonly logger!: ILogger;
 
     protected ws?: WebSocket;
+    protected state: ConnState = 'idle';
+    protected retryTimer?: ReturnType<typeof setTimeout>;
+    protected readonly backoff = new Backoff();
 
     protected readonly onCommandEmitter = new Emitter<ServerToClientPayload>();
     readonly onCommand = this.onCommandEmitter.event;
@@ -24,25 +48,41 @@ export class LiveHubConnection {
     protected readonly onWelcomeEmitter = new Emitter<ServerToClient.Welcome>();
     readonly onWelcome = this.onWelcomeEmitter.event;
 
+    protected readonly onConnectedEmitter = new Emitter<void>();
+    readonly onConnected = this.onConnectedEmitter.event;
+
+    protected readonly onDisconnectedEmitter = new Emitter<void>();
+    readonly onDisconnected = this.onDisconnectedEmitter.event;
+
     start(): void {
-        void this.logger.info('Starting');
-        return this.open();
+        if (this.state === 'idle') {
+            void this.logger.info('Starting');
+            return this.connect();
+        }
     }
 
     dispose(): void {
-        this.close();
+        this.state = 'stopped';
+        void this.logger.info('Closing websocket');
+        clearTimeout(this.retryTimer);
+        this.ws?.close(1000);
     }
 
-    protected open(): void {
+    protected connect(): void {
+        this.state = 'connecting';
         void this.logger.info(`Connecting to ${WS_URL}`);
-        this.ws = new WebSocket(WS_URL);
-        this.ws.on('error', e => {
-            void this.logger.error(e);
+        const ws = new WebSocket(WS_URL);
+        this.ws = ws;
+        ws.on('error', e => {
+            if (this.state !== 'waiting') {
+                void this.logger.error(e);
+            }
         });
-        this.ws.on('open', async () => {
+        ws.on('open', async () => {
+            this.state = 'handshaking';
             await this.sendHello();
         });
-        this.ws.on('message', e => {
+        ws.on('message', e => {
             // eslint-disable-next-line @typescript/no-base-to-string
             const messageString = e.toString();
             void this.logger.info(`WS message: ${messageString}`);
@@ -51,6 +91,7 @@ export class LiveHubConnection {
                 this.onCommandEmitter.fire(msg.payload);
             }
         });
+        ws.on('close', code => this.onClose(ws, code));
         this.onCommand(cmd => {
             if (cmd.type === 'ack') {
                 this.store.acknowledge(cmd.seq);
@@ -58,10 +99,6 @@ export class LiveHubConnection {
                 this.handleWelcome(cmd);
             }
         });
-    }
-    protected close(): void {
-        void this.logger.info('Closing websocket');
-        this.ws?.close();
     }
 
     protected async sendHello(): Promise<void> {
@@ -97,10 +134,32 @@ export class LiveHubConnection {
         });
     }
 
-    protected async handleWelcome(cmd: ServerToClient.Welcome): Promise<void> {
+    protected handleWelcome(cmd: ServerToClient.Welcome): void {
+        this.state = 'open';
+        this.backoff.reset();
         this.store.acknowledge(cmd.ackedSeq);
         this.store.setSeq(cmd.ackedSeq + 1);
         this.session.setSessionId(cmd.sessionId);
         this.onWelcomeEmitter.fire(cmd);
+        this.onConnectedEmitter.fire();
+    }
+
+    protected onClose(ws: WebSocket, _code: number): void {
+        if (ws !== this.ws) {
+            return;
+        }
+        this.ws = undefined;
+        if (this.state === 'stopped') {
+            return;
+        }
+        this.scheduleRetry(this.backoff.next());
+        this.onDisconnectedEmitter.fire();
+    }
+
+    protected scheduleRetry(delayMs: number): void {
+        this.state = 'waiting';
+        this.logger.warn(`Lost connection, retrying in ${delayMs}ms`);
+        clearTimeout(this.retryTimer);
+        this.retryTimer = setTimeout(() => this.connect(), delayMs);
     }
 }
