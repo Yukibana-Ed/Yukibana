@@ -16,14 +16,14 @@ export class LiveHubConnection {
     @inject(LiveSessionIdentity) protected readonly session!: LiveSessionIdentity;
     @inject(ILogger) @named('yukibana:LiveHubConnection') protected readonly logger!: ILogger;
 
-        protected ws?: WebSocket;
-    
+    protected ws?: WebSocket;
+
     protected readonly onCommandEmitter = new Emitter<ServerToClientPayload>();
     readonly onCommand = this.onCommandEmitter.event;
 
     start(): void {
         void this.logger.info('Starting');
-                return this.open();
+        return this.open();
     }
 
     dispose(): void {
@@ -44,9 +44,9 @@ export class LiveHubConnection {
             const messageString = e.toString();
             void this.logger.info(`WS message: ${messageString}`);
             const batch = JSON.parse(messageString) as Batch<ServerToClientPayload>;
-for (const msg of batch.events) {
-            this.onCommandEmitter.fire(msg.payload);
-}
+            for (const msg of batch.events) {
+                this.onCommandEmitter.fire(msg.payload);
+            }
         });
         this.onCommand(cmd => {
             if (cmd.type === 'ack') {
@@ -61,15 +61,15 @@ for (const msg of batch.events) {
 
     protected async sendHello(): Promise<void> {
         this.send({
-v: 2,
+            v: 2,
             seq: 0,
             ts: Date.now(),
             payload: {
-            type: 'hello',
-            studentId: this.session.studentId ?? '',
-            projectId: this.session.projectId ?? '',
-            clientVersion: (await this.session.clientVersion) ?? '',
-},
+                type: 'hello',
+                studentId: this.session.studentId ?? '',
+                projectId: this.session.projectId ?? '',
+                clientVersion: (await this.session.clientVersion) ?? '',
+            },
         });
     }
 

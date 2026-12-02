@@ -25,6 +25,8 @@ export class EditorEditSource implements LiveTelemetrySourceContribution {
 
     protected readonly toDispose = new DisposableCollection();
 
+    protected readonly modelVersions = new Map<string, number>();
+
     start(): void {
         this.toDispose.push(
             this.client.onCommand$(cmd => {
@@ -42,6 +44,7 @@ export class EditorEditSource implements LiveTelemetrySourceContribution {
     }
     dispose(): void {
         this.toDispose.dispose();
+        this.modelVersions.clear();
     }
 
     /**
@@ -77,7 +80,7 @@ export class EditorEditSource implements LiveTelemetrySourceContribution {
                     type: 'edit',
                     file: path,
                     version: e.versionId,
-                    baseVersion: 0,
+                    baseVersion: this.modelVersions.get(path) ?? 0,
                     changes: editChanges.map(change => ({
                         length: change.rangeLength,
                         offset: change.rangeOffset,
@@ -85,6 +88,8 @@ export class EditorEditSource implements LiveTelemetrySourceContribution {
                     })),
                     origin: origin,
                 } satisfies ClientToServer.Edit);
+
+                this.modelVersions.set(path, e.versionId);
             }
         });
         this.toDispose.push(listener);
