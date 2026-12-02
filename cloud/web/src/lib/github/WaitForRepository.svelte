@@ -5,7 +5,9 @@
   /** Waits for a repository being created on GitHub, in the window beside this page, until the App shows it to the
    *  person; then `onfound`. Asks every two and a half seconds. Where the App sees only chosen repositories of the
    *  account (`account.all` false) GitHub cannot be told to add the new one through the App, so "Give access" opens
-   *  the installation's settings, where the person adds it. `url` is GitHub's new-repository page, to open again. */
+   *  the installation's settings, where the person adds it: that is a step of its own, shown as the action to take,
+   *  and the page shows itself waiting only once the person has started it. `url` is GitHub's new-repository page, to
+   *  open again. */
   let {
     fullName,
     url,
@@ -13,6 +15,17 @@
     onfound,
     oncancel,
   }: { fullName: string; url: string; account: Account | undefined; onfound: (repository: Pickable) => void; oncancel: () => void } = $props();
+
+  /** Whether the App must be given access by hand: it sees only chosen repositories of the owner. */
+  const chosenOnly = $derived(account !== undefined && !account.all);
+  /** Whether "Give access" was pressed: from then on the page waits for the access. */
+  let giving = $state(false);
+
+  function giveAccess(e: MouseEvent): void {
+    if (account === undefined) return;
+    if (openGitHubWindow(account.settings) !== null) e.preventDefault();
+    giving = true;
+  }
 
   onMount(() => {
     let stopped = false;
@@ -32,19 +45,15 @@
 </script>
 
 <div class="wait" role="status" aria-live="polite">
-  <span class="yk-spinner" aria-hidden="true"></span>
-  <span>Waiting for <code>{fullName}</code> on GitHub</span>
+  {#if chosenOnly && !giving}
+    <span>After you create <code>{fullName}</code> on GitHub, grant the Yukibana Cloud app access to it</span>
+  {:else}
+    <span class="yk-spinner" aria-hidden="true"></span>
+    <span>{#if chosenOnly}Waiting for access to <code>{fullName}</code>{:else}Waiting for <code>{fullName}</code> to be created on GitHub{/if}</span>
+  {/if}
   <span class="grow"></span>
-  {#if account !== undefined && !account.all}
-    <a
-      class="yk-btn yk-btn--primary"
-      href={account.settings}
-      target="_blank"
-      rel="noreferrer"
-      onclick={(e) => {
-        if (openGitHubWindow(account.settings) !== null) e.preventDefault();
-      }}>Give access</a
-    >
+  {#if chosenOnly && account !== undefined}
+    <a class="yk-btn {giving ? 'yk-btn--secondary' : 'yk-btn--primary'}" href={account.settings} target="_blank" rel="noreferrer" onclick={giveAccess}>Grant access</a>
   {/if}
   <a
     class="yk-btn yk-btn--secondary"
@@ -53,13 +62,10 @@
     rel="noreferrer"
     onclick={(e) => {
       if (openGitHubWindow(url) !== null) e.preventDefault();
-    }}>GitHub</a
+    }}>Open GitHub</a
   >
   <button type="button" class="yk-btn yk-btn--ghost" onclick={oncancel}>Cancel</button>
 </div>
-{#if account !== undefined && !account.all}
-  <p class="note">The App sees only chosen repositories of {account.login}: once GitHub has made it, give the App access to the new one.</p>
-{/if}
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && oncancel()} />
 

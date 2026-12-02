@@ -17,5 +17,5 @@
   }}
 >
   <button class="yk-btn yk-btn--primary">Connect GitHub</button>
-  <span class="note">You need admin or maintain on the repository.</span>
+  <span class="note">Requires admin or maintain access to the repository.</span>
 </form>

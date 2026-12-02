@@ -733,7 +733,10 @@
         outline: var(--yk-focus-width) solid var(--yk-ink);
         outline-offset: var(--yk-focus-offset);
     }
+    /* Not stretched to its row's height: a stretched radio's focus ring is an oval. */
     .choice > input {
+        align-self: start;
+        justify-self: start;
         margin: 0.2em 0 0;
         accent-color: var(--yk-ink);
     }

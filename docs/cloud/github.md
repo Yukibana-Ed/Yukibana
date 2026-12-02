@@ -20,32 +20,34 @@ link:
    slug follows it), and chooses where its releases come from:
    **New** (a repository made from a template: one of the recommended
    templates, `cloud/web/src/lib/templates.ts`, for now
-   `Yukibana-Ed/scala-project-template`, or **Another template**, any
+   `Yukibana-Ed/scala-project-template`, or **Other template…**, any
    template repository on GitHub typed as `owner/name` or its URL, whose
    kind the owner chooses), **Existing** (a repository they
    administer or maintain), or **None** (a token or the CLI later, or a
    link made on the project page). GitHub is asked for nothing until New or
-   Existing is chosen. Then **Connect GitHub** opens a window beside the
-   page, where GitHub asks them, once, to authorise the Yukibana Cloud
+   Existing is chosen. Then **Connect GitHub** opens a tab beside the
+   page (a tab, not a popup window, which password managers take for the
+   cloud's page), where GitHub asks them, once, to authorise the Yukibana Cloud
    GitHub App; the window closes by itself, and the page, with everything
    typed on it, lists what the App can see. Somebody who authorised it
    before is not asked again: GitHub answers at once and the window only
    flashes.
-2. **Existing**: they pick the repository, or press **Add repositories**,
+2. **Existing**: they pick the repository, or press **Add it to the app**,
    which opens the App's installation page in that window, where they
    install the App on an account or add repositories to it (in an
    organisation an owner of it may have to approve). What they add appears
    in the list by itself, without a reload. **Create project** makes the
    project and the link in one step.
    **New**: they pick the account (one the App is installed on, or
-   **Another account**, which installs it there), the name (the slug) and
+   **Use another account**, which installs it there), the name (the slug) and
    private or public. **Create project and repository** makes the project
    and opens GitHub's own new-repository page in the window, filled in from
    the template; once they press Create there, the page sees the repository
    and links it. Where the App is installed on all of the account's
    repositories that is all. Where it is installed on chosen ones only, the
-   page offers **Give access**, the installation's settings, to add the new
-   repository: GitHub lets an App's user token neither create repositories
+   page asks them, once GitHub has created it, to **Grant access**, the
+   installation's settings, to add the new repository, and shows itself
+   waiting only after they pressed it: GitHub lets an App's user token neither create repositories
    nor add one to an installation (`PUT
    /user/installations/{id}/repositories/{id}` takes only a classic personal
    token), so this one step stays the person's. A repository made from a
@@ -349,7 +351,7 @@ projects and editions it names.
   * `GET /auth/github/return?code&state` is refused, before GitHub is asked
     and without touching a cookie, unless `state` equals the state cookie
     and the cookie was sealed for the person signed in. A return with no
-    state cookie at all (after **Add repositories**, which opens the App's
+    state cookie at all (after **Add it to the app**, which opens the App's
     installation page with no state, or an installation started on
     github.com) goes to `/auth/github/done` and changes nothing. Otherwise
     it exchanges the code, sets the token cookie, deletes the state cookie
