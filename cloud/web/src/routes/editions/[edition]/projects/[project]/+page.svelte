@@ -4,6 +4,7 @@
   import Tabs from '#lib/Tabs.svelte';
   import Chip from '#lib/Chip.svelte';
   import Confirm from '#lib/Confirm.svelte';
+  import InlineEdit from '#lib/InlineEdit.svelte';
   import Empty from '#lib/Empty.svelte';
   import CodeBlock from '#lib/CodeBlock.svelte';
   import { kb, when } from '#lib/format.ts';
@@ -27,18 +28,15 @@
   // the page leaves submissions out until one is released. Submissions that
   // exist anyway (sent through the API before any release) stay visible.
   const submissions = $derived(p.ready || data.submissions.length > 0);
+  // Submissions are on the Overview, under the dates, not a tab of their own: they are what the page is opened for.
   const tabs = $derived<Tab[]>(data.staff
     ? [
         { id: 'overview', label: 'Overview' },
-        ...(submissions ? [{ id: 'submissions', label: 'Submissions', count: data.submissions.length }] : []),
         // Releases and every way of publishing one, tokens among them: a token is one way to publish, not a place of its own.
         { id: 'releases', label: 'Releases', count: data.releases.length },
         ...(data.project.can_edit ? [{ id: 'settings', label: 'Settings' }] : []),
       ]
-    : [
-        { id: 'overview', label: 'Overview' },
-        ...(submissions ? [{ id: 'submissions', label: 'My submissions', count: data.submissions.length }] : []),
-      ]);
+    : [{ id: 'overview', label: 'Overview' }]);
   const tab = $derived(tabOf(page.url, tabs));
   const times = $derived([
     ['available_after', 'Opens', p.available_after],
@@ -46,10 +44,22 @@
     ['closes_at', 'Closes', p.closes_at],
   ] as const);
   const pastDeadline = $derived(p.deadline !== null && new Date(p.deadline).getTime() <= Date.now());
-  const students = $derived(new Set(data.submissions.map((s) => s.authorId)).size);
-  const late = $derived(data.submissions.filter((s) => s.late).length);
   // Staff see one line per student, including those who sent nothing.
   const lines = $derived(handInsOf(data.students, data.submissions));
+  const handedIn = $derived(lines.filter((l) => l.latest !== null).length);
+  const late = $derived(lines.filter((l) => l.standing === 'late').length);
+
+  // What the Settings form would post, from the project as it is on screen now, with `change` instead: an inline edit
+  // (#lib/InlineEdit) changes one value and posts the rest as they are. A time nobody changed goes with its instant, so
+  // it is kept to the second whatever zone it is read in (#lib/wall-time).
+  const updateFields = (change: Readonly<Record<string, string>>): Record<string, string> => {
+    const fields: Record<string, string> = { title: p.title, zone: viewer.zone };
+    for (const [name, , at] of times) {
+      fields[name] = local(at, viewer.zone);
+      fields[`${name}_was`] = at === null ? '' : new Date(at).toISOString();
+    }
+    return { ...fields, ...change };
+  };
 
   // The settings form follows the project live until somebody types in it.
   // From then on changes from others are held back, so the form is never
@@ -177,11 +187,15 @@ jobs:
     <a href="/editions/{p.edition_id}">{p.course_code} {p.edition_label}</a>
     <span>{p.title}</span>
   </nav>
-  <h1>{p.title}</h1>
+  <h1>
+    {#if p.can_edit}
+      <InlineEdit label="title" value={p.title} required action={actionIn('overview', 'update')} fields={(title) => updateFields({ title })}>{p.title}</InlineEdit>
+    {:else}{p.title}{/if}
+  </h1>
   <p class="row">
     <Chip tone="info">{p.kind}</Chip>
     {#if data.staff && p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
-    {#if p.archived_at !== null}<Chip tone="warn">archived · deleted {when(p.deleted_on, viewer.zone)}</Chip>{/if}
+    {#if p.archived_at !== null}<Chip tone="warn">archived</Chip>{/if}
     {#if pastDeadline}<Chip tone="late">past the deadline</Chip>{/if}
   </p>
 </div>
@@ -189,34 +203,48 @@ jobs:
 <Tabs {tabs} current={tab} />
 
 {#if tab === 'overview'}
+  {#if data.staff && p.archived_at !== null}
+    <div class="archived-banner" role="status">
+      <p>Archived {when(p.archived_at, viewer.zone)}. Restore it by {when(p.deleted_on, viewer.zone)}, or it is deleted permanently.</p>
+      {#if p.can_edit}
+        <form method="POST" action={actionIn('overview', 'archive')} class="inline">
+          <input type="hidden" name="archived" value="false" />
+          <button class="yk-btn yk-btn--secondary">Restore</button>
+        </form>
+      {/if}
+    </div>
+  {/if}
   {#if form?.submitted}
     <p class="ok">Submission received: {kb(form.submitted.byteSize)}, SHA-256 {form.submitted.sha256.slice(0, 16)}…</p>
   {/if}
   <section>
     <h2>Dates</h2>
     <div class="stats">
-      <div><strong>{when(p.available_after, viewer.zone)}</strong><span>Opens</span></div>
-      <div><strong>{when(p.deadline, viewer.zone)}</strong><span>Deadline</span></div>
-      <div><strong>{p.closes_at === null ? 'Never' : when(p.closes_at, viewer.zone)}</strong><span>Closes</span></div>
+      {#each times as [name, label, at] (name)}
+        {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
+        <div>
+          <strong>
+            {#if p.can_edit}
+              <InlineEdit label={label.toLowerCase()} type="datetime-local" value={local(at, viewer.zone)} action={actionIn('overview', 'update')} fields={(typed) => updateFields({ [name]: typed })}>{shown}</InlineEdit>
+            {:else}{shown}{/if}
+          </strong>
+          <span>{label}</span>
+        </div>
+      {/each}
     </div>
     {#if submissions}
-      <p class="note">
-        Submissions after the deadline are accepted until the project closes, and are marked late.
-      </p>
+      <p class="note">Late submissions are accepted until the project closes.</p>
     {/if}
   </section>
 
-  {#if data.staff}
+  {#if data.staff && submissions}
     <section>
-      <h2>At a glance</h2>
-      <div class="stats">
-        {#if submissions}
-          <div><strong>{data.submissions.length}</strong><span>Submissions</span></div>
-          <div><strong>{students}</strong><span>Students who submitted</span></div>
-          <div><strong>{late}</strong><span>Late submissions</span></div>
-        {/if}
-        <div><strong>{data.releases.length}</strong><span>Releases</span></div>
-      </div>
+      <h2>Submissions <span class="count">{handedIn} of {lines.length} students{late > 0 ? ` · ${late} late` : ''}</span></h2>
+      {#if lines.length === 0}
+        <Empty title="No students yet">Submissions appear here, one row per student, once students are enrolled.</Empty>
+      {:else}
+        <HandInsTable {lines} releases={data.allReleases} slug={p.slug} />
+      {/if}
     </section>
   {/if}
 
@@ -254,17 +282,8 @@ jobs:
       {/if}
     </section>
   {/if}
-{:else if tab === 'submissions'}
-  {#if data.staff}
-    <section>
-      <h2>Submissions</h2>
-      {#if lines.length === 0}
-        <Empty title="No students yet">Submissions appear here, one row per student, once students are enrolled.</Empty>
-      {:else}
-        <HandInsTable {lines} releases={data.allReleases} slug={p.slug} />
-      {/if}
-    </section>
-  {:else}
+
+  {#if !data.staff && submissions}
     <section>
       <h2>My submissions</h2>
       {#if data.submissions.length === 0}
@@ -531,20 +550,20 @@ jobs:
   <section>
     <h2>{p.archived_at === null ? 'Archive' : 'Archived'}</h2>
     {#if p.archived_at === null}
-      <p class="note">An archived project disappears for students and is deleted for good, with its submissions, 30 days later. It can be restored until then.</p>
+      <p class="note">Students no longer see it. Restorable for 30 days, then deleted permanently with its submissions.</p>
       <form method="POST" action={actionIn('settings', 'archive')}>
         <input type="hidden" name="archived" value="true" />
-        <button class="yk-btn yk-btn--secondary">Archive this project</button>
+        <button class="yk-btn yk-btn--secondary">Archive</button>
       </form>
     {:else}
-      <p class="note">Archived on {when(p.archived_at, viewer.zone)}; deleted for good, with its submissions, on {when(p.deleted_on, viewer.zone)}.</p>
+      <p class="note">Restorable until {when(p.deleted_on, viewer.zone)}, then deleted permanently{p.submission_count === 0 ? '' : p.submission_count === 1 ? ' with its submission' : ` with its ${p.submission_count} submissions`}.</p>
       <div class="row">
         <form method="POST" action={actionIn('settings', 'archive')} class="inline">
           <input type="hidden" name="archived" value="false" />
           <button class="yk-btn yk-btn--secondary">Restore</button>
         </form>
         {#if p.may_delete}
-          <Confirm label="Delete" title="Delete “{p.title}” for good?" action={actionIn('settings', 'delete')} fields={{}}>
+          <Confirm label="Delete now" title="Delete “{p.title}” permanently?" action={actionIn('settings', 'delete')} fields={{}}>
             Its releases, tokens and {p.submission_count === 1 ? '1 submission' : `${p.submission_count} submissions`} are deleted with it. This cannot be undone. A linked GitHub repository is not touched.
           </Confirm>
         {/if}
