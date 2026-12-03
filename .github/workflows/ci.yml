@@ -268,6 +268,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Compute Theia plugins cache key
+        id: plugins-key
+        shell: bash
+        run: |
+          hash=$(node .github/scripts/plugins-cache-key.mts)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
       - name: Cache Theia plugins
         uses: actions/cache@v6
         with:
@@ -275,7 +282,7 @@ jobs:
           path: |
             ide/plugins
             node_modules/.plugins-download-inputs
-          key: plugins-v2-${{ runner.os }}-${{ hashFiles('ide/package.json') }}
+          key: plugins-v3-${{ runner.os }}-${{ steps.plugins-key.outputs.hash }}
 
       # Not cached, as Playwright recommends: restoring takes about as long as downloading.
       - name: Install Playwright Chromium
@@ -358,13 +365,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts --fetch-timeout 100000
 
+      - name: Compute Theia plugins cache key
+        id: plugins-key
+        shell: bash
+        run: |
+          hash=$(node .github/scripts/plugins-cache-key.mts)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
       - name: Cache Theia plugins
         uses: actions/cache@v6
         with:
           path: |
             ide/plugins
             node_modules/.plugins-download-inputs
-          key: plugins-v2-${{ runner.os }}-${{ hashFiles('ide/package.json') }}
+          key: plugins-v3-${{ runner.os }}-${{ steps.plugins-key.outputs.hash }}
 
       - name: Download the plugins
         run: pnpm -C ide download:plugins
