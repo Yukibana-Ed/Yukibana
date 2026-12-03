@@ -1,6 +1,6 @@
 -- Archiving a project, restoring it, and deleting it for good: by an owner, or thirty days on by the purge.
 begin;
-select plan(27);
+select plan(31);
 
 select tests.create_user('teacher@example.com', 'Teacher', 'teacher');
 update public.app_user set role = 'teacher' where user_id = tests.uid('teacher@example.com');
@@ -16,6 +16,7 @@ insert into public.project (edition_id, slug, title, kind, available_after)
 values (tests.edition('T-ARC', '2026'), 'arc-a', 'A', 'rust-cargo', now() - interval '1 day'),
        (tests.edition('T-ARC', '2026'), 'arc-b', 'B', 'rust-cargo', now() - interval '1 day'),
        (tests.edition('T-ARC', '2026'), 'arc-old', 'Old', 'rust-cargo', now() - interval '60 days');
+update public.project set deadline = now() + interval '1 day' where slug = 'arc-a';
 select app.publish_release(tests.project('arc-a'), null, 'v1', null, 'starters/arc-a', 1, decode(repeat('aa', 32), 'hex'), 'teacher/arc-a', 1, decode(repeat('bb', 32), 'hex'));
 select app.publish_release(tests.project('arc-old'), null, 'v1', null, 'starters/arc-old', 1, decode(repeat('aa', 32), 'hex'), 'teacher/arc-old', 1, decode(repeat('bb', 32), 'hex'));
 
@@ -40,6 +41,11 @@ select is(app.current_starter(tests.project('arc-a')), null, 'nor downloads its 
 select is(app.current_release(tests.project('arc-a')), null, 'nor learns of its release');
 select is((select reason from app.submit_refusal(tests.project('arc-a'))), 'not_open', 'and a refused submission says it is not open');
 select is((select at from app.submit_refusal(tests.project('arc-a'))), null, 'with no date to wait for');
+select is_empty($$ select 1 from public.submission where object_key = 'submissions/arc-a' $$, 'nor reads their own submission to it');
+select is(app.deadline_of(tests.project('arc-a')), null, 'nor learns its deadline through that submission');
+select tests.authenticate(tests.uid('ta@example.com'));
+select isnt(app.deadline_of(tests.project('arc-a')), null, 'which staff still read');
+select tests.authenticate(tests.uid('student@example.com'));
 select tests.authenticate(tests.uid('ta@example.com'));
 select is(app.current_starter(tests.project('arc-a')), 'starters/arc-a', 'staff still see it and its starter');
 
@@ -55,6 +61,7 @@ select tests.authenticate(tests.uid('ta@example.com'));
 select app.archive_project(tests.project('arc-a'), false);
 select tests.authenticate(tests.uid('student@example.com'));
 select ok(app.can_submit(tests.project('arc-a')), 'a restored project is open to its students again');
+select isnt_empty($$ select 1 from public.submission where object_key = 'submissions/arc-a' $$, 'and their submission is theirs to read again');
 
 -- Deleting for good: owners only, and only once archived.
 select tests.authenticate(tests.uid('teacher@example.com'));

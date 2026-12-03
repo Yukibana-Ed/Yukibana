@@ -1,7 +1,7 @@
 -- Archiving projects, and deleting them for good.
 --
 -- A project that is no longer wanted is archived first: it leaves the edition's list, its students no longer see it,
--- download it or submit to it, and its staff find it under Archived, where it can be restored as it was. Thirty days
+-- download it, submit to it or read their own submissions to it, and its staff find it under Archived, where it can be restored as it was. Thirty days
 -- after it was archived it is deleted for good, with everything in it: releases, tokens, its repository link, and the
 -- submissions. An owner can delete it for good sooner, from Archived.
 --
@@ -123,8 +123,30 @@ as $$
     and (app.is_staff(p.edition_id) or app.project_open(p.edition_id, p.available_after, p.closes_at, p.archived_at))
 $$;
 
--- As in 20261007120000, under the new predicate. A student who submitted keeps reading the deadline of an archived
--- project, as of a closed one, until it is deleted.
+-- Returns whether `project` is archived; false for one that does not exist. Security definer, so that a policy on
+-- `submission` can ask it of a project the student can no longer read.
+create or replace function app.project_archived(project uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.project p where p.project_id = project_archived.project and p.archived_at is not null)
+$$;
+revoke execute on function app.project_archived(uuid) from public, anon;
+grant execute on function app.project_archived(uuid) to authenticated;
+
+-- An archived project never shows to its students, not even through their own submissions to it (Ambrus, 2026-12):
+-- until now a student read their own submissions to a project whatever became of it, which is right for a closed
+-- window and wrong for an archived project. Staff read them all, as before.
+drop policy submission_read on public.submission;
+create policy submission_read on public.submission for select to authenticated using (
+  (author_id = (select auth.uid()) and not app.project_archived(project_id)) or app.is_staff(edition_id)
+);
+
+-- As in 20261007120000, under the new predicate, and a student's own submission no longer tells them the deadline of
+-- an archived project (see submission_read above).
 create or replace function app.deadline_of(project uuid)
 returns timestamptz
 language sql
@@ -138,7 +160,8 @@ as $$
     and (
       app.is_staff(p.edition_id)
       or app.project_open(p.edition_id, p.available_after, p.closes_at, p.archived_at)
-      or exists (select 1 from public.submission s where s.project_id = p.project_id and s.author_id = (select auth.uid()))
+      or (p.archived_at is null
+          and exists (select 1 from public.submission s where s.project_id = p.project_id and s.author_id = (select auth.uid())))
     )
 $$;
 
