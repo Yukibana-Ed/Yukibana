@@ -3,6 +3,7 @@
  */
 import { Disposable, DisposableCollection, ILogger } from '@theia/core';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
+import { IdentityService } from '@yukibana/ide-ext/lib/node/identity-service';
 import { ClientToServerPayload, ServerToClient } from '@yukibana/telemetry-protocol';
 import { LiveSessionContext, LiveTelemetryClient, LiveTelemetryService } from '../common/telemetry-protocol';
 import { LiveFlushScheduler } from './live-flush-scheduler';
@@ -16,16 +17,18 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
     @inject(LiveJournalStore) protected readonly store!: LiveJournalStore;
     @inject(LiveFlushScheduler) protected readonly scheduler!: LiveFlushScheduler;
     @inject(LiveHubConnection) protected readonly hub!: LiveHubConnection;
+    @inject(IdentityService) protected readonly identity!: IdentityService;
     @inject(ILogger) @named('yukibana:LiveTelemetryService') protected readonly logger!: ILogger;
 
     protected client: LiveTelemetryClient | undefined;
 
     protected readonly toDispose = new DisposableCollection();
 
-    start(ctx: Omit<LiveSessionContext, 'studentId'>): void {
+    async start(ctx: Omit<LiveSessionContext, 'studentId'>): Promise<void> {
         void this.logger.info('Starting');
         this.toDispose.push(this.hub.onWelcome(e => this.onWelcome(e)));
-        this.session.setStudentId('unknown');
+        const studentId = await this.identity.getIdentity();
+        this.session.setStudentId(studentId);
         this.session.setProjectId(ctx.projectId);
         this.session.setConfigHash(ctx.configHash);
         this.hub.onCommand(command => this.client?.onCommand(command));

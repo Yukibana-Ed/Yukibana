@@ -31,7 +31,7 @@ export class LiveTelemetryJournal implements FrontendApplicationContribution {
             const consent = (await new LiveTelemetryConsentDialog().open()) ?? false;
             if (consent) {
                 void this.logger.info('Starting telemetry service');
-                this.telemetry.start({
+                await this.telemetry.start({
                     projectId: config.projectId ?? '',
                     clientVersion: (await this.appServer.getApplicationInfo())?.version ?? 'unknown',
                     configHash: await this.configProvider.getHash(),
