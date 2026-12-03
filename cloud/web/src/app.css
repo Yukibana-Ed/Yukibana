@@ -313,7 +313,7 @@
         font: var(--yk-font-weight-heading) var(--yk-font-size-lg) / 1.3 var(--yk-font-family-heading);
         letter-spacing: -0.01em;
     }
-    .stats span {
+    .stats > div > span {
         font-size: var(--yk-font-size-sm);
         color: var(--yk-soft);
     }
