@@ -187,7 +187,7 @@ export const load: PageServerLoad = async event => {
             where project_id = ${project} order by created_at desc`
                 : [];
             // Every student of the edition, whether or not they have sent
-            // anything: the Submissions tab is about who still owes work.
+            // anything: the staff's submissions table is about who still owes work.
             // The enrolment policy shows staff their edition's rows.
             const students = staff
                 ? (
@@ -339,7 +339,7 @@ export const actions: Actions = {
         return { ok: true };
     },
     /** Archives the project when the form's `archived` is `true`, and restores it otherwise, through
-     *  `app.archive_project`, staff only. Archiving answers with a 303 to the edition's Archived tab, where it can be
+     *  `app.archive_project`, staff only. Archiving answers with a 303 to the edition's project list, its Archived group open, where it can be
      *  restored; restoring answers `{ ok: true }`. */
     archive: async event => {
         const claims = requireClaims(event);
@@ -350,7 +350,7 @@ export const actions: Actions = {
         } catch (e) {
             return failing(e);
         }
-        if (archived) redirect(303, `/editions/${edition}?tab=archived`);
+        if (archived) redirect(303, `/editions/${edition}?archived#archived`);
         return { ok: true };
     },
     /** Deletes the archived project for good through `deleteProject`: owners only (403), archived only (409).
@@ -363,7 +363,7 @@ export const actions: Actions = {
         } catch (e) {
             return failing(e);
         }
-        redirect(303, `/editions/${edition}?tab=archived`);
+        redirect(303, `/editions/${edition}?archived#archived`);
     },
     /** A new project token labelled `label` (`ci` when empty), through
      *  `app.create_project_token`, owners only. Answers `{ token }` with the

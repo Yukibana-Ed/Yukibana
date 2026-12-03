@@ -576,6 +576,89 @@
         max-width: 46ch;
     }
 
+    /* A value with a pencil beside it, and the field that pencil opens in its place (#lib/InlineEdit). The pencil is a
+       little quieter than the value, so a page of them still reads as values; the field takes the size of the text it
+       replaces, so a heading being edited stays a heading. */
+    .inline-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+    .inline-value > .yk-icon-btn {
+        flex: none;
+        opacity: 0.75;
+    }
+    .inline-value > .yk-icon-btn .yk-icon,
+    .inline-edit .yk-icon-btn .yk-icon {
+        width: 16px;
+        height: 16px;
+    }
+    .inline-edit {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+    .inline-edit > .yk-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 2px 8px;
+        font: inherit;
+    }
+    .stats .inline-edit {
+        width: 100%;
+    }
+    .stats .inline-edit > .yk-input {
+        font-family: var(--yk-font-family-body);
+        font-size: var(--yk-font-size-md);
+        font-weight: normal;
+    }
+
+    /* A count beside a heading ("6 of 8 students · 2 late"): part of the heading's line, not of its weight. */
+    h2 > .count {
+        margin-left: var(--yk-space-2);
+        font: var(--yk-font-weight-regular) var(--yk-font-size-sm) / 1.2 var(--yk-font-family-body);
+        color: var(--yk-soft);
+    }
+
+    /* The archived projects, folded under an edition's list: out of the way, and where projects are looked for. */
+    details.archived {
+        margin-top: var(--yk-space-4);
+        border-top: 1px solid var(--yk-line);
+        padding-top: var(--yk-space-3);
+    }
+    details.archived > summary {
+        cursor: pointer;
+        font-weight: var(--yk-font-weight-semibold);
+        color: var(--yk-soft);
+    }
+    details.archived[open] > summary {
+        margin-bottom: var(--yk-space-3);
+    }
+    .yk-table td.nowrap {
+        white-space: nowrap;
+    }
+
+    /* An archived project says so above everything else, with the way back. */
+    .archived-banner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--yk-space-2) var(--yk-space-4);
+        align-items: center;
+        justify-content: space-between;
+        background: var(--yk-chip-yellow-bg);
+        color: var(--yk-chip-yellow-fg);
+        border-radius: var(--yk-radius-md);
+        padding: 10px 14px;
+        margin-bottom: var(--yk-space-4);
+    }
+    .archived-banner p {
+        margin: 0;
+    }
+
     .note {
         font-size: var(--yk-font-size-sm);
         color: var(--yk-soft);
@@ -925,7 +1008,7 @@
         font-size: var(--yk-font-size-sm);
     }
 
-    /* The staff's Submissions tab (#lib/hand-ins/HandInsTable.svelte). */
+    /* The staff's submissions, on a project's Overview (#lib/hand-ins/HandInsTable.svelte). */
     .hand-ins {
         .toolbar {
             display: flex;
