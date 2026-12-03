@@ -8,6 +8,7 @@ import { ContainerModule } from '@theia/core/shared/inversify';
 import { RemoteFileSystemProvider } from '@theia/filesystem/lib/common/remote-file-system-provider';
 import { ProblemContribution } from '@theia/markers/lib/browser/problem/problem-contribution';
 import { ProblemManager } from '@theia/markers/lib/browser/problem/problem-manager';
+import { TestExecutionProgressService } from '@theia/test/lib/browser/test-execution-progress-service';
 import { ToolbarDefaultsFactory } from '@theia/toolbar/lib/browser/toolbar-defaults';
 import { AssignmentPaneContribution } from './assignment/assignment-pane-contribution';
 import { AssignmentPaneWidget } from './assignment/assignment-pane-widget';
@@ -17,6 +18,7 @@ import { bindLanguageProviderContributions } from './languages/provider-contribu
 import { YukibanaAIIdeActivationService } from './yukibana-ai-ide-activation-service';
 import { CleanupFrontendContribution } from './yukibana-cleanup-contribution';
 import { YukibanaCommandContribution, YukibanaMenuContribution } from './yukibana-contribution';
+import { YukibanaTestExecutionProgressService } from './yukibana-execution-progress-service';
 import { bindLayout } from './yukibana-layout-contribution';
 import { YukibanaMessageMiddlewareContribution, YukibanaMessageService } from './yukibana-message-service';
 import { YukibanaProblemCommandContribution, YukibanaProblemContribution } from './yukibana-problem-contribution';
@@ -102,4 +104,10 @@ export default new ContainerModule((bind, unbind, isBound, rebind) => {
 
     bind(YukibanaTypingTracker).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(YukibanaTypingTracker);
+
+    if (isBound(TestExecutionProgressService)) {
+        rebind(TestExecutionProgressService).to(YukibanaTestExecutionProgressService).inSingletonScope();
+    } else {
+        bind(TestExecutionProgressService).to(YukibanaTestExecutionProgressService).inSingletonScope();
+    }
 });
