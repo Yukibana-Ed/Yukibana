@@ -7,6 +7,7 @@ import { IdentityProviderContribution } from '@yukibana/ide-ext/lib/node/identit
 import { AuthClient, cloudAuthPath, CloudService, cloudServicePath } from '../common/cloud-protocol';
 import { OpenWorkspacesClient, openWorkspacesPath } from '../common/open-workspaces-protocol';
 import { UpdateService, updateServicePath } from '../common/update-protocol';
+import { CloudAccountLookup } from './cloud-account-lookup';
 import { CloudAuthImpl } from './cloud-auth';
 import { CloudClient } from './cloud-client';
 import { CloudIdentityProvider } from './cloud-identity-provider';
@@ -25,6 +26,7 @@ import { UpdateServiceImpl } from './update/update-service';
  */
 export default new ContainerModule(bind => {
     bind(CloudSessionManager).toSelf().inSingletonScope();
+    bind(CloudAccountLookup).toSelf().inSingletonScope();
 
     bind(CloudAuthImpl).toSelf().inTransientScope();
     bind(ConnectionHandler)
