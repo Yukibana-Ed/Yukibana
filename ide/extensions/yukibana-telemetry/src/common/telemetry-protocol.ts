@@ -14,7 +14,7 @@ export interface LiveSessionContext {
 export const LiveTelemetryServicePath = 'yukibana/live-telemetry';
 export const LiveTelemetryService = Symbol('LiveTelemetryService');
 export interface LiveTelemetryService extends RpcServer<LiveTelemetryClient> {
-    start(ctx: Omit<LiveSessionContext, 'studentId'>): void;
+    start(ctx: Omit<LiveSessionContext, 'studentId'>): Promise<void>;
     report(payload: ClientToServerPayload): void;
     stop(): void;
 }
