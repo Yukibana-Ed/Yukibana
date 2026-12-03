@@ -50,7 +50,7 @@ export const assignmentSchema = z.object({
         .describe(
             "Written by yukibana build and publish into the starter's copy of this file: the registry project a submission from this folder goes to. A course repository leaves it out.",
         ),
-    kind: z.enum(KINDS).optional().describe('The build system. Chooses the build output no archive carries and the manifest checks the build makes.'),
+    kind: z.enum(KINDS).nullable().optional().describe('The build system. Chooses the build output no archive carries and the manifest checks the build makes.'),
     submission: submissionSchema.prefault({}),
 });
 export type AssignmentSettings = z.infer<typeof assignmentSchema>;

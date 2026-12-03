@@ -153,10 +153,17 @@
     },
     "kind": {
       "description": "The build system. Chooses the build output no archive carries and the manifest checks the build makes.",
-      "type": "string",
-      "enum": [
-        "rust-cargo",
-        "scala-sbt"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "rust-cargo",
+            "scala-sbt"
+          ]
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "submission": {

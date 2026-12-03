@@ -35,7 +35,7 @@ const KIND_OUTPUT: Record<Kind, readonly string[]> = {
 
 /** Every pattern the starter drops for `config`, hidden paths last. */
 export function excludes(config: AssignmentSettings & TeacherSettings): readonly string[] {
-    return [...ALWAYS_EXCLUDED, ...(config.kind !== undefined ? KIND_OUTPUT[config.kind] : []), ...config.hidden];
+    return [...ALWAYS_EXCLUDED, ...(config.kind ? KIND_OUTPUT[config.kind] : []), ...config.hidden];
 }
 
 /** What a teacher assembly takes from the teacher's version rather than the
