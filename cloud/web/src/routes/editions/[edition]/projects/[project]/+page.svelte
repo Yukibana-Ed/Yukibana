@@ -181,6 +181,7 @@ jobs:
   <p class="row">
     <Chip tone="info">{p.kind}</Chip>
     {#if data.staff && p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
+    {#if p.archived_at !== null}<Chip tone="warn">archived · deleted {when(p.deleted_on, viewer.zone)}</Chip>{/if}
     {#if pastDeadline}<Chip tone="late">past the deadline</Chip>{/if}
   </p>
 </div>
@@ -525,5 +526,29 @@ jobs:
       closing date, submissions are accepted and marked late; after closing, students no longer see
       the project. Without a closing date, late work is accepted indefinitely.
     </p>
+  </section>
+
+  <section>
+    <h2>{p.archived_at === null ? 'Archive' : 'Archived'}</h2>
+    {#if p.archived_at === null}
+      <p class="note">An archived project disappears for students and is deleted for good, with its submissions, 30 days later. It can be restored until then.</p>
+      <form method="POST" action={actionIn('settings', 'archive')}>
+        <input type="hidden" name="archived" value="true" />
+        <button class="yk-btn yk-btn--secondary">Archive this project</button>
+      </form>
+    {:else}
+      <p class="note">Archived on {when(p.archived_at, viewer.zone)}; deleted for good, with its submissions, on {when(p.deleted_on, viewer.zone)}.</p>
+      <div class="row">
+        <form method="POST" action={actionIn('settings', 'archive')} class="inline">
+          <input type="hidden" name="archived" value="false" />
+          <button class="yk-btn yk-btn--secondary">Restore</button>
+        </form>
+        {#if p.may_delete}
+          <Confirm label="Delete" title="Delete “{p.title}” for good?" action={actionIn('settings', 'delete')} fields={{}}>
+            Its releases, tokens and {p.submission_count === 1 ? '1 submission' : `${p.submission_count} submissions`} are deleted with it. This cannot be undone. A linked GitHub repository is not touched.
+          </Confirm>
+        {/if}
+      </div>
+    {/if}
   </section>
 {/if}

@@ -413,6 +413,14 @@
     form.inline {
         display: inline;
     }
+    /* A row's buttons, at its end, side by side. */
+    td.actions {
+        white-space: nowrap;
+        text-align: right;
+    }
+    td.actions > * + * {
+        margin-left: var(--yk-space-2);
+    }
     .yk-input {
         width: 100%;
     }

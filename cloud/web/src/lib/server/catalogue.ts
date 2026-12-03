@@ -95,6 +95,8 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
     join course c on c.course_id = e.course_id
     where (${edition}::uuid is null or p.edition_id = ${edition}::uuid)
       and (${only}::uuid is null or p.project_id = ${only}::uuid)
+      -- An archived project is on its way out: a list leaves it out (staff still reach it by its id).
+      and (${only}::uuid is not null or p.archived_at is null)
     order by e.archived_at nulls first, p.deadline nulls last, c.code, p.title`;
     return rows.map(r => ({
         projectId: r.project_id,

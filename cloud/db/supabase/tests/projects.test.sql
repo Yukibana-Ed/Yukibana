@@ -33,10 +33,9 @@ select lives_ok(
   'an assistant creates a project');
 update public.project set title = 'Renamed by the assistant' where slug = 'proj-ta';
 select is((select title from public.project where slug = 'proj-ta'), 'Renamed by the assistant', 'and edits it');
--- Deleting takes the releases with it: that stays the owners'. RLS
--- hides the row from the delete rather than raising, so the row survives.
-delete from public.project where slug = 'proj-ta';
-select is((select count(*) from public.project where slug = 'proj-ta'), 1::bigint, 'but an assistant cannot delete a project');
+-- Nobody deletes a project with a delete: only app.delete_project and the purge do, because only they hand the
+-- Worker the bucket keys of what went (archived.test.sql).
+select throws_ok($$ delete from public.project where slug = 'proj-ta' $$, '42501', null, 'but an assistant cannot delete a project');
 select tests.authenticate(tests.uid('teacher@example.com'));
 insert into public.project (edition_id, slug, title, kind, created_by)
 values (tests.edition('T-PROJ', '2026'), 'proj-draft', 'Draft', 'scala-sbt', tests.uid('ta@example.com'));
