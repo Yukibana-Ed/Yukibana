@@ -4,6 +4,7 @@ import { uuidOf, type EditionId, type ProjectId } from '#lib/ids.ts';
 import { asUser, clashOf, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
+import { archiveProject, deleteProject } from '#lib/server/projects.ts';
 import { studentProjects } from '#lib/server/student.ts';
 
 interface ProjectRow {
@@ -17,6 +18,12 @@ interface ProjectRow {
     releases: number;
     ready: boolean;
     my_submissions: number;
+    /** When it was archived; null for a live project. Only staff see archived ones. */
+    archived_at: Date | null;
+    /** When the purge deletes it for good (`archived_at` plus `app.archive_retention()`); null for a live project. */
+    deleted_on: Date | null;
+    /** How many submissions it has, from everyone: what deleting it takes with it. Staff only; 0 for a student. */
+    submissions: number;
 }
 
 interface RosterRow {
@@ -36,7 +43,7 @@ const editionOf = (param: string): EditionId => {
 
 /** An edition as the caller sees it: the projects the policies let them see
  *  (for a student those whose window is open now, all for staff) in the order students see
- *  them, for a student where they stand with each (`mine`), and for staff
+ *  them, the archived ones apart (`archived`, staff only, most recently archived first), for a student where they stand with each (`mine`), and for staff
  *  (admins included) the roster. A 404 for an edition the caller cannot see, whether or not
  *  it exists, and for a parameter that is not a uuid; the login page for
  *  nobody. */
@@ -66,13 +73,18 @@ export const load: PageServerLoad = async event => {
             // The database's answers, not the role's: an admin is staff and
             // owner of every edition without being on its roster.
             const staff = head.staff;
-            const projects = await tx<ProjectRow[]>`
+            const all = await tx<ProjectRow[]>`
         select p.project_id, p.slug, p.title, p.kind::text as kind, p.available_after, p.deadline, p.closes_at,
                (select count(*) from project_release r where r.project_id = p.project_id)::int as releases,
                app.current_starter(p.project_id) is not null as ready,
-               (select count(*) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub})::int as my_submissions
+               (select count(*) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub})::int as my_submissions,
+               p.archived_at, p.archived_at + app.archive_retention() as deleted_on,
+               (select count(*) from submission s where s.project_id = p.project_id)::int as submissions
         from project p where p.edition_id = ${edition}
         order by p.position nulls last, p.created_at`;
+            // Archived projects are staff's alone (the policy hides them from students), listed apart, most recent first.
+            const live = all.filter(p => p.archived_at === null);
+            const archived = all.filter(p => p.archived_at !== null).toSorted((a, b) => Number(b.archived_at) - Number(a.archived_at));
             // A student's list says where they stand with each project.
             const mine = head.role === 'student' ? await studentProjects(tx, claims, edition) : [];
             const roster = staff
@@ -85,7 +97,7 @@ export const load: PageServerLoad = async event => {
             // `canEdit` is the database's answer, the same function its policies
             // ask: the page draws the reorder handles and the new-project form only
             // when they would be accepted.
-            return { edition: head, role: head.role, staff, owner: head.owner, canEdit: head.can_edit, projects, mine, roster };
+            return { edition: head, role: head.role, staff, owner: head.owner, canEdit: head.can_edit, projects: live, archived, mine, roster };
         }),
     );
 };
@@ -246,6 +258,35 @@ export const actions: Actions = {
             );
         } catch (e) {
             return clashing(e, label, code);
+        }
+        return { ok: true };
+    },
+    /** Restores the archived project `project` through `app.archive_project`, staff only. A `project` that is not a
+     *  uuid is a 400. Answers `{ ok: true }`. */
+    restore: async event => {
+        const claims = requireClaims(event);
+        editionOf(event.params.edition);
+        const project = uuidOf<ProjectId>(text(await event.request.formData(), 'project'));
+        if (project === null) return fail(400, { error: 'Not a project.' });
+        try {
+            await withContext(ctx => archiveProject(ctx.sql, claims, project, false));
+        } catch (e) {
+            return failing(e);
+        }
+        return { ok: true };
+    },
+    /** Deletes the archived project `project` for good, with its releases, tokens, submissions and their objects,
+     *  through `deleteProject`: owners only (403), and only an archived project (409). A `project` that is not a uuid
+     *  is a 400. Answers `{ ok: true }`; objects the bucket would not remove are reported, not shown. */
+    delete: async event => {
+        const claims = requireClaims(event);
+        editionOf(event.params.edition);
+        const project = uuidOf<ProjectId>(text(await event.request.formData(), 'project'));
+        if (project === null) return fail(400, { error: 'Not a project.' });
+        try {
+            await withContext(ctx => deleteProject(ctx, claims, project));
+        } catch (e) {
+            return failing(e);
         }
         return { ok: true };
     },

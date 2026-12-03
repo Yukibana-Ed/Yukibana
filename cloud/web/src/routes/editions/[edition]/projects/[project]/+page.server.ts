@@ -1,4 +1,4 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { TEMPLATES, type Template } from '#lib/templates.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type SubmissionId, type TokenId, type UserId } from '#lib/ids.ts';
@@ -7,6 +7,7 @@ import { asUser, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
+import { archiveProject, deleteProject } from '#lib/server/projects.ts';
 import { workerConfig } from '#lib/server/worker.ts';
 import { siteOrigin } from '#lib/server/connect.ts';
 import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
@@ -32,6 +33,14 @@ interface ProjectRow {
     can_edit: boolean;
     ready: boolean;
     can_submit: boolean;
+    /** When it was archived; null while it is not. Only staff ever see an archived project. */
+    archived_at: Date | null;
+    /** When the purge deletes it for good; null while it is not archived. */
+    deleted_on: Date | null;
+    /** app.is_owner, admins included: whether deleting it for good would be accepted. */
+    may_delete: boolean;
+    /** How many submissions it has, from everyone, as far as the caller may read them. */
+    submission_count: number;
 }
 
 interface SubmissionRow {
@@ -144,7 +153,10 @@ export const load: PageServerLoad = async event => {
                app.is_staff(p.edition_id) as staff,
                app.may_edit_projects(p.edition_id) as can_edit,
                app.current_starter(p.project_id) is not null as ready,
-               app.can_submit(p.project_id) as can_submit
+               app.can_submit(p.project_id) as can_submit,
+               p.archived_at, p.archived_at + app.archive_retention() as deleted_on,
+               app.is_owner(p.edition_id) as may_delete,
+               (select count(*) from submission s where s.project_id = p.project_id)::int as submission_count
         from project p
         join course_edition e on e.edition_id = p.edition_id
         join course c on c.course_id = e.course_id
@@ -325,6 +337,33 @@ export const actions: Actions = {
         }
         if (updated === 0) return fail(403, { error: 'You may not change this project; nothing was saved.' });
         return { ok: true };
+    },
+    /** Archives the project when the form's `archived` is `true`, and restores it otherwise, through
+     *  `app.archive_project`, staff only. Archiving answers with a 303 to the edition's Archived tab, where it can be
+     *  restored; restoring answers `{ ok: true }`. */
+    archive: async event => {
+        const claims = requireClaims(event);
+        const { edition, project } = ids(event.params);
+        const archived = (await event.request.formData()).get('archived') === 'true';
+        try {
+            await withContext(ctx => archiveProject(ctx.sql, claims, project, archived));
+        } catch (e) {
+            return failing(e);
+        }
+        if (archived) redirect(303, `/editions/${edition}?tab=archived`);
+        return { ok: true };
+    },
+    /** Deletes the archived project for good through `deleteProject`: owners only (403), archived only (409).
+     *  Answers with a 303 to the edition. */
+    delete: async event => {
+        const claims = requireClaims(event);
+        const { edition, project } = ids(event.params);
+        try {
+            await withContext(ctx => deleteProject(ctx, claims, project));
+        } catch (e) {
+            return failing(e);
+        }
+        redirect(303, `/editions/${edition}?tab=archived`);
     },
     /** A new project token labelled `label` (`ci` when empty), through
      *  `app.create_project_token`, owners only. Answers `{ token }` with the

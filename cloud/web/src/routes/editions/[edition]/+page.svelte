@@ -5,11 +5,15 @@
   import Empty from '#lib/Empty.svelte';
   import StaffProjects from '#lib/StaffProjects.svelte';
   import StudentProjects from '#lib/StudentProjects.svelte';
+  import Confirm from '#lib/Confirm.svelte';
+  import { when } from '#lib/format.ts';
+  import { viewer } from '#lib/viewer.svelte.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
   const tabs = $derived<Tab[]>([
     { id: 'projects', label: 'Projects', count: data.projects.length },
+    ...(data.staff && data.archived.length > 0 ? [{ id: 'archived', label: 'Archived', count: data.archived.length }] : []),
     ...(data.staff ? [{ id: 'roster', label: 'Roster', count: data.roster.length }] : []),
     ...(data.owner ? [{ id: 'settings', label: 'Settings' }] : []),
   ]);
@@ -43,6 +47,41 @@
   {#if data.canEdit}
     <p><a class="yk-btn yk-btn--primary" href="/editions/{data.edition.edition_id}/projects/new">New project</a></p>
   {/if}
+{:else if tab === 'archived'}
+  <section>
+    <h2>Archived</h2>
+    <p class="note">Students do not see archived projects. Each is deleted for good, with its submissions, on the date shown.</p>
+    <div class="scroll">
+      <table class="yk-table">
+        <thead>
+          <tr><th>Project</th><th>Archived</th><th>Deleted on</th><th>Submissions</th><th></th></tr>
+        </thead>
+        <tbody>
+          {#each data.archived as p (p.project_id)}
+            <tr>
+              <td><a href="/editions/{data.edition.edition_id}/projects/{p.project_id}">{p.title}</a> <Chip tone="info">{p.kind}</Chip></td>
+              <td>{when(p.archived_at, viewer.zone)}</td>
+              <td>{when(p.deleted_on, viewer.zone)}</td>
+              <td>{p.submissions}</td>
+              <td class="actions">
+                {#if data.canEdit}
+                  <form method="POST" action={actionIn('archived', 'restore')} class="inline">
+                    <input type="hidden" name="project" value={p.project_id} />
+                    <button class="yk-btn yk-btn--secondary">Restore</button>
+                  </form>
+                {/if}
+                {#if data.owner}
+                  <Confirm label="Delete" title="Delete “{p.title}” for good?" action={actionIn('archived', 'delete')} fields={{ project: p.project_id }}>
+                    Its releases, tokens and {p.submissions === 1 ? '1 submission' : `${p.submissions} submissions`} are deleted with it. This cannot be undone. A linked GitHub repository is not touched.
+                  </Confirm>
+                {/if}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </section>
 {:else if tab === 'roster'}
   <section>
     <h2>Roster</h2>

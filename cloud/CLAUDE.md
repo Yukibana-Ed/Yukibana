@@ -85,6 +85,9 @@ function in a migration, and nowhere else: the Worker never re-decides it.
   a bug. A linked repository's job is the same role with two functions of
   its own, `app.ci_projects` and `app.publish_release_with_repository`
   (`docs/cloud/github.md`), which decide from the verified token's facts.
+  The Worker's daily schedule is the same role too, with one function,
+  `app.purge_archived_projects`, which deletes what was archived thirty
+  days ago and nothing else.
 
 Every policy has a pgTAP test in `cloud/db/supabase/tests/`, and the tests are written
 as negatives: the student who cannot read a classmate's submission, the
@@ -124,7 +127,11 @@ its own, the cloud protects itself, by these rules:
   Origin, none, a `Sec-Fetch-Site` other than `same-origin`, or a body that
   is not a form. SvelteKit's own origin check is not this rule: it lets a
   `text/plain` POST through, and it is off under `vite dev`.
-* **Every other write is bearer-only** (`requireBearer`).
+* **Every other write is bearer-only** (`requireBearer`), with one
+  exception: `POST /api/purge`, which the Worker's daily schedule sends
+  (`cloud/web/scripts/scheduled-worker.mts`). It takes no input, acts for
+  nobody and deletes only projects archived thirty days ago, so whoever
+  sends it early changes nothing the schedule would not.
 * **The session cookies are `__Host-` cookies** (`SESSION_COOKIE` in
   `cloud/web/src/lib/session-cookie.ts`, used by both the Worker's and the page's
   client): Secure, path `/`, no Domain, so nothing but this host can set one
