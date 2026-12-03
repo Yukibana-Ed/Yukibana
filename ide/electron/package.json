@@ -97,7 +97,8 @@
           "debug.openDebug": "neverOpen",
           "metals.disableReleaseNotes": true,
           "toolbar.showToolbar": true,
-          "workbench.startupEditor": "none"
+          "workbench.startupEditor": "none",
+          "testing.openTesting": "openOnTestStart"
         }
       }
     },
