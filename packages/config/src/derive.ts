@@ -33,9 +33,17 @@ const KIND_OUTPUT: Record<Kind, readonly string[]> = {
     'scala-sbt': ['target', 'project/target', 'project/project', '.bsp', '.bloop', '.metals', '.scala-build', '.idea'],
 };
 
+/** Returns the root paths the build of a `kind` project leaves, which no archive carries. */
+export function buildOutput(kind: Kind | null | undefined): readonly string[] {
+    if (!kind) {
+        return [];
+    }
+    return KIND_OUTPUT[kind];
+}
+
 /** Every pattern the starter drops for `config`, hidden paths last. */
 export function excludes(config: AssignmentSettings & TeacherSettings): readonly string[] {
-    return [...ALWAYS_EXCLUDED, ...(config.kind ? KIND_OUTPUT[config.kind] : []), ...config.hidden];
+    return [...ALWAYS_EXCLUDED, ...buildOutput(config.kind), ...config.hidden];
 }
 
 /** What a teacher assembly takes from the teacher's version rather than the
