@@ -1,6 +1,6 @@
-import { test } from 'vitest';
+import { KINDS as CLIENT_KINDS } from '@yukibana/config/lib/assignment';
 import assert from 'node:assert/strict';
-import { KINDS as CLIENT_KINDS } from '@yukibana/client/config';
+import { test } from 'vitest';
 import { KINDS } from '../src/lib/kinds.js';
 
 test('a teacher can create a project of exactly the kinds a yukibana.json may name', () => {

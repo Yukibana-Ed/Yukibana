@@ -22,7 +22,8 @@
       "default": "./lib/index.js"
     },
     "./lib/*": "./lib/*.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./*.schema.json": "./*.schema.json"
   },
   "scripts": {
     "prepare": "tsc --build tsconfig.build.json",
