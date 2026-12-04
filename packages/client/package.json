@@ -14,8 +14,7 @@
   },
   "type": "module",
   "files": [
-    "lib",
-    "yukibana.schema.json"
+    "lib"
   ],
   "exports": {
     ".": {
@@ -30,7 +29,6 @@
       "types": "./lib/assembly.d.ts",
       "default": "./lib/assembly.js"
     },
-    "./yukibana.schema.json": "./yukibana.schema.json",
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -38,8 +36,7 @@
     "clean": "rimraf lib tsconfig.build.tsbuildinfo",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --type-aware --deny-warnings",
-    "schema": "vitest run tests/schema.test.ts --update"
+    "lint": "oxlint --type-aware --deny-warnings"
   },
   "devDependencies": {
     "@types/node": "catalog:",
