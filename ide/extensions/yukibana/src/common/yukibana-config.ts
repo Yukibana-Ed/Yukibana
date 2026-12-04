@@ -1,13 +1,13 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { DEFAULT_STUDENT_SETTINGS, IDESettings, parseStudentSettings } from '@yukibana/config';
+import { DEFAULT_STUDENT_SETTINGS, parseStudentSettings, StudentConfig } from '@yukibana/config';
 
 /**
  * What a workspace is set up with: its `yukibana.json`, read with the schema the CLI checks a release with, so the IDE
  * and the CLI cannot read a field differently.
  */
-export type YukibanaConfig = IDESettings;
+export type YukibanaConfig = StudentConfig;
 
 /** What a workspace without a `yukibana.json`, or with one that is not valid, is set up with. */
 export const DEFAULT_CONFIG: YukibanaConfig = DEFAULT_STUDENT_SETTINGS;
