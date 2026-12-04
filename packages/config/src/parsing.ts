@@ -38,7 +38,7 @@ function sentence(issues: readonly z.core.$ZodIssue[]): string {
         .join('; ');
 }
 
-function parse<T extends z.ZodType>(text: string, schema: T): { ok: true; settings: z.infer<T> } | { ok: false; error: string } {
+export function parse<T extends z.ZodType>(text: string, schema: T): { ok: true; settings: z.infer<T> } | { ok: false; error: string } {
     const read = objectOf(text);
     if (!read.ok) return read;
     const parsed = schema.safeParse(read.raw);

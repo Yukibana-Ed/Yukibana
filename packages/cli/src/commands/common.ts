@@ -1,10 +1,12 @@
 /** What every command shares: its options, how it fails, where the registry
  *  is, who is asking, and how a list is printed. */
 
+import { type SessionStore, tokenProvider, YukibanaClient } from '@yukibana/client';
+import { CONFIG_FILE } from '@yukibana/config';
+import { assignmentSchema } from '@yukibana/config/lib/assignment';
+import { parse } from '@yukibana/config/lib/parsing';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { type SessionStore, tokenProvider, YukibanaClient } from '@yukibana/client';
-import { CONFIG_FILE, parseConfig } from '@yukibana/client/config';
 import { defaultSessionPath, fileStore } from '../store.js';
 
 /** The options, as `parseArgs` reads them for every command. */
@@ -135,8 +137,8 @@ export async function projectOf(inv: Invocation, positional: string | undefined,
  *  there is no such file, it does not parse, or it names none. */
 export async function configProjectOf(dir: string): Promise<string | null> {
     try {
-        const parsed = parseConfig(await readFile(join(resolve(dir), CONFIG_FILE), 'utf8'));
-        return parsed.ok ? parsed.config.projectId : null;
+        const parsed = parse(await readFile(join(resolve(dir), CONFIG_FILE), 'utf8'), assignmentSchema);
+        return parsed.ok ? parsed.settings.projectId : null;
     } catch {
         return null; // no file
     }

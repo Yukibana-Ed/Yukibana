@@ -1,9 +1,9 @@
-import { test } from 'vitest';
+import { readArchive, type Entry } from '@yukibana/client';
+import { parseStudentSettings, parseTeacherSettings, type StudentConfig } from '@yukibana/config';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { readArchive, type Entry } from '@yukibana/client';
-import { parseConfig } from '@yukibana/client/config';
+import { test } from 'vitest';
 import { manifestProblems, planStarter, planTeacher } from '../src/lib/starter.js';
 
 const text = (s: string) => new TextEncoder().encode(s);
@@ -22,11 +22,15 @@ async function fixture(): Promise<Entry[]> {
     });
 }
 
-const ok = (json: string) => {
-    const p = parseConfig(json);
+type ParseFunc<T> = (json: string) => { ok: true; settings: T } | { ok: false; error: string };
+
+function ok(json: string): StudentConfig;
+function ok<T>(json: string, parse: ParseFunc<T>): T;
+function ok(json: string, parse: ParseFunc<unknown> = parseStudentSettings): unknown {
+    const p = parse(json);
     assert.ok(p.ok, p.ok ? '' : p.error);
-    return p.config;
-};
+    return p.settings;
+}
 
 test('the starter keeps the sources and drops the hidden tests, the CI, the build output and the history', async () => {
     const plan = planStarter(await fixture(), 'calc', '01a0b563-aeff-7c42-ae73-5aab2f2b5a01', null);
@@ -49,7 +53,7 @@ test('the starter carries its own yukibana.json with the project id and without 
     assert.ok(cfg);
     const parsed = ok(new TextDecoder().decode(cfg.data));
     assert.equal(parsed.projectId, '01a0b563-aeff-7c42-ae73-5aab2f2b5a01');
-    assert.equal('hidden' in parsed.raw, false);
+    assert.equal('hidden' in parsed, false);
     assert.equal(plan.entries.filter(e => e.path.endsWith('yukibana.json')).length, 1, 'the original is not also there');
 });
 
@@ -117,7 +121,7 @@ test("the starter's yukibana.json names the release it will be published as", as
 });
 
 test('a Cargo.toml that names a hidden path is a problem, not a surprise later', () => {
-    const c = ok('{"version":1,"kind":"rust-cargo","hidden":["tests/hidden"]}');
+    const c = ok('{"version":1,"kind":"rust-cargo","hidden":["tests/hidden"]}', parseTeacherSettings);
     const files: Record<string, string> = {
         'Cargo.toml': '[package]\nname = "x"\n[[test]]\nname = "secret"\npath = "tests/hidden/secret.rs"\n',
     };
@@ -135,7 +139,7 @@ test('a Cargo.toml that names a hidden path is a problem, not a surprise later',
 });
 
 test('a workspace member that is hidden is a problem too', () => {
-    const c = ok('{"version":1,"kind":"rust-cargo","hidden":["grader"]}');
+    const c = ok('{"version":1,"kind":"rust-cargo","hidden":["grader"]}', parseTeacherSettings);
     const cargo = '[workspace]\nmembers = ["app", "grader"]\n';
     const problems = manifestProblems(c, p => (p === 'Cargo.toml' ? cargo : undefined));
     assert.equal(problems.length, 1);

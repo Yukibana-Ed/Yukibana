@@ -102,6 +102,7 @@ catalog:
   '@yukibana/client': workspace:*
   '@yukibana/cloud-db': workspace:*
   '@yukibana/cloud-web': workspace:*
+  '@yukibana/config': workspace:*
   '@yukibana/design': workspace:*
   '@yukibana/fixtures': workspace:*
   '@yukibana/ide': workspace:*

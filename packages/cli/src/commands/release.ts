@@ -1,11 +1,11 @@
 /** A teacher's commands for a course repository: check it, build the two
  *  archives, publish them as a release. */
 
+import { sha256Hex, YukibanaClient } from '@yukibana/client';
+import { isProjectId } from '@yukibana/config/lib/utils';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { build, commitOf, newReleaseId } from '../build.js';
-import { sha256Hex, YukibanaClient } from '@yukibana/client';
-import { isProjectId } from '@yukibana/client/config';
 import { ciPlanOf, publishModeOf } from '../lib/publish.js';
 import { requestOidcToken } from '../oidc.js';
 import { accessTokenFor, configProjectOf, fail, projectOf, registryUrl, type Invocation } from './common.js';

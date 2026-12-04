@@ -38,10 +38,10 @@
  *  out. `wantedPaths` says which folder paths the snapshot must hold.
  */
 
+import { CONFIG_FILE, parseStudentSettings, type StudentConfig } from '@yukibana/config';
 import { submissionRoot } from './assemble.js';
 import { matcher } from './glob.js';
 import type { Entry } from './tar.js';
-import { CONFIG_FILE, parseConfig, type Config } from './yukibana.js';
 
 /** One version of a file. `mode` holds the permission bits, as in `Entry`. */
 export interface Version {
@@ -154,12 +154,12 @@ export type Change =
 export interface UpdatePlan {
     /** The release the folder is updated to, as the newest starter's config
      *  says; null for a starter built without one. */
-    readonly to: string | null;
+    readonly to: string | null | undefined;
     /** The release the folder started from, as the base starter's config
      *  says; null for a starter built without one. */
-    readonly from: string | null;
+    readonly from: string | null | undefined;
     /** The newest release's config. */
-    readonly config: Config;
+    readonly config: StudentConfig;
     /** One change per path that differs, in the order a host applies the
      *  decided ones: deletes, then writes, `yukibana.json` last, each group by
      *  path. Deletes go first so that a rename that only changes case does not
@@ -272,7 +272,7 @@ function filesOf(entries: readonly Entry[]): Map<string, Version> {
     return files;
 }
 
-type Configs = { ok: true; base: Config; newest: Config } | { ok: false; problem: string };
+type Configs = { ok: true; base: StudentConfig; newest: StudentConfig } | { ok: false; problem: string };
 
 function bothConfigs(base: readonly Entry[], newest: readonly Entry[]): Configs {
     const b = configOf(base, 'the release this folder started from');
@@ -282,14 +282,14 @@ function bothConfigs(base: readonly Entry[], newest: readonly Entry[]): Configs 
     return { ok: true, base: b.config, newest: n.config };
 }
 
-function configOf(entries: readonly Entry[], which: string): { ok: true; config: Config } | { ok: false; problem: string } {
+function configOf(entries: readonly Entry[], which: string): { ok: true; config: StudentConfig } | { ok: false; problem: string } {
     const file = filesOf(entries).get(CONFIG_FILE);
     if (file === undefined) return { ok: false, problem: `${which} has no ${CONFIG_FILE}` };
-    const parsed = parseConfig(new TextDecoder().decode(file.data));
-    return parsed.ok ? { ok: true, config: parsed.config } : { ok: false, problem: `${which}: ${parsed.error}` };
+    const parsed = parseStudentSettings(new TextDecoder().decode(file.data));
+    return parsed.ok ? { ok: true, config: parsed.settings } : { ok: false, problem: `${which}: ${parsed.error}` };
 }
 
-function protectedIn(...configs: readonly Config[]): (path: string) => boolean {
+function protectedIn(...configs: readonly StudentConfig[]): (path: string) => boolean {
     // Not protectedPaths: hidden paths are the teacher's to grade, but a student's own file there is not the update's to delete
     const matches = configs.map(c => matcher(c.readOnly));
     return path => path === CONFIG_FILE || matches.some(m => m(path));
