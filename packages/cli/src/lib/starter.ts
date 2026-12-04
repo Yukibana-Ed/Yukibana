@@ -71,7 +71,7 @@ export function planStarter(snapshot: readonly Entry[], folder: string, projectI
         type: 'file',
         mode: 0o644,
         mtime,
-        data: new TextEncoder().encode(JSON.stringify(starterConfig(config, releaseId ?? undefined), null, 2) + '\n'),
+        data: new TextEncoder().encode(JSON.stringify(starterConfig(config, releaseId ?? undefined, projectId), null, 2) + '\n'),
     });
     if (config.hidden.length > 0 && hidden.length === 0) {
         problems.push(`"hidden" names ${config.hidden.join(', ')} but nothing in the repository matches; check the paths`);

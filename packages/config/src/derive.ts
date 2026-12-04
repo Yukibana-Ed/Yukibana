@@ -53,11 +53,14 @@ export function protectedPaths(config: IDESettings & TeacherSettings): readonly 
     return [CONFIG_FILE, ...config.readOnly, ...config.hidden];
 }
 
-export function starterConfig(config: TeacherConfig, releaseId?: string): StudentConfig {
+export function starterConfig(config: TeacherConfig, releaseId?: string, projectId?: string): StudentConfig {
     const { hidden: _, ...rest } = config;
     const starter: StudentConfig = { ...rest };
     if (releaseId !== undefined) {
         starter.releaseId = releaseId;
+    }
+    if (projectId !== undefined) {
+        starter.projectId = projectId;
     }
     return starter;
 }
