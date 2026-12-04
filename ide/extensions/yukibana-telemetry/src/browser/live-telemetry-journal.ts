@@ -20,7 +20,7 @@ export class LiveTelemetryJournal implements FrontendApplicationContribution {
     @inject(StatusBar) protected readonly statusBar!: StatusBar;
     @inject(ILogger) @named('yukibana:LiveTelemetryJournal') protected readonly logger!: ILogger;
 
-    async onStart(): Promise<void> {
+    async configure(): Promise<void> {
         void this.logger.info('Initializing');
         void this.configProvider.onConfigChanged(config => this.setStatusBarElement(config.telemetry.liveTypingStats));
         void this.configProvider.ready.then(async config => {
