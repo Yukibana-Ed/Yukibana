@@ -46,6 +46,7 @@
     "vitest": "catalog:"
   },
   "dependencies": {
+    "@yukibana/config": "catalog:",
     "ignore": "catalog:",
     "modern-tar": "catalog:",
     "zod": "catalog:"

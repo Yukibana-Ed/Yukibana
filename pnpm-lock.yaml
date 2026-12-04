@@ -320,6 +320,9 @@ catalogs:
     '@yukibana/cloud-web':
       specifier: workspace:*
       version: workspace:*
+    '@yukibana/config':
+      specifier: workspace:*
+      version: workspace:*
     '@yukibana/design':
       specifier: workspace:*
       version: workspace:*
@@ -1276,6 +1279,9 @@ importers:
 
   packages/client:
     dependencies:
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../config
       ignore:
         specifier: 'catalog:'
         version: 7.0.14
