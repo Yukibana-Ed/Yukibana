@@ -170,9 +170,9 @@ test('every IDE setting defaults to on, the assignment to ASSIGNMENT.md and subm
 
 test('the config module runs in a browser: it and what it imports use nothing from Node', async () => {
     const { readFile, readdir } = await import('node:fs/promises');
-    const path = await import('node:path');
-    for (const file of await readdir('./src')) {
-        const source = await readFile(new URL(path.join('../src', file), import.meta.url), 'utf8');
+    const srcDir = new URL('../src/', import.meta.url);
+    for (const file of await readdir(srcDir)) {
+        const source = await readFile(new URL(file, srcDir), 'utf8');
         const imports = [...source.matchAll(/^import .* from '([^']+)';/gm)].map(m => m[1]);
         assert.deepEqual(
             imports.filter(i => !(i ?? '').startsWith('zod') && !(i ?? '').startsWith('./')),
