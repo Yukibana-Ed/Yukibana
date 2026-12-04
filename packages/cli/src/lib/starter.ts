@@ -6,7 +6,8 @@
  */
 
 import { escapes, matcher, type Entry } from '@yukibana/client';
-import { CONFIG_FILE, IDE_STATE, buildOutput, excludes, parseConfig, starterConfig, type Config } from '@yukibana/client/config';
+import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
+import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/lib/derive';
 
 /** What `planStarter` makes of a snapshot: the starter's entries, what was hidden, and what was wrong.
  *  The build may proceed iff `problems` is empty; `config` is null only when `problems` says why. */
@@ -17,7 +18,7 @@ export interface Plan {
      *  ones: those are noise in a log). For the staff log. */
     readonly hidden: readonly string[];
     /** The parsed contract, when it parsed. */
-    readonly config: Config | null;
+    readonly config: TeacherConfig | null;
     /** Reasons the build should fail, in sentences. Empty means build. */
     readonly problems: readonly string[];
     /** Things worth saying that do not stop the build, in sentences. */
@@ -38,9 +39,9 @@ export function planStarter(snapshot: readonly Entry[], folder: string, projectI
     if (configEntry === undefined || configEntry.type !== 'file') {
         return { entries: [], hidden: [], config: null, problems: [`${CONFIG_FILE} is missing at the repository root`], warnings: [] };
     }
-    const parsed = parseConfig(new TextDecoder().decode(configEntry.data));
+    const parsed = parseTeacherSettings(new TextDecoder().decode(configEntry.data));
     if (!parsed.ok) return { entries: [], hidden: [], config: null, problems: [parsed.error], warnings: [] };
-    const config = parsed.config;
+    const config = parsed.settings;
 
     const read = (path: string): string | undefined => {
         const e = byPath.get(path);
@@ -70,12 +71,12 @@ export function planStarter(snapshot: readonly Entry[], folder: string, projectI
         type: 'file',
         mode: 0o644,
         mtime,
-        data: new TextEncoder().encode(starterConfig(config, projectId, releaseId)),
+        data: new TextEncoder().encode(JSON.stringify(starterConfig(config, releaseId ?? undefined), null, 2) + '\n'),
     });
     if (config.hidden.length > 0 && hidden.length === 0) {
         problems.push(`"hidden" names ${config.hidden.join(', ')} but nothing in the repository matches; check the paths`);
     }
-    return { entries, hidden, config, problems, warnings: parsed.warnings };
+    return { entries, hidden, config, problems, warnings: [] };
 }
 
 /** The teacher archive: the whole project as it is, hidden tests and the
@@ -83,7 +84,7 @@ export function planStarter(snapshot: readonly Entry[], folder: string, projectI
  *  and the build output. Staff download it to see exactly what a release was built from,
  *  and an assembly takes the read-only and hidden files from it; students
  *  never can. */
-export function planTeacher(snapshot: readonly Entry[], folder: string, config: Config): Entry[] {
+export function planTeacher(snapshot: readonly Entry[], folder: string, config: TeacherConfig): Entry[] {
     const drop = matcher(['.git', IDE_STATE, ...buildOutput(config.kind)]);
     const mtime = Math.max(0, ...snapshot.map(e => e.mtime));
     const entries: Entry[] = [{ path: folder, type: 'dir', mode: 0o755, mtime, data: new Uint8Array(0) }];
@@ -100,7 +101,7 @@ export function planTeacher(snapshot: readonly Entry[], folder: string, config: 
  *  tests must be auto-discovered; rewriting manifests is the per-kind
  *  extension point this function will grow into. `read` returns a file's
  *  text by path, or undefined. */
-export function manifestProblems(config: Config, read: (path: string) => string | undefined): string[] {
+export function manifestProblems(config: TeacherConfig, read: (path: string) => string | undefined): string[] {
     const hidden = matcher(config.hidden);
     const problems: string[] = [];
     if (config.kind === 'rust-cargo') {

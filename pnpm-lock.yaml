@@ -1242,6 +1242,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../config
       ignore:
         specifier: 'catalog:'
         version: 7.0.14
