@@ -14,9 +14,10 @@ interface ConfigError {
 /* eslint-disable no-null/no-null */
 describe('loadConfig', () => {
     it('should provide defaults for an empty config', () => {
-        const config = loadConfig('{}');
+        const config = loadConfig('{"version":1}');
         expect(config).to.be.deep.equal(DEFAULT_CONFIG);
         expect(config).to.be.deep.equal({
+            version: 1,
             assignmentFile: 'ASSIGNMENT.md',
             features: {
                 codeSuggestions: true,
@@ -95,11 +96,12 @@ describe('loadConfig', () => {
     });
 
     it('should accept extra parameters', () => {
-        expect(() => loadConfig('{"extraParameter": "value"}')).to.not.throw();
+        expect(() => loadConfig('{"version":1,"extraParameter": "value"}')).to.not.throw();
     });
 
     it('should accept a well-formed config', () => {
         const config = {
+            version: 1,
             assignmentFile: 'custom.md',
             features: {
                 codeSuggestions: false,
