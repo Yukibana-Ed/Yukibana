@@ -1,3 +1,4 @@
+import { projectIdSchema } from './assignment.js';
 import type { TeacherConfig } from './common.js';
 import { starterConfig } from './derive.js';
 import { parseStudentSettings } from './parsing.js';
@@ -29,4 +30,10 @@ export function sameStudentConfig(teacher: TeacherConfig, studentText: string, r
         return false;
     }
     return canonical(student.settings) === canonical(starterConfig(teacher, releaseId));
+}
+
+/** `true` iff `s` could be a project id. `build --project` checks it, so a
+ *  starter never carries an id its own `yukibana.json` would refuse. */
+export function isProjectId(s: string): boolean {
+    return projectIdSchema.safeParse(s).success;
 }

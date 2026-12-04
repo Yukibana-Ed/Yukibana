@@ -3,11 +3,11 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { DEFAULT_MAX_BYTES, DEFAULT_SUBMISSION_FILENAME, projectIdSchema } from '../src/assignment.js';
+import { DEFAULT_MAX_BYTES, DEFAULT_SUBMISSION_FILENAME } from '../src/assignment.js';
 import type { StudentConfig, TeacherConfig } from '../src/common.js';
 import { excludes, protectedPaths, starterConfig } from '../src/derive.js';
 import { DEFAULT_STUDENT_SETTINGS, parseStudentSettings, parseTeacherSettings } from '../src/parsing.js';
-import { sameStudentConfig } from '../src/utils.js';
+import { isProjectId, sameStudentConfig } from '../src/utils.js';
 
 type ParseFunc<T> = (text: string) => { ok: true; settings: T } | { ok: false; error: string };
 
@@ -29,12 +29,6 @@ function bad(text: string, parse: ParseFunc<unknown> = parseStudentSettings) {
 
 function jsonStarter(config: TeacherConfig, releaseId?: string): string {
     return JSON.stringify(starterConfig(config, releaseId), null, 2) + '\n';
-}
-
-/** `true` iff `s` could be a project id. `build --project` checks it, so a
- *  starter never carries an id its own `yukibana.json` would refuse. */
-export function isProjectId(s: string): boolean {
-    return projectIdSchema.safeParse(s).success;
 }
 
 test('the smallest valid file is a version and a kind', () => {
