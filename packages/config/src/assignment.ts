@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { globs, on } from './utils.js';
+import { globs, on } from './types.js';
 
 const KiB = 1024;
 const MiB = 1024 * KiB;

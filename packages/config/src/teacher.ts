@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { globs } from './utils.js';
+import { globs } from './types.js';
 
 export const teacherSchema = z.object({
     hidden: globs
