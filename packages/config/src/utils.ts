@@ -29,7 +29,10 @@ export function sameStudentConfig(teacher: TeacherConfig, studentText: string, r
     if (!student.ok) {
         return false;
     }
-    return canonical(student.settings) === canonical(starterConfig(teacher, releaseId));
+    const { releaseId: _, ...actualConfig } = student.settings;
+    const { releaseId: __, ...expectedConfig } = starterConfig(teacher, releaseId);
+
+    return canonical(actualConfig) === canonical(expectedConfig);
 }
 
 /** `true` iff `s` could be a project id. `build --project` checks it, so a
