@@ -34,6 +34,7 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
         this.hub.onCommand(command => this.client?.onCommand(command));
         this.hub.start();
         this.scheduler.start();
+        this.client?.onStateChanged(true);
     }
 
     report(payload: ClientToServerPayload): void {
@@ -47,6 +48,7 @@ export class LiveTelemetryServiceImpl implements LiveTelemetryService, Disposabl
 
     stop(): void {
         void this.logger.info('Stopping');
+        this.client?.onStateChanged(false);
     }
 
     setClient(client: LiveTelemetryClient | undefined): void {
