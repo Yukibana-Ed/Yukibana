@@ -21,6 +21,7 @@ export interface LiveTelemetryService extends RpcServer<LiveTelemetryClient> {
 
 export interface LiveTelemetryClient {
     onCommand(command: ServerToClientPayload): void;
+    onStateChanged(enabled: boolean): void;
 }
 
 export enum LiveEventPriority {
