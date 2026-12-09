@@ -106,6 +106,7 @@ catalog:
   '@yukibana/design': workspace:*
   '@yukibana/fixtures': workspace:*
   '@yukibana/ide': workspace:*
+  '@yukibana/ide-authoring-ext': workspace:*
   '@yukibana/ide-cloud-ext': workspace:*
   '@yukibana/ide-common': workspace:*
   '@yukibana/ide-ext': workspace:*
