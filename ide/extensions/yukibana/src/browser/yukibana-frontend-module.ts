@@ -15,6 +15,7 @@ import { AssignmentResolver } from './assignment/assignment-resolver';
 import { bindConfig } from './config/config-contribution';
 import { bindLanguageProviderContributions } from './languages/provider-contributions';
 import { YukibanaAIIdeActivationService } from './yukibana-ai-ide-activation-service';
+import { AssignmentDetailsContribution, AssignmentDetailsService } from './yukibana-assignment-dialog';
 import { CleanupFrontendContribution } from './yukibana-cleanup-contribution';
 import { YukibanaCommandContribution, YukibanaMenuContribution } from './yukibana-contribution';
 import { bindLayout } from './yukibana-layout-contribution';
@@ -102,4 +103,8 @@ export default new ContainerModule((bind, unbind, isBound, rebind) => {
 
     bind(YukibanaTypingTracker).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(YukibanaTypingTracker);
+
+    bind(AssignmentDetailsService).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(AssignmentDetailsService);
+    bind(FrontendApplicationContribution).to(AssignmentDetailsContribution).inSingletonScope();
 });
