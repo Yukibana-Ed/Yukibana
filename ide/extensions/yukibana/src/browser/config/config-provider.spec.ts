@@ -149,6 +149,10 @@ function setup(initialRoot?: URI): MockServices {
     };
 }
 
+function simpleConfig(projectId: string) {
+    return `{"version":1,"projectId": "${projectId}"}`;
+}
+
 describe('ConfigProvider', () => {
     const root = new URI('file:///');
 
@@ -182,7 +186,7 @@ describe('ConfigProvider', () => {
 
     it('should load a valid config file', async () => {
         const { provider, fileService } = setup(root);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
         await provider.onStart();
 
         const config = await provider.ready;
@@ -193,12 +197,12 @@ describe('ConfigProvider', () => {
 
     it('should reload if the config has changed', async () => {
         const { provider, fileService } = setup(root);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
         await provider.onStart();
 
         await provider.ready;
         const configChanged = Event.toPromise(provider.onConfigChanged);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${NEW_PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(NEW_PROJECT_ID));
         const newConfig = await configChanged;
         const defaultConfig = DEFAULT_CONFIG;
         expect(newConfig).to.deep.equal({ ...defaultConfig, projectId: NEW_PROJECT_ID });
@@ -208,8 +212,8 @@ describe('ConfigProvider', () => {
     it('should reload if the workspace root has changed', async () => {
         const root2 = new URI('file:///root2');
         const { provider, fileService, workspaceService } = setup(root);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${PROJECT_ID}"}`);
-        fileService.write(root2.resolve('yukibana.json'), `{"projectId": "${NEW_PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
+        fileService.write(root2.resolve('yukibana.json'), simpleConfig(NEW_PROJECT_ID));
         await provider.onStart();
 
         await provider.ready;

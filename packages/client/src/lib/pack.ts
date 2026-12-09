@@ -12,12 +12,13 @@
  *  kind's build output, so it sent `target/` when no `.gitignore` named it.
  */
 
-import { posix } from 'node:path';
+import { CONFIG_FILE, type AssignmentSettings } from '@yukibana/config';
+import { buildOutput, NEVER_SUBMITTED } from '@yukibana/config/lib/derive';
 import ignore, { type Ignore } from 'ignore';
+import { posix } from 'node:path';
 import { matcher } from './glob.js';
 import { escapes } from './paths.js';
 import type { Entry } from './tar.js';
-import { CONFIG_FILE, NEVER_SUBMITTED, buildOutput, type Config } from './yukibana.js';
 
 /** What `planSubmission` decides a submission holds, and why it might not be sent. */
 export interface Packing {
@@ -62,7 +63,7 @@ function foldersAbove(path: string): string[] {
  *  read at each call, so a caller walking a folder may add each
  *  `.gitignore` as it reaches it, before asking about anything beside or
  *  below it. */
-export function submissionExcluder(config: Config, gitignores: ReadonlyMap<string, string>): (path: string, folder: boolean) => boolean {
+export function submissionExcluder(config: AssignmentSettings, gitignores: ReadonlyMap<string, string>): (path: string, folder: boolean) => boolean {
     const excluded = matcher([...NEVER_SUBMITTED, ...buildOutput(config.kind), ...config.submission.exclude]);
     const compiled = new Map<string, Ignore>();
     const ignoredByGit = (path: string, folder: boolean): boolean => {
@@ -100,7 +101,7 @@ export function gitignoresOf(tree: readonly Entry[]): Map<string, string> {
  *  when it names anything.
  *
  *  `tree` lists a folder before anything in it, as `readTree` does. */
-export function planSubmission(tree: readonly Entry[], config: Config): Packing {
+export function planSubmission(tree: readonly Entry[], config: AssignmentSettings): Packing {
     const excluded = submissionExcluder(config, gitignoresOf(tree));
     const include = config.submission.include;
     const included = include === null ? () => true : matcher([...include, CONFIG_FILE]);

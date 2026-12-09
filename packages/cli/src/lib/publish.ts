@@ -6,7 +6,7 @@
  */
 
 import type { CiProject, CiProjects } from '@yukibana/client';
-import { isProjectId } from '@yukibana/client/config';
+import { isProjectId } from '@yukibana/config/lib/utils';
 
 /** What the command line and the environment say about how to publish. */
 export interface PublishInputs {

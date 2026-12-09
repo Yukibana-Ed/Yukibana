@@ -15,9 +15,9 @@
  *  its own words.
  */
 
+import { CONFIG_FILE, parseStudentSettings } from '@yukibana/config';
 import { assemble, submissionRoot, type Assembly } from './assemble.js';
 import { readArchive, type Entry } from './tar.js';
-import { CONFIG_FILE, parseConfig } from './yukibana.js';
 
 /** A release as the decision needs it: the project's list, newest first. */
 export interface ReleaseRef {
@@ -109,8 +109,8 @@ export function behind(releases: readonly ReleaseRef[], base: string | null): st
 export function claimedRelease(entries: readonly Entry[]): string | null {
     const cfg = entries.find(e => e.path === CONFIG_FILE && e.type === 'file');
     if (cfg === undefined) return null;
-    const parsed = parseConfig(new TextDecoder().decode(cfg.data));
-    return parsed.ok ? parsed.config.releaseId : null;
+    const parsed = parseStudentSettings(new TextDecoder().decode(cfg.data));
+    return parsed.ok && parsed.settings.releaseId ? parsed.settings.releaseId : null;
 }
 
 /** A submission assembled for grading, or why it could not be, with the

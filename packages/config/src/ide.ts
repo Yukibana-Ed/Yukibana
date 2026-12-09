@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { bool, flags, globs, on, paths } from './utils.js';
+import { bool, flags, globs, on, paths } from './types.js';
 
 const featuresSchema = z
     .object({

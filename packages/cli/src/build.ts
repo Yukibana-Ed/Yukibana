@@ -1,10 +1,10 @@
 /** From a project directory to the two archives a release is made of. */
 
+import { gzip, readTree, writeTar } from '@yukibana/client';
+import type { StudentConfig, TeacherConfig } from '@yukibana/config';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { v7 as uuidv7 } from 'uuid';
-import { gzip, readTree, writeTar } from '@yukibana/client';
-import type { Config } from '@yukibana/client/config';
 import { planStarter, planTeacher } from './lib/starter.js';
 
 /** A built release, not yet written or published: its two archives and what the build found. */
@@ -14,7 +14,7 @@ export interface Built {
     /** gzipped tar of the whole project, unpacking into `folder/`. */
     readonly teacher: Uint8Array;
     /** The project's `yukibana.json`, parsed, with its defaults. */
-    readonly config: Config;
+    readonly config: StudentConfig | TeacherConfig;
     /** Paths the starter dropped because `yukibana.json` hid them. */
     readonly hidden: readonly string[];
     /** What the build noticed and did not fail for, in sentences. */

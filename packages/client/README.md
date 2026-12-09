@@ -44,12 +44,11 @@ if (made.ok) {
 
 ## Entry points
 
-| Import                       | For                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
+| Import                       | For                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
 | `@yukibana/client`           | Node.js: the client, the login, bundles and archives. Reads disks and opens sockets. |
-| `@yukibana/client/config`    | What a `yukibana.json` says (`parseConfig`, …). Pure, safe in a browser.              |
+| `@yukibana/client/config`    | What a `yukibana.json` says (`parseConfig`, …). Pure, safe in a browser.             |
 | `@yukibana/client/assembly`  | A submission put back together with a release's teacher archive. Pure, browser-safe. |
-| `@yukibana/client/yukibana.schema.json` | The JSON schema of `yukibana.json`, for editors.                           |
 
 The package is ESM only and ships its TypeScript types; every export carries its contract in its doc comment.
 

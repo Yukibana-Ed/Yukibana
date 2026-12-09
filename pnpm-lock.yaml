@@ -320,6 +320,9 @@ catalogs:
     '@yukibana/cloud-web':
       specifier: workspace:*
       version: workspace:*
+    '@yukibana/config':
+      specifier: workspace:*
+      version: workspace:*
     '@yukibana/design':
       specifier: workspace:*
       version: workspace:*
@@ -968,9 +971,9 @@ importers:
       '@theia/workspace':
         specifier: 'catalog:'
         version: 1.76.0(@theia/electron@1.76.0(electron@42.8.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
-      '@yukibana/client':
+      '@yukibana/config':
         specifier: 'catalog:'
-        version: link:../../../packages/client
+        version: link:../../../packages/config
     devDependencies:
       '@types/micromatch':
         specifier: 'catalog:'
@@ -1239,6 +1242,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../config
       ignore:
         specifier: 'catalog:'
         version: 7.0.14
@@ -1276,6 +1282,9 @@ importers:
 
   packages/client:
     dependencies:
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../config
       ignore:
         specifier: 'catalog:'
         version: 7.0.14
