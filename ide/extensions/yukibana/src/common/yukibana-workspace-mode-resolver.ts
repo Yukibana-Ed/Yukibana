@@ -9,5 +9,5 @@ export type WorkspaceMode = 'assigment' | 'authoring' | 'proctored' | 'none';
 export const WorkspaceModeResolver = Symbol('WorkspaceModeResolver');
 export interface WorkspaceModeResolver {
     readonly priority: number;
-    resolve(ctx: { workspaceRoot: URI; config: YukibanaConfig }): Promise<WorkspaceMode | undefined>;
+    resolve(ctx: { workspaceRoot?: URI; config: YukibanaConfig }): Promise<WorkspaceMode | undefined>;
 }

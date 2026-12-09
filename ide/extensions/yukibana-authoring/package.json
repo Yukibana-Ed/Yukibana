@@ -10,7 +10,8 @@
     "src"
   ],
   "dependencies": {
-    "@theia/core": "catalog:"
+    "@theia/core": "catalog:",
+    "@yukibana/ide-ext": "catalog:"
   },
   "devDependencies": {
     "@yukibana/ide": "catalog:",

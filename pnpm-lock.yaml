@@ -1011,6 +1011,9 @@ importers:
       '@theia/core':
         specifier: 'catalog:'
         version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+      '@yukibana/ide-ext':
+        specifier: 'catalog:'
+        version: link:../yukibana
     devDependencies:
       '@yukibana/ide':
         specifier: 'catalog:'

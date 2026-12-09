@@ -51,13 +51,11 @@ export class YukibanaWorkspaceModeService implements FrontendApplicationContribu
         let mode: WorkspaceMode = this._mode;
         const config = this.configProvider.config;
         const workspaceRoot = this.workspace.tryGetRoots()[0]?.resource;
-        if (workspaceRoot) {
-            for (const resolver of resolvers) {
-                const resolved = await resolver.resolve({ workspaceRoot, config });
-                if (resolved !== undefined) {
-                    mode = resolved;
-                    break;
-                }
+        for (const resolver of resolvers) {
+            const resolved = await resolver.resolve({ workspaceRoot, config });
+            if (resolved !== undefined) {
+                mode = resolved;
+                break;
             }
         }
         if (mode !== this._mode) {
@@ -85,7 +83,10 @@ export class YukibanaWorkspaceModeService implements FrontendApplicationContribu
 export class DefaultWorkspaceModeResolver implements WorkspaceModeResolver {
     readonly priority = 0;
 
-    async resolve(ctx: { workspaceRoot: URI; config: YukibanaConfig }): Promise<WorkspaceMode | undefined> {
+    async resolve(ctx: { workspaceRoot?: URI; config: YukibanaConfig }): Promise<WorkspaceMode | undefined> {
+        if (ctx.workspaceRoot === undefined) {
+            return 'none';
+        }
         if (ctx.config.telemetry.liveTypingStats) {
             return 'proctored';
         }
