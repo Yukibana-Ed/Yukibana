@@ -1,11 +1,11 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { Disposable, Emitter, ILogger, MaybePromise, nls } from '@theia/core';
+import { Disposable, Emitter, MaybePromise, nls } from '@theia/core';
 import { Dialog, FrontendApplication, FrontendApplicationContribution, Message, StatusBar, StatusBarAlignment } from '@theia/core/lib/browser';
 import { ClipboardService } from '@theia/core/lib/browser/clipboard-service';
 import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
-import { inject, injectable, named } from '@theia/core/shared/inversify';
+import { inject, injectable } from '@theia/core/shared/inversify';
 import { StudentConfig } from '@yukibana/config';
 import * as React from 'react';
 import { ConfigProvider } from './config/config-provider';
@@ -46,8 +46,7 @@ export class AssignmentDetailsService implements FrontendApplicationContribution
     }
 
     get releaseId(): string | null | undefined {
-        // TODO
-        return undefined;
+        return this._config?.releaseId;
     }
 
     get hash(): string | undefined {
@@ -170,25 +169,20 @@ export class AssignmentDetailsContribution implements FrontendApplicationContrib
     @inject(StatusBar) protected readonly statusBar!: StatusBar;
     @inject(ClipboardService) protected readonly clipboard!: ClipboardService;
 
-    @inject(ILogger) @named('yukibana:AssignmentDetailsContribution') protected readonly logger!: ILogger;
-
     protected listener?: Disposable;
 
     onStart(_app: FrontendApplication): MaybePromise<void> {
-        void this.logger.info('initializing');
-        this.setStatusBarElement();
-        this.listener = this.details.onUpdated(() => this.setStatusBarElement());
+        this.setStatusBarElement(this.details.releaseId);
+        this.listener = this.details.onUpdated(() => this.setStatusBarElement(this.details.releaseId));
     }
 
     dispose(): void {
-        void this.logger.info('disposing');
         this.listener?.dispose();
     }
 
-    protected setStatusBarElement(): void {
-        void this.logger.info('updating');
+    protected setStatusBarElement(releaseId: string | null | undefined): void {
         void this.statusBar.setElement('assignment-details', {
-            text: '$(codicon-repo)',
+            text: releaseId ? `$(codicon-repo) ${releaseId}` : '$(codicon-repo)',
             alignment: StatusBarAlignment.RIGHT,
             priority: 200,
             tooltip: this.details.loaded
