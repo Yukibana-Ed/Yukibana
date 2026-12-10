@@ -5,7 +5,9 @@
  *  the part worth testing in a table.
  */
 
-import { escapes, matcher, type Entry } from '@yukibana/client';
+import type { Entry } from '@yukibana/client';
+import { matcher } from '@yukibana/client/lib/lib/glob';
+import { escapes } from '@yukibana/client/lib/lib/paths';
 import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
 import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/lib/derive';
 
