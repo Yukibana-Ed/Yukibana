@@ -143,7 +143,7 @@ type Signature =
   unique per (repository, account). The account is null for a guest, if
   guests are ever added.
 - **Labels:** "Reviewer N", numbered in the order people first joined, the
-  same in every session and branch of the repository. The order leaks a
+  same in every session, and in every branch of a GitHub repository. The order leaks a
   little (the owner may know whom they invited first), but presence timing
   leaks as much.
 - **Administrators can see who a signed-in anonymous reviewer is**, for
@@ -165,7 +165,8 @@ type Signature =
   revoked_at, created_by, secret_hash)`.
   - `role`: comment (which includes suggesting), or read.
   - `identity`: named or anonymous.
-  - The link covers the whole repository; the branch is only where it opens.
+  - The link covers the whole repository. On a GitHub repository, the branch
+    in the link is only where it opens.
   - Only the hash of the secret is stored.
 - **Opening a link:**
   - Signed in: approve on a screen showing how you will appear (your name, or
@@ -199,6 +200,32 @@ moderate. Commenting guests would then be anonymous pseudonyms with a null
 account, comment only, on an expiring link. Nothing above needs to change for
 either.
 
+### Branches
+
+- **Only GitHub repositories have branches.** A repository stored in
+  Yukibana cloud has one room and no branches.
+- **On GitHub, each branch has its own room.** A new branch's room starts
+  with no threads; the threads of the branch it came from stay where they
+  are. That way a merge never shows the same thread twice.
+- **Merging moves the unresolved threads to the target branch.**
+  - **Detecting a merge:** the Worker already checks branch heads. A branch is
+    merged when its pull request is merged, or when its head is contained in
+    the target's head (GitHub's compare API).
+  - **Moving the threads:** the Worker asks the target room to take the
+    source room's unresolved threads, with their replies, reactions and
+    signatures. The target room writes them like any other server-written
+    entry.
+  - **No duplicates:** moving is idempotent by thread id. A thread that
+    already moved is removed from the source room, so a branch that goes on
+    after the merge moves only its newer threads at the next merge.
+  - **Where they land:** each moved thread is placed by its quote in the
+    target file. If the quote is gone, it is shown on its file without a
+    position, like a comment whose text was deleted.
+  - **What stays behind:** resolved threads remain with the source room, and
+    go when the branch is deleted.
+- **Pseudonyms belong to the repository, not the branch,** so "Reviewer 2"
+  keeps its label in the target branch.
+
 ### Tests
 
 - A commenter cannot:
@@ -215,10 +242,10 @@ either.
   (including staff access through a group), expiry, and a revoked link.
 - Removing someone closes their open connections, refuses their next ticket,
   and turns their queued offline operations into drafts.
+- Merging a branch, twice: unresolved threads appear once in the target, by
+  quote or on their file; resolved ones stay behind.
 
 ## Open decisions
 
-1. When a branch is merged or deleted, what happens to its room's threads:
-   moved to the target branch, kept read-only, or dropped?
-2. Do readers appear on cursors and in the list of who is here, or stay
+1. Do readers appear on cursors and in the list of who is here, or stay
    invisible?
