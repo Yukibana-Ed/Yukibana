@@ -12,7 +12,9 @@ writers. Reviewers can be invited by link, under their name or anonymously.
 Deferred: **structured review of frozen snapshots**. That covers peer review
 rounds, reviewer allocation, release dates, feedback only the author and staff
 see, self-assessment and the revision loop. The research report keeps that
-design. The seams listed below let it be added later without a migration.
+design. It builds on two parts of the design below: review entries written
+only by the server, and signatures. A snapshot review is stored outside the
+room, so room threads need no target or audience field for it.
 
 ## A review of the research report
 
@@ -59,126 +61,164 @@ design. The seams listed below let it be added later without a migration.
 
 ## Design
 
-### The server signs every review entry
+Revised 2026-12-10 after a review for simplicity and correctness.
 
-- **Clients stop writing the review document.** They send review operations
-  as control messages: post a thread, reply, edit their own, delete their own,
-  resolve or reopen, react, suggest, and accept or reject a suggestion.
-- **The room checks each operation, then writes it** with origin `server`,
-  stamped with the connection's signature and the server's time. The review
-  document becomes read-only for clients, the way the text already is for
-  commenters.
-- **Rules:**
-  - Only the signer may edit or delete a comment.
-  - The thread's author or a writer may resolve it.
-  - A writer accepts a suggestion: the replacement becomes the writer's own
-    edit, and the thread records who suggested it.
-  - A reaction adds or removes only the reacting person's signature.
-- **Offline:** operations wait in the client's outbox and are signed and
-  timed when the room receives them. Drafts stay in the browser, as today.
-- **Existing threads:** their `author` login becomes a named signature.
+### Where comments live
+
+- **Room threads:** comments, replies, reactions and suggestions are stored in
+  the room's review document. That means Yukibana cloud (the room's storage)
+  and a copy on each device.
+- **GitHub threads:** on a repository with an open pull request, its review
+  comments are fetched from GitHub. They are shown next to the room threads,
+  and people with a GitHub account can reply from Yukibana. GitHub remains
+  where those threads are stored. Today Papers can also post a new thread to
+  GitHub (`post(…, target)` in `session.svelte.ts`); that stays a choice for
+  people signed in with GitHub, and is not needed now.
+- **Anonymous people** read GitHub threads but cannot post or reply there.
+  GitHub would show their account.
+
+### The server writes every review entry
+
+- **Clients stop writing the review document.** They send operations instead:
+  - post a thread (a suggestion is a thread whose comment carries a
+    replacement);
+  - reply;
+  - edit or delete their own comment;
+  - resolve or reopen;
+  - add or remove their own reaction.
+- **The room checks each operation and writes it**, stamping it with the
+  connection's signature and the server's time.
+  - Clients keep syncing the review document over Yjs to read it, offline
+    copy included, but their updates to it are refused, as text updates from
+    commenters are today.
+  - The body is checked on the server: size, and the comment Markdown schema.
+- **Who may do what:**
+  - Only the signer edits or deletes a comment, or removes their own
+    reaction.
+  - The thread's author or a writer resolves it.
+  - Accepting a suggestion is not an operation of its own. A writer edits the
+    text, which records them as its author, and resolves the thread.
+- **Today the room refuses every control message from people without write
+  access** (`receiveControl` in `core.ts`). Review operations are the
+  exception: allowed with comment access, and counted against the person's
+  usage budget.
+- **Offline:** operations wait in the outbox and are stamped when the room
+  receives them. One refused on arrival (its thread was deleted, or access was
+  removed) is kept as a draft on the device.
+- **Rejected alternative:** keeping writes in Yjs and checking each update
+  against a copy of the document. It keeps the merging of comments, which
+  hardly matters for comments, and needs the same rules expressed as diffs of
+  JSON, which is harder to get right.
 
 ### Identity in the room
 
 ```ts
 type Signature =
-    | { readonly kind: 'named'; readonly login: string; readonly name: string }
+    | { readonly kind: 'named'; readonly account: string; readonly name: string }
     | { readonly kind: 'anonymous'; readonly id: string; readonly label: string };
 ```
 
-- **The room never sees an anonymous person's account.** The app's Worker
-  mints the ticket with the pseudonym's opaque id and label. The room checks
-  "own" by signature, so even a bug in the room cannot leak the account.
-- **Presence:** the room overwrites the person part of every presence state
-  with the connection's signature (name or label, and colour). A client can't
-  show up as anyone else.
-- **Who wrote which text:** unchanged. Only writers write text, and anonymous
-  identities never get write access.
-- **Reactions, mentions and assignees** store signatures, not logins.
-- **Notifications** to an anonymous reviewer are delivered to their account
-  server-side. Notifications about them show the label.
-- **GitHub export** never posts as an anonymous reviewer (a decision below).
-- **Logs:** connection logs for anonymous people carry the pseudonym id. The
-  mapping from pseudonym to account is in the database only.
+- **Named signatures carry the account and display name, not a GitHub
+  login.** People signed in by email code have no login.
+- **The room never receives an anonymous person's account.** The app's Worker
+  puts the pseudonym's id and label in the ticket. The room decides "own" by
+  signature, so even a bug in the room cannot leak the account.
+- **Names on cursors come from the room, not from presence.**
+  - The room already knows which connection owns each presence client id
+    (`awarenessOwners`). It sends every participant that client id →
+    signature table.
+  - Clients render names and colours from that table and ignore any name in
+    the presence state, so nobody can show up as someone else.
+  - This is simpler than rewriting presence updates.
+- **Who wrote which text** is unchanged. Only writers write text, and
+  anonymous identities never have write access.
+- **Reactions and assignees store signatures.** A reaction from "Reviewer 2"
+  is listed under that label.
+- **Access levels:** a third level, `read`, joins `write` and `comment`.
+  Readers see everything and send no operations.
 
 ### Pseudonyms
 
-- **Storage:** `pseudonym(repository, account, id, label, created_at)`,
-  unique per (repository, account).
-- **Labels:** "Reviewer N" in the order people first joined, the same across
-  sessions and branches, with a colour derived from the id.
-- **One identity per account per repository.** An account with a named grant
-  cannot redeem an anonymous link, and the other way round. Otherwise one
-  person could comment under two identities, and presence timing would link
-  them.
-- **The owner can act without unmasking anyone:**
-  - remove a reviewer, which revokes the grant behind the pseudonym and closes
-    their connections at once;
-  - delete their comments.
-- **Removal must be immediate.** Today access is checked only when a ticket is
-  minted, and connections close after an hour (`MAX_CONNECTION_MS`). Removing
-  a reviewer needs a "close this signature's connections" call from the Worker
-  to the room.
+- **Storage:** `pseudonym(id, repository, account, label, created_at)`,
+  unique per (repository, account). The account is null for a guest, if
+  guests are ever added.
+- **Labels:** "Reviewer N", numbered in the order people first joined, the
+  same in every session and branch of the repository. The order leaks a
+  little (the owner may know whom they invited first), but presence timing
+  leaks as much.
+- **Administrators can see who a signed-in anonymous reviewer is**, for
+  abuse. That takes an explicit, audited operation. The owner and other
+  participants never can.
+- **Guests:** none stored; nothing to reveal, and no IP address is logged
+  next to a guest's pseudonym.
+- **One identity per account per repository.**
+  - An account that can reach the repository under its name (its own grant,
+    or through a group such as course staff) cannot redeem an anonymous link,
+    and the other way round.
+  - Otherwise one person comments under two names, and presence timing links
+    them.
+  - The approval screen says which identity the person already has there.
 
-### Links
+### Links and removal
 
-- **Storage:** `share_link(id, repository, branch?, role, identity, expires_at,
-  max_uses?, revoked_at, created_by, secret_hash)`.
+- **Storage:** `share_link(id, repository, role, identity, expires_at,
+  revoked_at, created_by, secret_hash)`.
   - `role`: comment (which includes suggesting), or read.
   - `identity`: named or anonymous.
+  - The link covers the whole repository; the branch is only where it opens.
   - Only the hash of the secret is stored.
 - **Opening a link:**
-  - Signed in: an approval screen showing how you will appear, your name or
-    "Reviewer N".
+  - Signed in: approve on a screen showing how you will appear (your name, or
+    "Reviewer N").
   - Not signed in: any sign-in method, then the same screen.
-- **Redeeming creates a grant** (account, repository, role, identity). The
-  link itself grants nothing.
+- **Redeeming creates a grant:** (account, repository, role, identity,
+  `link`).
   - Revoking a link stops new redemptions.
   - The grants it created are listed (named people by name, anonymous ones by
-    label) and can be revoked one by one.
-- **Several links at once:** a repository can have a named link and an
-  anonymous link side by side.
-- **Later, if needed:**
-  - **Reviewer chooses:** the identity is picked on the approval screen.
-    Cheap, because both modes exist.
-  - **Without sign-in:**
-    - The risks: no one is accountable, only revoking the whole link stops a
-      guest, and a leaked link invites spam.
-    - If it's ever added: comment only, a required expiry, rate limits, and a
-      guest identity held in a token on the device.
-- **Light:** the same flows run in the sync frame. Light's own origin never
-  sees the account.
+    label) and can be removed one by one.
+  - A repository can have a named link and an anonymous link at once.
+- **Removing anyone takes effect at once**, named or anonymous. Today access
+  is checked only when a ticket is minted, and a connection may last an hour
+  (`MAX_CONNECTION_MS`). The Worker therefore tells the room to close that
+  signature's connections, and the next ticket is refused. Removing someone
+  keeps their comments, under their name or label. The owner can delete them.
 
-### Seams for the deferred snapshot review
+### Guests without sign-in: not now
 
-These cost almost nothing now:
-- Every thread carries a `target` (`live` for now).
-- Every thread carries an `audience` that the room accepts only as `room`.
-- Signatures are a type, not a login string.
-- Review entries are written only by the server.
-- Grants carry an identity mode.
+Signing in takes under a minute with any method. A guest would cost more than
+that saves:
+- **No continuity:** a guest can't be notified of replies, and a guest who
+  changes device or clears storage becomes a new reviewer.
+- **No individual removal:** only revoking the whole link stops one guest.
+  Their identity is a token on their device, and a leaked link lets anyone in.
+- **Extra machinery:** rate limits by IP address, a CAPTCHA (Turnstile), and
+  moderation.
+
+If guests are ever needed, read-only guests come first: they create nothing to
+moderate. Commenting guests would then be anonymous pseudonyms with a null
+account, comment only, on an expiring link. Nothing above needs to change for
+either.
 
 ### Tests
 
-- A commenter cannot post as someone else, edit or delete others' entries,
-  change others' reactions, or appear under another name in presence.
-- No frame sent to any client contains an anonymous person's login, account
-  id or email. Check this by connecting as owner, writer and another reviewer,
-  and inspecting every frame: welcome, authors, presence, review document and
-  notifications.
-- Redeeming a link: signed in and signed out, the one-identity rule, expiry,
-  maximum uses, and a revoked link.
-- Removing a reviewer closes their open connections and refuses their next
-  ticket.
+- A commenter cannot:
+  - post as someone else;
+  - edit or delete others' comments;
+  - change others' reactions;
+  - write the review document directly;
+  - appear under another name on a cursor.
+- No frame sent to any client contains an anonymous person's account, email
+  or GitHub login. Check this by connecting as owner, writer, reader and
+  another reviewer, and inspecting every frame: welcome, authors, presence
+  table, review document and GitHub threads.
+- Redeeming a link: signed in and signed out, the one-identity rule
+  (including staff access through a group), expiry, and a revoked link.
+- Removing someone closes their open connections, refuses their next ticket,
+  and turns their queued offline operations into drafts.
 
 ## Open decisions
 
-1. Can an administrator resolve a pseudonym to handle abuse? If so, only
-   through an audited operation. "Never" means the owner's only tool is
-   removing the reviewer.
-2. GitHub export of anonymous comments: leave them out, or post them under the
-   exporting person's account with the label?
-3. May a named member also have an anonymous identity in the same repository?
-   Recommendation: no.
-4. Labels: "Reviewer N", or generated names?
-5. Sign-in-free guests: defer until someone needs them?
+1. When a branch is merged or deleted, what happens to its room's threads:
+   moved to the target branch, kept read-only, or dropped?
+2. Do readers appear on cursors and in the list of who is here, or stay
+   invisible?
