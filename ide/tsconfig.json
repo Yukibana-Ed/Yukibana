@@ -37,6 +37,9 @@
       "path": "./extensions/langs/scala"
     },
     {
+      "path": "./extensions/langs/typescript"
+    },
+    {
       "path": "./electron"
     },
     {

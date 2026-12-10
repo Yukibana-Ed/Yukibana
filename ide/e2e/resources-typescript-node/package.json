@@ -1,0 +1,6 @@
+{
+  "name": "e2e-typescript-node",
+  "private": true,
+  "type": "module",
+  "main": "src/main.ts"
+}

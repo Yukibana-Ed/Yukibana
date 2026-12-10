@@ -108,12 +108,13 @@ Yukibana
 │   │   ├── yukibana-product    # Extension to set window icon on Linux
 │   │   ├── yukibana-submission # Extension to manage submission (preparation and upload)
 │   │   ├── yukibana-telemetry  # Extension to report telemetry
-│   │   └── langs               # Language extensions (Scala)
+│   │   └── langs               # Language extensions (Scala; TypeScript: Node.js, npm, Run, Test, p5.js Preview)
 │   └── scripts                 # The root's build, start, package and download:plugins commands
 ├── cloud                       # Yukibana Cloud: the web app (web), the database (db), local development (dev)
 └── packages
     ├── client                  # The library the extensions and the CLI share (@yukibana/client)
     └── cli                     # The yukibana command
+templates                       # Starter course repositories for the TypeScript kinds
 ```
 
 ### Configuration

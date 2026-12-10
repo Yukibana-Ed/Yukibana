@@ -158,7 +158,9 @@
           "type": "string",
           "enum": [
             "rust-cargo",
-            "scala-sbt"
+            "scala-sbt",
+            "typescript-node",
+            "typescript-p5"
           ]
         },
         {

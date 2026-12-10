@@ -145,3 +145,62 @@ test('a workspace member that is hidden is a problem too', () => {
     assert.equal(problems.length, 1);
     assert.match(problems[0] ?? '', /workspace member "grader"/);
 });
+
+test('an npm project needs a package.json that names no hidden path, and a tsconfig whose files name none', () => {
+    const c = ok('{"version":1,"kind":"typescript-node","hidden":["tests/hidden"]}', parseTeacherSettings);
+    assert.deepEqual(
+        manifestProblems(c, () => undefined),
+        ['package.json is missing at the repository root'],
+    );
+    assert.deepEqual(
+        manifestProblems(c, p => (p === 'package.json' ? '{ "name": ' : undefined)),
+        ['package.json is not valid JSON'],
+    );
+    const fine = '{"name":"calc","type":"module","scripts":{"start":"node src/main.ts","test":"node --test"}}';
+    assert.deepEqual(
+        manifestProblems(c, p => (p === 'package.json' ? fine : undefined)),
+        [],
+    );
+    const named = '{"name":"calc","scripts":{"test":"node --test tests/public.test.ts ./tests/hidden/grading.test.ts"}}';
+    const problems = manifestProblems(c, p => (p === 'package.json' ? named : undefined));
+    assert.equal(problems.length, 1);
+    assert.match(problems[0] ?? '', /package.json names the hidden path "tests\/hidden\/grading.test.ts"/);
+    const tsconfig = '{\n  // comments are allowed\n  "files": ["src/main.ts", "tests/hidden/grading.test.ts",],\n}';
+    const listed = manifestProblems(c, p => ({ 'package.json': fine, 'tsconfig.json': tsconfig })[p]);
+    assert.deepEqual(listed, ['tsconfig.json lists the hidden file "tests/hidden/grading.test.ts" in "files"']);
+});
+
+test('a p5.js sketch also needs its page and the p5 and vite packages it is run with', () => {
+    const c = ok('{"version":1,"kind":"typescript-p5"}', parseTeacherSettings);
+    const sketch = '{"name":"sketch","devDependencies":{"vite":"7.1.0","typescript":"5.9.0"},"dependencies":{"p5":"2.0.0"}}';
+    assert.deepEqual(
+        manifestProblems(c, p => ({ 'package.json': sketch, 'index.html': '<!doctype html>' })[p]),
+        [],
+    );
+    assert.deepEqual(
+        manifestProblems(c, p => ({ 'package.json': '{"name":"sketch"}' })[p]),
+        [
+            'index.html is missing at the repository root: Vite serves the sketch from it',
+            'package.json does not depend on p5, which a p5.js sketch is run with',
+            'package.json does not depend on vite, which a p5.js sketch is run with',
+        ],
+    );
+});
+
+test("an npm project's installed packages and build output are in no archive", () => {
+    const tree = [
+        file('yukibana.json', '{"version":1,"kind":"typescript-node"}'),
+        file('package.json', '{"name":"calc"}'),
+        file('src/main.ts', ''),
+        dir('node_modules'),
+        file('node_modules/typescript/package.json', '{}'),
+        dir('dist'),
+        file('dist/main.js', ''),
+    ];
+    const plan = planStarter(tree, 'x', 'p', null);
+    assert.deepEqual(plan.problems, []);
+    assert.ok(plan.entries.some(e => e.path === 'x/src/main.ts'));
+    assert.ok(!plan.entries.some(e => e.path.includes('node_modules') || e.path.includes('dist')));
+    assert.ok(plan.config);
+    assert.ok(!planTeacher(tree, 'x', plan.config).some(e => e.path.includes('node_modules')));
+});

@@ -23,6 +23,7 @@ their implementations are located.
 - [Telemetry](#telemetry)
 - [Notification cleanup](#notification-cleanup)
 - [IDE updates](#ide-updates)
+- [TypeScript projects](#typescript-projects)
 
 </details>
 
@@ -189,3 +190,37 @@ as `publish` in [electron-builder.yml](../ide/electron/electron-builder.yml) tel
 (`0.0.0-dev`) or an app that is not packaged never checks. `YUKIBANA_UPDATE_FEED`, set to the URL of a folder holding a
 `latest.yml` (or `latest-linux.yml`) and the files it lists, replaces the GitHub releases, to try an update locally.
 The command palette has **Yukibana: Check for IDE Updates**.
+
+## TypeScript projects
+
+A project whose `yukibana.json` says `"kind": "typescript-node"` (a program run by Node.js) or `"kind":
+"typescript-p5"` (a p5.js sketch, served by Vite) works with nothing installed on the student's machine. The extension
+is [langs/typescript](../ide/extensions/langs/typescript); [templates](../templates) has a starter of each kind.
+
+- **Editing** is VS Code's own TypeScript service (`vscode.typescript-language-features`, a built-in plugin), which
+  carries its own TypeScript (5.9): diagnostics, completion, hover, rename and the rest work before anything is
+  installed. The types of the project's packages (`@types/node`, p5.js's own) arrive with its `node_modules`, and the
+  TypeScript server is restarted once they are installed.
+- **Node.js** is installed once, the first time a TypeScript project opens: the release pinned in
+  [node-distribution.ts](../ide/extensions/langs/typescript/src/common/node-distribution.ts) (24.22.1, the same as the
+  repository's own), downloaded from nodejs.org through the IDE's proxy settings, refused unless its SHA-256 is the one
+  written there, unpacked with the system's `tar` and moved into `~/.yukibana/toolchains/` in one rename
+  ([node-installer.ts](../ide/extensions/langs/typescript/src/node/node-installer.ts)). `YUKIBANA_TOOLCHAINS_DIR`
+  names another folder: a lab can install once for every account, CI can cache it. About 30 MB, a few seconds.
+- **Packages** are installed with that Node.js's npm when the project opens and before every Run or Test: `npm ci`
+  from `package-lock.json` (or `npm install` without one), skipped when `node_modules/.yukibana-install` says they
+  were installed from the same `package.json`, lockfile and Node.js
+  ([npm-install.ts](../ide/extensions/langs/typescript/src/node/npm-install.ts)). npm's output is in the **Node.js**
+  output channel; a failure says why and offers Retry. No archive carries `node_modules`.
+- **Run** (the toolbar's ▷, Ctrl+Enter) and **Run Tests** (the beaker, Ctrl+Shift+Enter) are debug sessions of
+  js-debug (a built-in plugin) with the installed `node`, in a terminal, so a program reads what the student types and
+  breakpoints in `.ts` files stop: Node.js runs TypeScript by replacing the types with spaces, so no build and no
+  source map is needed. Run starts `package.json`'s `main` (default `src/main.ts`); Run Tests is `node --test`, which
+  finds `*.test.ts` files itself. The buttons are toolbar contributions drawn only in a TypeScript project, which also
+  hides Metals' Run there.
+- **A p5.js sketch** is served by the project's own Vite on 127.0.0.1, through a launcher that adds one plugin: the
+  page's console (every level, uncaught errors and rejections) goes over Vite's socket to the **Sketch** output
+  channel ([sketch-server.ts](../ide/extensions/langs/typescript/src/node/sketch-server.ts)). The **Preview**, on the
+  right, shows the page in a frame, reloaded by Vite as files are saved, with Reload and Open in browser. The server
+  stops when the window closes.
+

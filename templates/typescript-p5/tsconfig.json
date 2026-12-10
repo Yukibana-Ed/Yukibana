@@ -1,0 +1,18 @@
+{
+  // Vite serves the sketch to the browser, removing the types; the tests run in Node.js, which removes them too. Only
+  // syntax both can erase is allowed. TypeScript checks; it never emits.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node", "vite/client"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "tests"]
+}

@@ -29,7 +29,7 @@ an editor checks the file as you type.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `version` | yes | Always `1` for now. A future shape gets a new number, not a silent reinterpretation. |
-| `kind` | yes | `rust-cargo` or `scala-sbt`. Chooses the build output no archive carries (`target/`, `project/target/`, `.bsp`, `.metals`, …) and the manifest checks below. |
+| `kind` | yes | `rust-cargo`, `scala-sbt`, `typescript-node` (a TypeScript program run by Node.js) or `typescript-p5` (a p5.js sketch in TypeScript, served by Vite). Chooses the build output no archive carries (`target/`, `project/target/`, `.bsp`, `.metals`, `node_modules/`, `dist/`, …), the manifest checks below, and, for the TypeScript kinds, what the IDE installs and runs ([features.md](../features.md#typescript-projects)). |
 | `assignmentFile` | no | The file the IDE opens as the assignment. Default `ASSIGNMENT.md`. |
 | `features`, `layout`, `openFiles` | no | For the IDE: which helpers are on, which views show, which files open. Everything is on unless set `false`. Checked, and copied into the starter as written. |
 | `readOnly` | no | Globs of files the student receives and may not change. The IDE stops them being edited; an assembly replaces whatever a submission holds under them with the teacher's version, and reports every change. |
@@ -83,9 +83,14 @@ The build fails, with every reason on the terminal and a non-zero exit, when:
 * `hidden` names paths and none of them matches anything (a typo would
   otherwise ship the tests);
 * `Cargo.toml` names a hidden path in a `path = "…"` or a workspace member,
-  or the kind's manifest (`Cargo.toml`, `build.sbt`) is missing. Hidden tests
-  must be auto-discovered, because deleting a file a manifest points at
-  leaves a starter that does not build;
+  or the kind's manifest (`Cargo.toml`, `build.sbt`, `package.json`) is
+  missing. Hidden tests must be auto-discovered, because deleting a file a
+  manifest points at leaves a starter that does not build;
+* for the TypeScript kinds, `package.json` does not parse or names a hidden
+  path in any of its strings (a `test` script that lists a hidden file), or
+  `tsconfig.json`'s `files` lists one: `node --test` finds `*.test.ts` files
+  by itself, so hidden tests need no mention. A `typescript-p5` project also
+  needs `index.html` and `p5` and `vite` among its dependencies;
 * a symlink points outside the repository (it could carry a hidden file out
   under another name).
 

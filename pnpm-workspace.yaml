@@ -78,6 +78,7 @@ catalog:
   '@theia/monaco-editor-core': 1.108.201
   '@theia/navigator': 1.76.0
   '@theia/outline-view': 1.76.0
+  '@theia/output': 1.76.0
   '@theia/playwright': 1.76.0
   '@theia/plugin-ext': 1.76.0
   '@theia/plugin-ext-vscode': 1.76.0
@@ -115,6 +116,7 @@ catalog:
   '@yukibana/ide-scala-lang-ext': workspace:*
   '@yukibana/ide-submission-ext': workspace:*
   '@yukibana/ide-telemetry-ext': workspace:*
+  '@yukibana/ide-typescript-lang-ext': workspace:*
   '@yukibana/ide-updater-ext': workspace:*
   '@yukibana/telemetry-protocol': workspace:*
   aws4fetch: 1.0.20

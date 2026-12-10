@@ -12,8 +12,10 @@ export const DEFAULT_MAX_BYTES = 32 * MiB;
 /** What `submission.filename` is when the file does not say. */
 export const DEFAULT_SUBMISSION_FILENAME = 'submission.tar.gz';
 
-/** Every project kind this version knows: the build system a project uses, which decides its build output. */
-export const KINDS = ['rust-cargo', 'scala-sbt'] as const;
+/** Every project kind this version knows: the build system a project uses, which decides its build output.
+ *  `typescript-node` is a TypeScript program run by Node.js; `typescript-p5` is a p5.js sketch in TypeScript, served
+ *  to a browser by Vite. Both are npm projects, whose `node_modules` the IDE installs with the Node.js it manages. */
+export const KINDS = ['rust-cargo', 'scala-sbt', 'typescript-node', 'typescript-p5'] as const;
 
 /** A project kind, one of `KINDS`. */
 export type Kind = (typeof KINDS)[number];
