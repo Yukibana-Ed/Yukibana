@@ -5,6 +5,11 @@ Papers and the desktop IDE in one repository. They get one account system,
 one project model and one collaboration system. Live review is designed in
 [../review/plan.md](../review/plan.md).
 
+Revised the same day: Light's execution frame on `light.yukibana.run`
+(prototyped and measured) replaces the sync frame on `sync.yukibana.dev`.
+Light now runs no untrusted code on its own origin, so it holds its login
+itself.
+
 ## Where we are
 
 | | Yukibana Cloud | Yukibana Light | Yukibana Papers | Desktop IDE |
@@ -47,11 +52,15 @@ cloud.
 
 1. **The room is the working copy.** Backends store commits. Editing never
    waits for a backend, GitHub included, to be reachable.
-2. **A site that runs untrusted code holds no login.**
-   - Light runs project code in workers on its own site, so Light's login and
-     its copies of projects live in a sync frame on `sync.yukibana.dev`.
-   - Papers compiles in `user-content-papers.yukibana.run`, which never sees
-     a token.
+2. **Untrusted code never runs on yukibana.dev.** Project code, language
+   packs and compilers run on `yukibana.run`, a different registrable
+   domain, which holds no login and no cookie:
+   - Light starts every pack worker (language servers, runners, explorers,
+     the debugger) in its **execution frame**, a hidden frame on
+     `light.yukibana.run`. Light's own origin can therefore hold the login.
+   - Papers compiles in `user-content-papers.yukibana.run`, as today.
+   - A web project's preview stays an opaque sandboxed frame (no
+     `allow-same-origin`): no storage, no cookies, no service worker.
 3. **Offline first.** Editing, language servers and running code work offline
    in Light, and reopening a project is near instant. Tabs on one device sync
    without the network.
@@ -70,8 +79,8 @@ cloud.
 
 ```text
 cloud.yukibana.dev        Cloud: sign-in, project home, courses, share links, GitHub App callbacks, API
-light.yukibana.dev        Light: editor, language packs, runs project code; no login on this origin
-  └─ sync.yukibana.dev    sync frame: login token, IndexedDB copies, outbox, the socket to the room
+light.yukibana.dev        Light: editor, login token, IndexedDB copies, outbox, the socket to the room
+  └─ light.yukibana.run   execution frame: every pack worker and every program; no login, no cookie
 papers.yukibana.dev       Papers: editor and review; holds the Papers session
   └─ user-content-papers.yukibana.run   compilers, language server, preview; no token
 rooms (Durable Objects)   one per cloud repository, or per branch of a GitHub repository; Yjs text + review
@@ -85,14 +94,16 @@ desktop IDE               its backend joins rooms and keeps files on disk in ste
 
 - **Supabase Auth is the only identity:** GitHub or email code, and later an
   institution's OIDC provider.
-- **Papers, the sync frame and the desktop IDE are OAuth clients of the cloud**,
-  as the CLI and IDE are today.
+- **Light, Papers and the desktop IDE are OAuth clients of the cloud**, as
+  the CLI and IDE are today.
   - Signing in sends people to `cloud.yukibana.dev/auth/connect` and back.
   - Someone already signed in only approves, or is not asked at all for our
     own apps.
-- **The sync frame keeps its token in its own storage** and calls the API with
-  a bearer token, never a cookie. A request sent from Light's workers
-  therefore carries nothing.
+- **Light keeps its token in its own storage** (IndexedDB) and calls the
+  API with a bearer token, never a cookie. Nothing Light runs for a project
+  can reach that storage: it runs on `light.yukibana.run`. The cloud's own
+  cookies stay `SameSite=Lax` or `Strict`, never `None`, because `None`
+  cookies are sent even from another site (measured in E1).
 - **Papers' GitHub login goes away as a way to sign in.** Existing Papers
   users sign in with GitHub through Supabase, which reaches the same GitHub
   identity.
@@ -216,16 +227,52 @@ both sets for our deployment, only core for Papers alone.
 - **Scratch mode:** unchanged, at `light.yukibana.dev/#project=…`, with Save
   to cloud.
 - **Repository mode,** at `/r/<repository id>` (plus `/<branch>` on GitHub):
-  - **Files:** a `Y.Doc` from the sync frame, with `Y.Text` for text files and
-    binary files stored by hash.
+  - **Files:** a `Y.Doc` kept in Light's IndexedDB and synced with the room,
+    with `Y.Text` for text files and binary files stored by hash. One tab
+    holds the room's socket (a Web Lock) and `BroadcastChannel` reaches the
+    others.
   - **Editor:** y-monaco binds Monaco to the shared text.
   - **Undo:** Yjs undo, which only undoes your own changes, replaces the
     multi-file undo in `workspace-edits.ts`.
   - **Language pack:** from `repository.kind`.
+- **Execution frame** (prototype: `light/prototypes/execution-frame/` on
+  `tothambrus11/yukibana-cloud`, branch `claude/confident-goldberg-r7mviz`):
+  - **Workers shaped like `Worker`.** `WorkerFrame.spawn` returns a
+    `RemoteWorker` that Monaco, the LSP client and the run pool use
+    unchanged. Each worker has its own `MessageChannel` to the page, so its
+    messages never wait on the frame's main thread.
+  - **One bootstrap,** built into the frame's script and started as a blob,
+    makes that port the worker's own and imports the pack's module, which
+    runs unmodified. Packs find their files from `import.meta.url` only
+    (Python's and Linux's were changed to).
+  - **stdin stays in the frame:** a `SharedArrayBuffer` cannot cross into the
+    page's agent cluster. The frame makes a buffer per run and writes the
+    lines the terminal sends.
+  - **Project files travel by message,** never in a URL. The URL-encoded
+    project remains for scratch sharing only.
+  - **One mode:** the app always uses the frame; the run site is a build
+    setting, never a page parameter. Embeds without a login (a docs
+    site's snippets) keep the in-page `workerTransport`.
+  - **Opened with the page**, in parallel with Monaco, so its load is hidden.
+  - **A warm runner** for every language whose packs are on the device: a
+    runner is started ahead of each Run. JavaScript first.
+- **Measured** (real app, JavaScript, 15 ms added to every request):
+  completion, hover and diagnostics are the same as in-page (105.6 against
+  105.5 ms, 10.5 against 10.8 ms). Run to first output is 16 to 19 ms with
+  a warm runner, against 28 ms in-page today and 52 ms in the frame without
+  one. The frame adds 0.1 to 0.3 ms per message and copies large buffers
+  between processes (about 0.7 GB/s), so large data stays inside it: the
+  debugger gets the compiled program from the runner directly, not through
+  the page.
 - **Offline:**
-  - The sync frame has its own service worker and keeps every opened
-    repository.
-  - "Make available offline" also downloads the language packs and, for
+  - Light's service worker keeps the app and every opened repository's
+    files, as `verified-cache.ts` already checks them.
+  - The run site has a service worker of its own, registered by the frame
+    (partitioned under Light's site), serving the frame and the packs with
+    the same check, its file table inlined in its script, because every
+    program on that origin can write its Cache Storage.
+  - "Make available offline" asks the frame to cache the language packs,
+    because Light cannot write the run site's caches, and also keeps, for
     students, the starters of open assignments.
   - An expired login never blocks editing.
 - **Courses:**
@@ -238,9 +285,15 @@ both sets for our deployment, only core for Papers alone.
     `readOnly` and `hidden` from `yukibana.json` are enforced. Submitting
     packs with the same code as the CLI.
 - **Security:**
-  - The sync frame answers only Light's own window, and only Light may embed
-    it (`frame-ancestors`).
+  - The execution frame trusts only an allowlisted embedder (its
+    `frame-ancestors`, and the same list in its script), starts only `.js`
+    files of its own `packs/`, and reads every worker reply as data.
+  - The run site sends COEP `require-corp`, CORP `cross-origin` and no cookie;
+    a host that cannot send headers cannot be the run site.
   - Light's main thread never runs project code; a test enforces this.
+  - What a language server or runner sends is data from a project: markdown
+    is rendered untrusted (Monaco's sanitiser, no command links), the
+    terminal shows text, and Light has a strict CSP (`script-src 'self'`).
   - Light's cached files stay checked by `verified-cache.ts`.
 
 ## Papers
@@ -284,7 +337,7 @@ light/               light/ from tothambrus11/yukibana-cloud, unchanged inside (
 **The layout it grows into:**
 
 ```text
-apps/      cloud, light, light-sync, papers, papers-content, rooms, ide, cli, action
+apps/      cloud, light, light-frame, papers, papers-content, rooms, ide, cli, action
 packages/  design, client, config, collab-protocol, collab-client, review-model, review-ui,
            storage, accounts, papers/* (compiler, lsp, tex, engines), light/* (protocol, runtime, monaco)
 light/packs/   language packs: one lockfile each, their own CI and pack store, as today
@@ -375,11 +428,31 @@ Each phase ships on its own and leaves every product working.
 - **Exit:** a paper can be written, shared, reviewed and committed with no
   GitHub involved.
 
-### 6. Light repository mode
+### 6. Execution frame
 
-- **Sync frame:** at `sync.yukibana.dev`, with its own service worker,
-  IndexedDB, outbox and the room socket. One tab owns the socket and
-  `BroadcastChannel` reaches the others.
+Can start right after phase 1; it touches nothing but Light, and must ship
+before Light holds a login.
+
+- **Runtime:** `WorkerFrame`, `RemoteWorker` and `frameTransport` in
+  `@yukibana/runtime`, the frame's messages in `@yukibana/protocol`, and
+  `light/frame/`, from the prototype.
+- **Run site:** `light.yukibana.run` on its own Worker, with its headers, the
+  allowlist, and the packs served from there.
+- **Run site service worker,** with the verified cache, and the frame's
+  "cache this pack" request for Make available offline.
+- **Warm runners** for languages whose packs are on the device; the debugger
+  takes the program from the runner inside the frame.
+- **Tests:** the app's e2e for every pack through the frame, the cross-site
+  checks (`check.mjs`), and `latency.mjs` against in-page in CI, which fails
+  on a regression.
+- **Exit:** no pack code runs on `light.yukibana.dev`, in Chromium, Firefox
+  and Safari, online and offline, and Run and the language servers are at
+  least as fast as before.
+
+### 7. Light repository mode
+
+- **Login and sync** in Light's own origin: the OAuth client, the token in
+  IndexedDB, the outbox and the room socket.
 - **Editor:** the Yjs workspace, y-monaco, Yjs undo, binary files,
   `/r/<id>`, and Save to cloud from scratch.
 - **Review:** the Monaco review adapter, so Light gets the same comments and
@@ -388,7 +461,7 @@ Each phase ships on its own and leaves every product working.
 - **Exit:** a Light project can be created, co-edited, reviewed, run and
   committed online and offline, and scratch is unchanged.
 
-### 7. Courses in Light
+### 8. Courses in Light
 
 - **Teachers:** source repositories for assignments (cloud or GitHub),
   Publish from Light, and Preview as student.
@@ -399,7 +472,7 @@ Each phase ships on its own and leaves every product working.
 - **Exit:** a whole assignment runs from creation to grading without GitHub
   and without the desktop IDE.
 
-### 8. Desktop IDE live editing
+### 9. Desktop IDE live editing
 
 - The backend joins rooms, keeps disk in step, and opens projects through
   `yukibana://`.
@@ -438,9 +511,12 @@ from R2 and cached by Cloudflare.
 | Re-signing all Papers users | 3 | One announced cut-over; GitHub sign-in reaches the same person |
 | Copying rooms to id names loses unsaved work | 4 | Copy first, compare state vectors, delete the old room only after confirming |
 | Anonymity leaks through a path nobody checked | 4 | The frame-inspection test in the review plan, run in CI |
-| Multi-file undo, binary files and one-language-per-project in Light | 6 | Prototype undo on Yjs before the rest of the phase |
-| Theia live editing against disk (checkouts, formatters, encodings) | 8 | Last on purpose; property tests of disk sync |
-| Offline storage evicted (Safari) | 6 | `navigator.storage.persist()` on both origins, and a visible outbox |
+| Multi-file undo, binary files and one-language-per-project in Light | 7 | Prototype undo on Yjs before the rest of the phase |
+| Theia live editing against disk (checkouts, formatters, encodings) | 9 | Last on purpose; property tests of disk sync |
+| Offline storage evicted (Safari) | 7 | `navigator.storage.persist()`, and a visible outbox |
+| The frame's isolation and storage in Firefox and Safari: `allow="cross-origin-isolated"` (stdin), a service worker in a cross-site frame, partitioned storage | 6 | Measured in Chromium only: test both before the phase starts; without isolation, programs see end of file on stdin, as on a page that is not isolated |
+| A second process per tab for the frame (memory on low-end laptops) | 6 | Measure; one frame per tab, kept for the tab's life |
+| A project's content reaching Light's origin through what a server or runner sends (hover markdown, terminal links) | 6 | Untrusted rendering everywhere, a strict CSP, and a test with hostile server output |
 
 ## Open decisions
 
