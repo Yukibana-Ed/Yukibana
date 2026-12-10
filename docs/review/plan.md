@@ -98,6 +98,9 @@ Revised 2026-12-10 after a review for simplicity and correctness.
   - The thread's author or a writer resolves it.
   - Accepting a suggestion is not an operation of its own. A writer edits the
     text, which records them as its author, and resolves the thread.
+  - Yjs 14's suggestion documents are not used for this yet: they would let
+    clients write review content directly, and would attribute it to
+    whatever the client claims. See the platform plan's "Later".
 - **Today the room refuses every control message from people without write
   access** (`receiveControl` in `core.ts`). Review operations are the
   exception: allowed with comment access, and counted against the person's
@@ -129,9 +132,12 @@ type Signature =
     signature table.
   - Clients render names and colours from that table and ignore any name in
     the presence state, so nobody can show up as someone else.
-  - This is simpler than rewriting presence updates.
-- **Who wrote which text** is unchanged. Only writers write text, and
-  anonymous identities never have write access.
+  - The room also relays only a fixed presence schema (cursor, selection,
+    idle) and drops every other field, so a client that still puts a login
+    in presence (an old build, an offline copy) cannot reveal it.
+- **Who wrote which text** comes from Yjs 14's attribution, computed by the
+  room from the connection and stored as an opaque id per repository. Only
+  writers write text, and anonymous identities never have write access.
 - **Reactions and assignees store signatures.** A reaction from "Reviewer 2"
   is listed under that label.
 - **Access levels:** a third level, `read`, joins `write` and `comment`.
@@ -147,8 +153,12 @@ type Signature =
   little (the owner may know whom they invited first), but presence timing
   leaks as much.
 - **Administrators can see who a signed-in anonymous reviewer is**, for
-  abuse. That takes an explicit, audited operation. The owner and other
-  participants never can.
+  abuse. Administrators are the accounts with the platform admin flag, not
+  course staff or repository owners. It takes an explicit operation, from a
+  session and never from a client token, written to an audit log the owner
+  cannot read. The owner and other participants never can.
+- **Logs:** Workers logs never put a pseudonym's connection next to its
+  account.
 - **Guests:** none stored; nothing to reveal, and no IP address is logged
   next to a guest's pseudonym.
 - **One identity per account per repository.**
@@ -157,7 +167,13 @@ type Signature =
     and the other way round.
   - Otherwise one person comments under two names, and presence timing links
     them.
-  - The approval screen says which identity the person already has there.
+  - The conflict is settled on the person's side, never the owner's: adding
+    someone as a member, or to course staff or a team, answers the same
+    whatever they hold. The person, on next opening, chooses which identity
+    to keep; until then, the one they already had stays in use.
+  - Anonymous grants live in a table owners cannot read, and
+    `member_activity` is not written for them; the frame-inspection test
+    covers these answers too.
 
 ### Links and removal
 
