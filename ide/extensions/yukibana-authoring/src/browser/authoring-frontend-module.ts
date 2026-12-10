@@ -1,11 +1,16 @@
 /**
  * SPDX-License-Identifier: MIT
  */
+import '../../src/browser/style/index.css';
+
 import { CommandContribution, PreferenceContribution, PreferenceProxyFactory } from '@theia/core';
+import { FrontendApplicationContribution } from '@theia/core/lib/browser';
+import { ColorContribution } from '@theia/core/lib/browser/color-application-contribution';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { WorkspaceModeResolver } from '@yukibana/ide-ext/lib/common/yukibana-workspace-mode-resolver';
 import { AuthoringPreferences, AuthoringPreferencesSchema } from '../common/authoring-preference-contribution';
 import { AuthoringPreviewCommandContribution } from './authoring-preview-command';
+import { AuthoringPreviewIndicator } from './authoring-preview-indicator';
 import { AuthoringWorkspaceModeResolver } from './authoring-workspace-mode-resolver';
 
 export default new ContainerModule(bind => {
@@ -21,4 +26,8 @@ export default new ContainerModule(bind => {
 
     bind(WorkspaceModeResolver).to(AuthoringWorkspaceModeResolver).inSingletonScope();
     bind(CommandContribution).to(AuthoringPreviewCommandContribution);
+
+    bind(AuthoringPreviewIndicator).toSelf().inSingletonScope();
+    bind(ColorContribution).toService(AuthoringPreviewIndicator);
+    bind(FrontendApplicationContribution).toService(AuthoringPreviewIndicator);
 });

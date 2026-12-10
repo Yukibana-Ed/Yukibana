@@ -101,7 +101,7 @@ export class AuthoringPreviewCommandContribution implements CommandContribution 
         progress.report({
             message: nls.localize('yukibana/authoring/openPreview/progress/opening', 'Opening'),
         });
-        const fileURI = await this.writeWorkspaceFile(root.path.name, outputDir, previewDir);
+        const fileURI = await this.writeWorkspaceFile(root, outputDir, previewDir);
         await this.workspace.openWorkspace(fileURI, { preserveWindow: result === 'current-window' });
         progress.cancel();
     }
@@ -196,7 +196,7 @@ export class AuthoringPreviewCommandContribution implements CommandContribution 
         }
     }
 
-    protected async writeWorkspaceFile(rootName: string, outputDir: URI, projectDir: URI): Promise<URI> {
+    protected async writeWorkspaceFile(root: URI, outputDir: URI, projectDir: URI): Promise<URI> {
         const fileURI = outputDir.resolve(`${PREVIEW_DIR}.theia-workspace`);
         await this.files.write(
             fileURI,
@@ -204,7 +204,8 @@ export class AuthoringPreviewCommandContribution implements CommandContribution 
                 {
                     folders: [{ path: projectDir.toString() }],
                     settings: {
-                        'window.title': `[Preview] ${rootName}`,
+                        'yukibana.authoring.preview.source': root.toString(),
+                        'window.title': `[Preview] ${root.path.name}`,
                     },
                 },
                 // oxlint-disable-next-line unicorn/no-null
