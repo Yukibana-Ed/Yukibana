@@ -27,7 +27,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "prepare": "rimraf lib && pnpm run _prepare:cli && pnpm run _prepare:lib",
+    "prepare": "pnpm run clean && pnpm run _prepare:cli && pnpm run _prepare:lib",
     "_prepare:cli": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/index.js --external:ignore --external:modern-tar --external:zod --external:uuid",
     "_prepare:lib": "tsc --build tsconfig.lib.json",
     "clean": "rimraf dist lib tsconfig.lib.tsbuildinfo",
