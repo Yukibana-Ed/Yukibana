@@ -55,7 +55,8 @@ test.describe('TypeScript extension', () => {
         await app.page.keyboard.press('ControlOrMeta+Enter');
         await expect(lines).toHaveCount(before + 1);
         await expect(app.page.locator('[id^="shell-tab-terminal-"]')).toHaveCount(0);
-        await editor.undo();
+        // Undo by its key, not the Edit menu: the Electron app on macOS has a native menu, which the page cannot open.
+        await app.page.keyboard.press('ControlOrMeta+KeyZ');
         await expect(lines).toHaveCount(before);
     });
 
