@@ -44,7 +44,7 @@ allowBuilds:
   puppeteer: false
   # Download their binaries: the Supabase CLI, squawk, and the Workers runtime that wrangler runs locally.
   squawk-cli: 2.74.0
-  supabase: 3.4.0
+  supabase: 2.122.1
   workerd: true
 
 # Every dependency of every package is named here, and only here, with its version (catalogMode: strict).
@@ -137,7 +137,7 @@ catalog:
   rimraf: 6.1.4
   shiki: 4.6.0
   squawk-cli: 2.74.0
-  supabase: 3.4.0
+  supabase: 2.122.1
   svelte: 5.59.2
   svelte-check: 4.7.8
   typescript: 7.0.2
