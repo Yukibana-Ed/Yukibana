@@ -35,6 +35,18 @@ test.describe('TypeScript extension', () => {
         await expect(app.page.locator('#main-toolbar [data-id="yukibana.typescript.test.toolbar"] .codicon-beaker')).toBeVisible();
     });
 
+    test('should leave Ctrl+Enter to the editor, which inserts a line below as in VS Code', async () => {
+        const editor = await app.openEditor('src/main.ts', TheiaTextEditor);
+        const lines = app.page.locator('.monaco-editor .view-line');
+        const before = await lines.count();
+        await editor.placeCursorInLineWithLineNumber(1);
+        await app.page.keyboard.press('ControlOrMeta+Enter');
+        await expect(lines).toHaveCount(before + 1);
+        await expect(app.page.locator('[id^="shell-tab-terminal-"]')).toHaveCount(0);
+        await editor.undo();
+        await expect(lines).toHaveCount(before);
+    });
+
     test('should run the program with the installed Node.js, in a terminal', async () => {
         // The first run in a toolchains folder downloads Node.js.
         test.setTimeout(5 * 60 * 1000);

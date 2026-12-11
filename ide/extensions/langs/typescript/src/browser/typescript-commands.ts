@@ -2,7 +2,6 @@
  * SPDX-License-Identifier: MIT
  */
 import { Command, CommandContribution, CommandRegistry } from '@theia/core';
-import { KeybindingContribution, KeybindingRegistry } from '@theia/core/lib/browser';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import * as React from '@theia/core/shared/react';
 import { AbstractToolbarContribution } from '@theia/toolbar/lib/browser/abstract-toolbar-contribution';
@@ -19,20 +18,19 @@ export namespace TypeScriptCommands {
     );
 }
 
-/** Run and Run Tests, enabled while the open project is of a TypeScript kind; Ctrl+Enter and Ctrl+Shift+Enter, as in Light. */
+/**
+ * Run and Run Tests, enabled while the open project is of a TypeScript kind. They have no keybindings of their own: the
+ * editor's keys do what they do in VS Code (Ctrl+Enter inserts a line below), and Run is the toolbar's button or the
+ * command palette's.
+ */
 @injectable()
-export class TypeScriptCommandContribution implements CommandContribution, KeybindingContribution {
+export class TypeScriptCommandContribution implements CommandContribution {
     constructor(@inject(TypeScriptProjectService) protected readonly project: TypeScriptProjectService) {}
 
     registerCommands(commands: CommandRegistry): void {
         const active = (): boolean => this.project.kind !== undefined;
         commands.registerCommand(TypeScriptCommands.RUN, { execute: () => this.project.run(), isEnabled: active, isVisible: active });
         commands.registerCommand(TypeScriptCommands.TEST, { execute: () => this.project.test(), isEnabled: active, isVisible: active });
-    }
-
-    registerKeybindings(keybindings: KeybindingRegistry): void {
-        keybindings.registerKeybinding({ command: TypeScriptCommands.RUN.id, keybinding: 'ctrlcmd+enter' });
-        keybindings.registerKeybinding({ command: TypeScriptCommands.TEST.id, keybinding: 'ctrlcmd+shift+enter' });
     }
 }
 

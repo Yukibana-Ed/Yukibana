@@ -212,7 +212,7 @@ is [langs/typescript](../ide/extensions/langs/typescript); [templates](../templa
   were installed from the same `package.json`, lockfile and Node.js
   ([npm-install.ts](../ide/extensions/langs/typescript/src/node/npm-install.ts)). npm's output is in the **Node.js**
   output channel; a failure says why and offers Retry. No archive carries `node_modules`.
-- **Run** (the toolbar's ▷, Ctrl+Enter) and **Run Tests** (the beaker, Ctrl+Shift+Enter) are debug sessions of
+- **Run** (the toolbar's ▷) and **Run Tests** (the beaker), also in the command palette, are debug sessions of
   js-debug (a built-in plugin) with the installed `node`, in a terminal, so a program reads what the student types and
   breakpoints in `.ts` files stop: Node.js runs TypeScript by replacing the types with spaces, so no build and no
   source map is needed. Run starts `package.json`'s `main` (default `src/main.ts`); Run Tests is `node --test`, which

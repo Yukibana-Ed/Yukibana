@@ -4,7 +4,7 @@
 import '../../src/browser/style/index.css';
 
 import { CommandContribution } from '@theia/core';
-import { FrontendApplicationContribution, KeybindingContribution, RemoteConnectionProvider, ServiceConnectionProvider, WidgetFactory } from '@theia/core/lib/browser';
+import { FrontendApplicationContribution, RemoteConnectionProvider, ServiceConnectionProvider, WidgetFactory } from '@theia/core/lib/browser';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { ToolbarContribution } from '@theia/toolbar/lib/browser/toolbar-interfaces';
 import { NodeToolchainServer, nodeToolchainPath } from '../common/node-toolchain-protocol';
@@ -32,7 +32,6 @@ export default new ContainerModule(bind => {
 
     bind(TypeScriptCommandContribution).toSelf().inSingletonScope();
     bind(CommandContribution).toService(TypeScriptCommandContribution);
-    bind(KeybindingContribution).toService(TypeScriptCommandContribution);
 
     bind(TypeScriptRunToolbarButton).toSelf().inSingletonScope();
     bind(ToolbarContribution).toService(TypeScriptRunToolbarButton);
