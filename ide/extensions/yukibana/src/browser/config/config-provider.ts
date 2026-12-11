@@ -5,7 +5,7 @@ import { Emitter } from '@theia/core';
 import { FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { Deferred } from '@theia/core/lib/common/promise-util';
 import { inject, injectable } from '@theia/core/shared/inversify';
-import { starterConfig } from '@yukibana/config/lib/derive';
+import { starterConfig } from '@yukibana/config/derive';
 import { DEFAULT_CONFIG, YukibanaConfig } from '../../common/yukibana-config';
 import { WorkspaceMode } from '../../common/yukibana-workspace-mode-resolver';
 import { YukibanaWorkspaceModeService } from '../yukibana-workspace-mode-service';

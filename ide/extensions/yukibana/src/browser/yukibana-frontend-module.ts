@@ -2,13 +2,21 @@
  * SPDX-License-Identifier: MIT
  */
 import { AIIdeActivationServiceImpl } from '@theia/ai-ide/lib/browser/ai-ide-activation-service';
-import { ApplicationShell, ApplicationShellOptions, bindViewContribution, FrontendApplicationContribution, WidgetFactory } from '@theia/core/lib/browser';
+import {
+    ApplicationShell,
+    ApplicationShellOptions,
+    bindViewContribution,
+    FrontendApplicationContribution,
+    ServiceConnectionProvider,
+    WidgetFactory,
+} from '@theia/core/lib/browser';
 import { bindContributionProvider, CommandContribution, MenuContribution, MessageService } from '@theia/core/lib/common';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { RemoteFileSystemProvider } from '@theia/filesystem/lib/common/remote-file-system-provider';
 import { ProblemContribution } from '@theia/markers/lib/browser/problem/problem-contribution';
 import { ProblemManager } from '@theia/markers/lib/browser/problem/problem-manager';
 import { ToolbarDefaultsFactory } from '@theia/toolbar/lib/browser/toolbar-defaults';
+import { SYMLINK_SERVICE_PATH, SymlinkService } from '../common/symlink-service';
 import { WorkspaceModeResolver } from '../common/yukibana-workspace-mode-resolver';
 import { AssignmentPaneContribution } from './assignment/assignment-pane-contribution';
 import { AssignmentPaneWidget } from './assignment/assignment-pane-widget';
@@ -114,4 +122,8 @@ export default new ContainerModule((bind, unbind, isBound, rebind) => {
     bind(YukibanaWorkspaceModeService).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(YukibanaWorkspaceModeService);
     bind(WorkspaceModeResolver).to(DefaultWorkspaceModeResolver).inSingletonScope();
+
+    bind(SymlinkService)
+        .toDynamicValue(ctx => ServiceConnectionProvider.createProxy<SymlinkService>(ctx.container, SYMLINK_SERVICE_PATH))
+        .inSingletonScope();
 });

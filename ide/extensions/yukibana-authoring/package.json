@@ -11,6 +11,9 @@
   ],
   "dependencies": {
     "@theia/core": "catalog:",
+    "@theia/filesystem": "catalog:",
+    "@theia/workspace": "catalog:",
+    "@yukibana/client": "catalog:",
     "@yukibana/ide-ext": "catalog:"
   },
   "devDependencies": {

@@ -23,9 +23,9 @@
  *  `yukibana assemble` do the reading and the writing.
  */
 
-import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
-import { excludes, protectedPaths } from '@yukibana/config/lib/derive';
-import { sameStudentConfig } from '@yukibana/config/lib/utils';
+import { CONFIG_FILE, parseTeacherSettings, SRC_CONFIG_FILE, type TeacherConfig } from '@yukibana/config';
+import { excludes, protectedPaths } from '@yukibana/config/derive';
+import { sameStudentConfig } from '@yukibana/config/utils';
 import { matcher } from './glob.js';
 import { escapes, unwrap } from './paths.js';
 import type { Entry } from './tar.js';
@@ -109,7 +109,7 @@ export function submissionRoot(entries: readonly Entry[]): Entry[] {
  *  folder (see `planTeacher`). */
 export function teacherRoot(entries: readonly Entry[]): { ok: true; entries: Entry[]; config: TeacherConfig } | { ok: false; problem: string } {
     const root = unwrap(entries);
-    const cfg = root.find(e => e.path === CONFIG_FILE && e.type === 'file');
+    const cfg = root.find(e => (e.path === CONFIG_FILE || e.path == SRC_CONFIG_FILE) && e.type === 'file');
     if (cfg === undefined) return { ok: false, problem: `the teacher archive has no ${CONFIG_FILE}` };
     const parsed = parseTeacherSettings(new TextDecoder().decode(cfg.data));
     if (!parsed.ok) return { ok: false, problem: `the teacher archive's ${parsed.error}` };

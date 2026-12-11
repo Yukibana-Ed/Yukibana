@@ -7,7 +7,7 @@ import { Deferred } from '@theia/core/lib/common/promise-util';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
-import { StudentConfig, TeacherConfig } from '@yukibana/config';
+import { CONFIG_FILE, SRC_CONFIG_FILE, StudentConfig, TeacherConfig } from '@yukibana/config';
 import { loadStarterConfig, loadTeacherConfig } from '../../common/yukibana-config';
 
 export type ConfigFile = { kind: 'starter'; config: StudentConfig } | { kind: 'teacher'; config: TeacherConfig };
@@ -18,8 +18,8 @@ export type WorkspaceConfigState =
     | { status: 'loaded'; root: URI; uri: URI; text: string; file: ConfigFile };
 
 /** The name of the config file, read from the first workspace root. */
-export const STARTER_CONFIG_FILENAME = 'yukibana.json';
-export const TEACHER_CONFIG_FILENAME = 'yukibana.source.json';
+export const STARTER_CONFIG_FILENAME = CONFIG_FILE;
+export const TEACHER_CONFIG_FILENAME = SRC_CONFIG_FILE;
 
 @injectable()
 export class WorkspaceConfigSource implements FrontendApplicationContribution {

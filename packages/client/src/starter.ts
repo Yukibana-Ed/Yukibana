@@ -6,8 +6,8 @@
  */
 
 import type { Entry } from '@yukibana/client';
-import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
-import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/lib/derive';
+import { CONFIG_FILE, parseTeacherSettings, SRC_CONFIG_FILE, type TeacherConfig } from '@yukibana/config';
+import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/derive';
 import { matcher } from './lib/glob.js';
 import { escapes } from './lib/paths.js';
 
@@ -37,9 +37,16 @@ export interface Plan {
  *  `yukibana.json`. */
 export function planStarter(snapshot: readonly Entry[], folder: string, projectId: string, releaseId: string | null): Plan {
     const byPath = new Map(snapshot.map(e => [e.path, e] as const));
-    const configEntry = byPath.get(CONFIG_FILE);
+    let configEntry: Entry | undefined;
+    // Try yukibana.json for backwards compatibility
+    for (const fn of [SRC_CONFIG_FILE, CONFIG_FILE]) {
+        configEntry = byPath.get(fn);
+        if (configEntry !== undefined && configEntry.type === 'file') {
+            break;
+        }
+    }
     if (configEntry === undefined || configEntry.type !== 'file') {
-        return { entries: [], hidden: [], config: null, problems: [`${CONFIG_FILE} is missing at the repository root`], warnings: [] };
+        return { entries: [], hidden: [], config: null, problems: [`${SRC_CONFIG_FILE} is missing at the repository root`], warnings: [] };
     }
     const parsed = parseTeacherSettings(new TextDecoder().decode(configEntry.data));
     if (!parsed.ok) return { entries: [], hidden: [], config: null, problems: [parsed.error], warnings: [] };

@@ -59,9 +59,9 @@ test('the starter carries its own yukibana.json with the project id and without 
 
 test('a repository without the contract, or with a broken one, is a failed build with a reason', () => {
     const none = planStarter([file('Cargo.toml', '')], 'x', 'p', null);
-    assert.deepEqual(none.problems, ['yukibana.json is missing at the repository root']);
+    assert.deepEqual(none.problems, ['yukibana.source.json is missing at the repository root']);
     assert.equal(none.entries.length, 0);
-    const broken = planStarter([file('yukibana.json', '{"version":1,"kind":"cobol"}')], 'x', 'p', null);
+    const broken = planStarter([file('yukibana.source.json', '{"version":1,"kind":"cobol"}')], 'x', 'p', null);
     assert.match(broken.problems[0] ?? '', /"kind"/);
 });
 
