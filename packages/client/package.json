@@ -29,6 +29,10 @@
       "types": "./lib/assembly.d.ts",
       "default": "./lib/assembly.js"
     },
+    "./starter": {
+      "types": "./lib/starter.d.ts",
+      "default": "./lib/starter.js"
+    },
     "./package.json": "./package.json",
     "./lib/*": "./lib/*.js"
   },

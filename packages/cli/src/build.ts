@@ -1,11 +1,11 @@
 /** From a project directory to the two archives a release is made of. */
 
 import { gzip, readTree, writeTar } from '@yukibana/client';
+import { planStarter, planTeacher } from '@yukibana/client/starter';
 import type { StudentConfig, TeacherConfig } from '@yukibana/config';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { v7 as uuidv7 } from 'uuid';
-import { planStarter, planTeacher } from './lib/starter.js';
 
 /** A built release, not yet written or published: its two archives and what the build found. */
 export interface Built {

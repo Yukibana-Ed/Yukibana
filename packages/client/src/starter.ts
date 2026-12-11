@@ -6,10 +6,10 @@
  */
 
 import type { Entry } from '@yukibana/client';
-import { matcher } from '@yukibana/client/lib/lib/glob';
-import { escapes } from '@yukibana/client/lib/lib/paths';
 import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
 import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/lib/derive';
+import { matcher } from './lib/glob.js';
+import { escapes } from './lib/paths.js';
 
 /** What `planStarter` makes of a snapshot: the starter's entries, what was hidden, and what was wrong.
  *  The build may proceed iff `problems` is empty; `config` is null only when `problems` says why. */
