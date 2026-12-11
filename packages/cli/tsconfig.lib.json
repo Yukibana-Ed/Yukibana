@@ -1,6 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  // Composite, so that the IDE's `tsc --build` compiles it first. The CLI bundles its lib/ with esbuild instead.
-  "compilerOptions": { "noEmit": false, "composite": true, "outDir": "lib/", "rootDir": "src/lib", "declaration": true, "tsBuildInfoFile": "./tsconfig.lib.tsbuildinfo" },
-  "include": ["src/lib/*.ts"]
-}
