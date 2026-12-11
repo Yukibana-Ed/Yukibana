@@ -54,7 +54,7 @@ catalog:
   '@playwright/test': 1.65.1
   '@supabase/ssr': 0.12.7
   '@supabase/supabase-js': 2.119.2
-  '@sveltejs/adapter-cloudflare': 8.0.3
+  '@sveltejs/adapter-cloudflare': 8.0.2
   '@sveltejs/kit': 3.4.1
   '@sveltejs/vite-plugin-svelte': 7.3.2
   '@theia/ai-anthropic': 1.77.0
