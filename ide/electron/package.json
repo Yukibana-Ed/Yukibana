@@ -62,7 +62,7 @@
     "@theia/bundle-plugin": "catalog:",
     "@theia/cli": "catalog:",
     "@yukibana/ide": "catalog:",
-    "electron": "44.9.1",
+    "electron": "45.5.0",
     "electron-builder": "catalog:",
     "esbuild": "catalog:",
     "typescript": "catalog:"
