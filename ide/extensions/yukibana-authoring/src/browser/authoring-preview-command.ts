@@ -11,7 +11,7 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import type { Entry } from '@yukibana/client';
 import { Plan, planStarter } from '@yukibana/client/starter';
 import type { TreeOptions } from '@yukibana/client/tree';
-import { WORKSPACE_MODE_CONTEXT_KEY } from '@yukibana/ide-ext/lib/browser/yukibana-workspace-mode-service';
+import { WORKSPACE_MODE_CONTEXT_KEY, YukibanaWorkspaceModeService } from '@yukibana/ide-ext/lib/browser/yukibana-workspace-mode-service';
 import { SymlinkService } from '@yukibana/ide-ext/lib/common/symlink-service';
 import { AuthoringOpenPreviewDialog } from './authoring-open-preview-dialog';
 
@@ -34,10 +34,13 @@ export class AuthoringPreviewCommandContribution implements CommandContribution,
     @inject(FileService) protected readonly files!: FileService;
     @inject(SymlinkService) protected readonly symlinks!: SymlinkService;
     @inject(MessageService) protected readonly messages!: MessageService;
+    @inject(YukibanaWorkspaceModeService) protected readonly modeService!: YukibanaWorkspaceModeService;
 
     registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(PREVIEW_COMMAND, {
             execute: () => this.packAndPreview(),
+            isEnabled: () => this.modeService.mode === 'authoring',
+            isVisible: () => this.modeService.mode === 'authoring',
         });
     }
 
