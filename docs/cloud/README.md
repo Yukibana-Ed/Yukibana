@@ -125,7 +125,7 @@ yukibana publish . --project <id> --url <registry> --token <token>
 
 To run the CLI from this checkout instead (after changing it), `pnpm setup:cli`
 compiles it (later `pnpm --filter @yukibana/cli prepare`), and
-`alias yukibana="node $PWD/packages/cli/lib/index.js"` gives it its name.
+`alias yukibana="node $PWD/packages/cli/dist/index.js"` gives it its name.
 
 After `yukibana login`, `publish` works without a token for a project you
 are staff of. The project id is on the project page, and so is a publishing
