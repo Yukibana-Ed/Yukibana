@@ -22,15 +22,27 @@ export class AuthoringPreviewIndicator implements FrontendApplicationContributio
     }
 
     registerColors(colors: ColorRegistry): void {
-        colors.register({
-            id: 'yukibana-previewBorder',
-            description: nls.localize('yukibana/authoring/previewBorderColor', 'The color of the overlayed border shown when in a preview workspace'),
-            defaults: {
-                dark: '#79be87',
-                hcDark: '#79be87',
-                light: '#00774e',
-                hcLight: '#00774e',
+        colors.register(
+            {
+                id: 'yukibana-previewBorder',
+                description: nls.localize('yukibana/authoring/previewBorderColor', 'The color of the overlayed border shown when in a preview workspace'),
+                defaults: {
+                    dark: '#79be87',
+                    hcDark: '#79be87',
+                    light: '#00774e',
+                    hcLight: '#00774e',
+                },
             },
-        });
+            {
+                id: 'yukibana-previewFg',
+                description: nls.localize('yukibana/authoring/previewFgColor', 'The foreground color of the window title when in a preview workspace'),
+                defaults: {
+                    dark: '#000000',
+                    hcDark: '#000000',
+                    light: '#ffffff',
+                    hcLight: '#ffffff',
+                },
+            },
+        );
     }
 }

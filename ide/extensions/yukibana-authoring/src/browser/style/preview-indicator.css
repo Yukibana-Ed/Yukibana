@@ -6,3 +6,9 @@ body.yukibana-preview::after {
     pointer-events: none;
     border: 3px solid var(--theia-yukibana-previewBorder);
 }
+
+body.yukibana-preview #theia-top-panel #theia-custom-title {
+    background-color: var(--theia-yukibana-previewBorder);
+    color: var(--theia-yukibana-previewFg);
+    padding: 0 1em;
+}
