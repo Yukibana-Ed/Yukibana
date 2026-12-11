@@ -33,7 +33,7 @@ export const NEVER_SUBMITTED: readonly string[] = ['.git', IDE_STATE, '**/node_m
  *  that list only keeps it out of a submission, and a teacher's installed
  *  packages (hundreds of megabytes, some built for their machine alone) must
  *  not reach a starter either. The IDE installs them from the lockfile. */
-const NPM_OUTPUT: readonly string[] = ['node_modules', 'dist', 'coverage', '.tsbuildinfo'];
+const NPM_OUTPUT: readonly string[] = ['node_modules', 'dist', 'coverage', '*.tsbuildinfo'];
 const KIND_OUTPUT: Record<Kind, readonly string[]> = {
     'rust-cargo': ['target'],
     'scala-sbt': ['target', 'project/target', 'project/project', '.bsp', '.bloop', '.metals', '.scala-build', '.idea'],

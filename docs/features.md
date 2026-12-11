@@ -194,33 +194,62 @@ The command palette has **Yukibana: Check for IDE Updates**.
 ## TypeScript projects
 
 A project whose `yukibana.json` says `"kind": "typescript-node"` (a program run by Node.js) or `"kind":
-"typescript-p5"` (a p5.js sketch, served by Vite) works with nothing installed on the student's machine. The extension
-is [langs/typescript](../ide/extensions/langs/typescript); [templates](../templates) has a starter of each kind.
+"typescript-p5"` (a page served by Vite into the Preview, a p5.js sketch in the starter) works with nothing installed on
+the student's machine. The extension is [langs/typescript](../ide/extensions/langs/typescript);
+[templates](../templates) has a starter of each kind.
 
 - **Editing** is VS Code's own TypeScript service (`vscode.typescript-language-features`, a built-in plugin), which
-  carries its own TypeScript (5.9): diagnostics, completion, hover, rename and the rest work before anything is
-  installed. The types of the project's packages (`@types/node`, p5.js's own) arrive with its `node_modules`, and the
-  TypeScript server is restarted once they are installed.
+  carries its own TypeScript (5.9): diagnostics, completion, hover, go to definition, rename and the rest, as the
+  project's `tsconfig.json` says. The types of the project's packages (`@types/node`, p5.js's own) arrive with its
+  `node_modules`, and the TypeScript server is restarted once they are installed.
 - **Node.js** is installed once, the first time a TypeScript project opens: the release pinned in
   [node-distribution.ts](../ide/extensions/langs/typescript/src/common/node-distribution.ts) (24.22.1, the same as the
   repository's own), downloaded from nodejs.org through the IDE's proxy settings, refused unless its SHA-256 is the one
   written there, unpacked with the system's `tar` and moved into `~/.yukibana/toolchains/` in one rename
-  ([node-installer.ts](../ide/extensions/langs/typescript/src/node/node-installer.ts)). `YUKIBANA_TOOLCHAINS_DIR`
-  names another folder: a lab can install once for every account, CI can cache it. About 30 MB, a few seconds.
+  ([node-installer.ts](../ide/extensions/langs/typescript/src/node/node-installer.ts)); what is left of an install
+  deleted halfway is replaced. `YUKIBANA_TOOLCHAINS_DIR` names another folder: a lab can install once for every
+  account, CI can cache it. About 30 MB, a few seconds. Its folder is first on the `PATH` the IDE's terminals, tasks
+  and debuggers inherit, so `node`, `npm` and `npx` typed in a terminal, the npm scripts VS Code's npm support runs from
+  `package.json`, and a `.vscode/launch.json` configuration find this release, as on a machine where it is installed;
+  a shell whose own startup files put another Node.js first (nvm, Homebrew) finds that one in its terminals, as in VS
+  Code. What the IDE runs itself (Run, Run Tests, npm) is given the `PATH` and always gets this release.
 - **Packages** are installed with that Node.js's npm when the project opens and before every Run or Test: `npm ci`
-  from `package-lock.json` (or `npm install` without one), skipped when `node_modules/.yukibana-install` says they
-  were installed from the same `package.json`, lockfile and Node.js
-  ([npm-install.ts](../ide/extensions/langs/typescript/src/node/npm-install.ts)). npm's output is in the **Node.js**
-  output channel; a failure says why and offers Retry. No archive carries `node_modules`.
-- **Run** (the toolbar's ▷) and **Run Tests** (the beaker), also in the command palette, are debug sessions of
-  js-debug (a built-in plugin) with the installed `node`, in a terminal, so a program reads what the student types and
-  breakpoints in `.ts` files stop: Node.js runs TypeScript by replacing the types with spaces, so no build and no
-  source map is needed. Run starts `package.json`'s `main` (default `src/main.ts`); Run Tests is `node --test`, which
-  finds `*.test.ts` files itself. The buttons are toolbar contributions drawn only in a TypeScript project, which also
-  hides Metals' Run there.
-- **A p5.js sketch** is served by the project's own Vite on 127.0.0.1, through a launcher that adds one plugin: the
-  page's console (every level, uncaught errors and rejections) goes over Vite's socket to the **Sketch** output
-  channel ([sketch-server.ts](../ide/extensions/langs/typescript/src/node/sketch-server.ts)). The **Preview**, on the
-  right, shows the page in a frame, reloaded by Vite as files are saved, with Reload and Open in browser. The server
-  stops when the window closes.
+  from `package-lock.json` (then `npm install`, which updates the lockfile, when `package.json` asks for packages the
+  lockfile does not have), or `npm install` without one; skipped when `node_modules/.yukibana-install` says they were
+  installed from the same `package.json`, lockfile and Node.js
+  ([npm-install.ts](../ide/extensions/langs/typescript/src/node/npm-install.ts)). A progress notification shows only
+  while something is installed. npm's output is in the **Node.js** output channel; a failure says why and offers Retry.
+  No archive carries `node_modules`.
+- **Run** (the toolbar's ▷) is a debug session of js-debug (a built-in plugin) with the installed `node`, in a
+  terminal, so a program reads what the student types and breakpoints in `.ts` files stop: Node.js runs TypeScript by
+  replacing the types with spaces, so no build and no source map is needed. The session ends with its program, so the
+  next Run starts at once in the same terminal. **Run Tests** (the beaker) is a task, in a terminal of its own, without
+  the debugger: Node.js runs test files one at a time when an inspector is attached, and js-debug's bootloader reports
+  an error in the test runner's own process. A test is debugged as an npm script is in VS Code: Debug, the code lens
+  above the `scripts` of `package.json`, asks which script, `test` among them. Both are in the command palette too. The buttons are toolbar contributions drawn only
+  in a TypeScript project, which also hides Metals' Run there. Ctrl+Enter is the editor's, as in VS Code.
+- **A page** (`typescript-p5`) is served by the project's own Vite, with its own `vite.config`, on 127.0.0.1, through a
+  launcher that adds one plugin: the page's console (every level, uncaught errors and rejections) goes over Vite's
+  socket to the **Sketch** output channel ([sketch-server.ts](../ide/extensions/langs/typescript/src/node/sketch-server.ts)).
+  The **Preview**, on the right, shows the page in a frame, reloaded by Vite as files are saved, with Reload, Stop and
+  Open in browser. Stop stops the server, as do closing the Preview and closing the window; Run starts it again. The page's address is the backend's
+  127.0.0.1, so the Preview works where the browser and the backend share a machine (the desktop app, the browser app
+  in development), not with a backend elsewhere.
 
+### What a template says, and the IDE reads
+
+What runs is the project's to say, in the files its tools already read, so a template of either kind (a server, a
+command-line game, a three.js scene, tests with Vitest) needs no change to the IDE:
+
+| What | Where | When the template says nothing |
+| --- | --- | --- |
+| What Run starts (`typescript-node`) | `package.json` `scripts.start`, run as `npm start` would | `node <main>`: `main` of `package.json`, else `src/main.ts` |
+| What Run Tests starts | `package.json` `scripts.test`, run as `npm test` would | `node --test`, which finds `*.test.ts` and the like |
+| How the page is served (`typescript-p5`) | `vite.config.*`: `root`, plugins, `publicDir`, … | `index.html` at the root |
+| How the editor checks | `tsconfig.json` | the TypeScript service's defaults |
+| More launches (a test file, a port) | `.vscode/launch.json`, `node` configurations | none |
+| What the student may change, sees, opens | `yukibana.json` (`readOnly`, `hidden`, `openFiles`, …) | [yukibana-json.md](cloud/yukibana-json.md) |
+
+`npm start` runs under the debugger, in every process it starts, so a breakpoint stops in a server it starts too. The test command must find hidden tests by a pattern, never by name (`yukibana
+build` refuses a `package.json` that names a hidden path). The kind decides only where Run shows the result: a
+terminal, or the Preview.

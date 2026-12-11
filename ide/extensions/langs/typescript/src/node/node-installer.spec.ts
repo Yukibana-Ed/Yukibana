@@ -67,6 +67,23 @@ test.skipIf(process.platform === 'win32')('two installs at once both end with th
     expect(await fs.readdir(toolchainsDir)).toEqual([distribution.name]);
 });
 
+test.skipIf(process.platform === 'win32')('replaces a damaged install, a folder of the release without node, and abandoned work', async () => {
+    const { bytes, distribution } = await fakeRelease();
+    const toolchainsDir = path.join(scratch, 'toolchains');
+    const damaged = path.join(toolchainsDir, distribution.name);
+    await fs.mkdir(path.join(damaged, 'lib'), { recursive: true });
+    await fs.writeFile(path.join(damaged, 'lib', 'left-over'), '');
+    const abandoned = path.join(toolchainsDir, '.install-abandoned');
+    const recent = path.join(toolchainsDir, '.install-recent');
+    await fs.mkdir(abandoned);
+    await fs.mkdir(recent);
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await fs.utimes(abandoned, yesterday, yesterday);
+    const dir = await installNode({ toolchainsDir, distribution, download: async () => bytes });
+    expect(await fs.readFile(path.join(dir, 'bin', 'node'), 'utf8')).toContain('echo node');
+    expect((await fs.readdir(toolchainsDir)).sort()).toEqual(['.install-recent', distribution.name]);
+});
+
 test('an archive whose sum is not the published one is refused, and nothing is installed', async () => {
     const { bytes, distribution } = await fakeRelease();
     const toolchainsDir = path.join(scratch, 'toolchains');

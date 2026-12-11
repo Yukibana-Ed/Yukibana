@@ -2,5 +2,11 @@
   "name": "e2e-typescript-node",
   "private": true,
   "type": "module",
-  "main": "src/main.ts"
+  "main": "src/main.ts",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2"
+  }
 }

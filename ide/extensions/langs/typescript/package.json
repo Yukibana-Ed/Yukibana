@@ -15,6 +15,7 @@
     "@theia/debug": "catalog:",
     "@theia/filesystem": "catalog:",
     "@theia/output": "catalog:",
+    "@theia/task": "catalog:",
     "@theia/toolbar": "catalog:",
     "@theia/workspace": "catalog:",
     "@yukibana/config": "catalog:",

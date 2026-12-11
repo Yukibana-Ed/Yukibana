@@ -10,7 +10,7 @@ import * as path from 'path';
 import { nodeDistribution, NodeDistribution } from '../common/node-distribution';
 import type { InstallOutcome } from '../common/node-toolchain-protocol';
 import { installNode, messageOf, under } from './node-installer';
-import { installState, npmInstallArgs, toolchainEnv, writeStamp } from './npm-install';
+import { InstallCommand, installState, lockfileOutOfSync, npmInstallArgs, putFirstOnPath, toolchainEnv, writeStamp } from './npm-install';
 
 /** An installed Node.js, as paths on this machine. */
 export interface InstalledNode {
@@ -66,8 +66,28 @@ export class NodeToolchainManager {
         return this.node;
     }
 
+    /** The Node.js release this IDE installs on this machine, or undefined where nodejs.org publishes none. */
+    distribution(): NodeDistribution | undefined {
+        return nodeDistribution(process.platform, process.arch);
+    }
+
+    /**
+     * Puts the folder of the installed `node`, `npm` and `npx` first on the backend's own `PATH`, which every terminal,
+     * task and debugger the IDE starts inherits: `npm test` typed in a terminal, an npm script run from `package.json`,
+     * and a launch configuration of `.vscode/launch.json` that names no `runtimeExecutable` all find this Node.js, as
+     * they would find the one on the `PATH` of VS Code. The folder is where the install will be, so it is put there
+     * before Node.js is installed, at the backend's start, before any plugin host or terminal inherits the `PATH`;
+     * what starts after the install finds it there.
+     */
+    async putNodeOnPath(): Promise<void> {
+        const distribution = this.distribution();
+        if (distribution !== undefined) {
+            putFirstOnPath(process.env, under(path.join(await this.toolchainsDir(), distribution.name), distribution.binDir));
+        }
+    }
+
     protected async installNode(onProgress: (message: string) => void): Promise<InstalledNode> {
-        const distribution = nodeDistribution(process.platform, process.arch);
+        const distribution = this.distribution();
         if (distribution === undefined) {
             throw new Error(`Node.js is not published for this system (${process.platform}, ${process.arch}), so TypeScript projects cannot run here.`);
         }
@@ -122,17 +142,26 @@ export class NodeToolchainManager {
             return 'up-to-date';
         }
         onProgress("Installing the project's packages…");
-        const args = npmInstallArgs(node.npmCli, before.lockfile);
-        onOutput(`> npm ${args.slice(1).join(' ')}\n`);
-        const output = await run(node.node, args, root, node.env, onOutput);
+        let output = await this.npm(node, before.lockfile ? 'ci' : 'install', root, onOutput);
+        if (output.code !== 0 && before.lockfile && lockfileOutOfSync(output.text)) {
+            onOutput('package.json and package-lock.json disagree: npm install installs what package.json asks for, and updates the lockfile.\n');
+            output = await this.npm(node, 'install', root, onOutput);
+        }
         if (output.code !== 0) {
             const tail = output.text.trim().split('\n').slice(-12).join('\n');
             throw new Error(`npm could not install the project's packages (exit ${output.code}).\n${tail}`);
         }
-        // `npm install` writes a lockfile when there was none: the stamp is of what is there now.
+        // `npm install` writes or updates the lockfile: the stamp is of what is there now.
         const after = await installState(root, node.distribution.version);
         await writeStamp(root, after.stamp);
         return 'installed';
+    }
+
+    /** Runs `npm <command>` in `root`, telling `onOutput` the command and then what npm prints. */
+    protected npm(node: InstalledNode, command: InstallCommand, root: string, onOutput: (text: string) => void): Promise<{ code: number; text: string }> {
+        const args = npmInstallArgs(node.npmCli, command);
+        onOutput(`> npm ${args.slice(1).join(' ')}\n`);
+        return run(node.node, args, root, node.env, onOutput);
     }
 }
 

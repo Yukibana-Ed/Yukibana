@@ -10,6 +10,12 @@ test in `typescript-node`), `package.json` and its `package-lock.json`, `tsconfi
 | [typescript-node](typescript-node) | `typescript-node` | Node.js, which runs `.ts` files as they are (`node src/main.ts`); tests with `node --test` |
 | [typescript-p5](typescript-p5) | `typescript-p5` | Vite and p5.js 2, in instance mode; the sketch's helpers tested with `node --test` |
 
+A new template needs no change to the IDE: Run starts the `start` script of `package.json` (else its `main`), Run Tests
+its `test` script (else `node --test`), a `typescript-p5` page is served with the project's `vite.config`, the editor
+follows `tsconfig.json`, and `.vscode/launch.json` adds launches; a `typescript-p5` template may draw with any library,
+p5.js is this one's. Hidden tests must be found by a pattern (`node --test`'s own, or a glob), never named in
+`package.json`. The full list is in [features.md](../docs/features.md#what-a-template-says-and-the-ide-reads).
+
 Only syntax Node.js can erase is allowed (`erasableSyntaxOnly`: no `enum`, no `namespace`, no parameter properties),
 and imports name the `.ts` file, so the same sources run in Node.js, in Vite and in the IDE's TypeScript service.
 

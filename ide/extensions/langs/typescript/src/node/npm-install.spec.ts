@@ -5,7 +5,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { installState, npmInstallArgs, stampOf, toolchainEnv, writeStamp } from './npm-install';
+import { installState, lockfileOutOfSync, npmInstallArgs, putFirstOnPath, stampOf, toolchainEnv, writeStamp } from './npm-install';
 
 let root: string;
 beforeEach(async () => {
@@ -37,9 +37,29 @@ test('packages are up to date only when installed from the same package.json, lo
     expect(stampOf('1', 'a', undefined)).not.toBe(stampOf('1', 'a', ''));
 });
 
-test('npm ci installs a lockfile exactly; without one, npm install writes it', () => {
-    expect(npmInstallArgs('/n/npm-cli.js', true)).toEqual(['/n/npm-cli.js', 'ci', '--no-audit', '--no-fund', '--no-update-notifier']);
-    expect(npmInstallArgs('/n/npm-cli.js', false)[1]).toBe('install');
+test('npm installs quietly, without audits, funding messages or update notices', () => {
+    expect(npmInstallArgs('/n/npm-cli.js', 'ci')).toEqual(['/n/npm-cli.js', 'ci', '--no-audit', '--no-fund', '--no-update-notifier']);
+    expect(npmInstallArgs('/n/npm-cli.js', 'install')[1]).toBe('install');
+});
+
+test('a lockfile that disagrees with package.json is told from other npm ci failures', () => {
+    // What npm 11 prints when a dependency was added to package.json by hand.
+    const outOfSync = [
+        'npm error code EUSAGE',
+        'npm error',
+        '`npm ci` can only install packages when your package.json and package-lock.json or npm-shrinkwrap.json are in sync. Please update your lock file with `npm install` before continuing.',
+        'npm error Missing: left-pad@1.3.0 from lock file',
+    ].join('\n');
+    expect(lockfileOutOfSync(outOfSync)).toBe(true);
+    expect(lockfileOutOfSync('npm error code ENOTFOUND\nnpm error network request to https://registry.npmjs.org/p5 failed')).toBe(false);
+    expect(lockfileOutOfSync('npm error code EUSAGE\nnpm error Usage: npm ci')).toBe(false);
+});
+
+test("the IDE's terminals and debuggers find the installed node first, once however often it is put there", () => {
+    const env: Record<string, string | undefined> = { Path: 'C:\\Windows' };
+    putFirstOnPath(env, 'C:\\node', ';');
+    putFirstOnPath(env, 'C:\\node', ';');
+    expect(env).toEqual({ Path: 'C:\\node;C:\\Windows' });
 });
 
 test("a project's programs find the installed node first, under the PATH's own spelling, and never Electron's settings", () => {

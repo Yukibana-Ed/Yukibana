@@ -170,20 +170,21 @@ test('an npm project needs a package.json that names no hidden path, and a tscon
     assert.deepEqual(listed, ['tsconfig.json lists the hidden file "tests/hidden/grading.test.ts" in "files"']);
 });
 
-test('a p5.js sketch also needs its page and the p5 and vite packages it is run with', () => {
+test('a page served by Vite needs vite, and its index.html unless a vite.config may move it, whatever library it draws with', () => {
     const c = ok('{"version":1,"kind":"typescript-p5"}', parseTeacherSettings);
     const sketch = '{"name":"sketch","devDependencies":{"vite":"7.1.0","typescript":"5.9.0"},"dependencies":{"p5":"2.0.0"}}';
     assert.deepEqual(
         manifestProblems(c, p => ({ 'package.json': sketch, 'index.html': '<!doctype html>' })[p]),
         [],
     );
+    const three = '{"name":"scene","devDependencies":{"vite":"8.0.0"},"dependencies":{"three":"0.180.0"}}';
     assert.deepEqual(
-        manifestProblems(c, p => ({ 'package.json': '{"name":"sketch"}' })[p]),
-        [
-            'index.html is missing at the repository root: Vite serves the sketch from it',
-            'package.json does not depend on p5, which a p5.js sketch is run with',
-            'package.json does not depend on vite, which a p5.js sketch is run with',
-        ],
+        manifestProblems(c, p => ({ 'package.json': three, 'vite.config.ts': "export default { root: 'web' };" })[p]),
+        [],
+    );
+    assert.deepEqual(
+        manifestProblems(c, p => ({ 'package.json': '{"name":"sketch","dependencies":{"p5":"2.0.0"}}' })[p]),
+        ['index.html is missing at the repository root: Vite serves the page from it', 'package.json does not depend on vite, which the IDE serves the page with'],
     );
 });
 
@@ -196,11 +197,12 @@ test("an npm project's installed packages and build output are in no archive", (
         file('node_modules/typescript/package.json', '{}'),
         dir('dist'),
         file('dist/main.js', ''),
+        file('tsconfig.tsbuildinfo', '{}'),
     ];
     const plan = planStarter(tree, 'x', 'p', null);
     assert.deepEqual(plan.problems, []);
     assert.ok(plan.entries.some(e => e.path === 'x/src/main.ts'));
-    assert.ok(!plan.entries.some(e => e.path.includes('node_modules') || e.path.includes('dist')));
+    assert.ok(!plan.entries.some(e => e.path.includes('node_modules') || e.path.includes('dist') || e.path.endsWith('.tsbuildinfo')));
     assert.ok(plan.config);
     assert.ok(!planTeacher(tree, 'x', plan.config).some(e => e.path.includes('node_modules')));
 });

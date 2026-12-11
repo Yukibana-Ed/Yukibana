@@ -1,15 +1,16 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { nls } from '@theia/core';
+import { Emitter, nls } from '@theia/core';
 import { BaseWidget, codicon, Message } from '@theia/core/lib/browser';
 import { WindowService } from '@theia/core/lib/browser/window/window-service';
 import { inject, injectable } from '@theia/core/shared/inversify';
 
 /**
- * The Preview of a p5.js sketch: the page Vite serves, in a frame, with Reload and Open in browser above it. Vite
- * reloads the page itself when a file changes; Reload starts the sketch over without one. Its console is in the
- * Sketch output channel, as the frame's own is out of reach.
+ * The Preview of a `typescript-p5` project: the page Vite serves, in a frame, with Reload, Stop and Open in browser
+ * above it. Vite reloads the page itself when a file changes; Reload starts the sketch over without one; Stop empties
+ * the frame and asks for the server to stop ({@link onDidRequestStop}), as closing the Preview does. Its console is in
+ * the Sketch output channel, as the frame's own is out of reach.
  */
 @injectable()
 export class SketchPreviewWidget extends BaseWidget {
@@ -17,6 +18,9 @@ export class SketchPreviewWidget extends BaseWidget {
 
     protected readonly frame: HTMLIFrameElement;
     protected url = '';
+    protected readonly stopEmitter = new Emitter<void>();
+    /** Fires when the student presses Stop: the page is gone from the frame, and its server is not needed. */
+    readonly onDidRequestStop = this.stopEmitter.event;
 
     constructor(@inject(WindowService) protected readonly windowService: WindowService) {
         super();
@@ -31,6 +35,7 @@ export class SketchPreviewWidget extends BaseWidget {
         bar.className = 'yukibana-sketch-preview-bar';
         bar.append(
             this.button('refresh', nls.localize('yukibana/typescript/reload', 'Reload'), () => this.reload()),
+            this.button('debug-stop', nls.localize('yukibana/typescript/stop', 'Stop'), () => this.stop()),
             this.button('link-external', nls.localize('yukibana/typescript/openInBrowser', 'Open in browser'), () => {
                 if (this.url !== '') {
                     this.windowService.openNewWindow(this.url, { external: true });
@@ -44,6 +49,7 @@ export class SketchPreviewWidget extends BaseWidget {
         this.frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-downloads');
         this.frame.setAttribute('allow', 'camera; microphone; fullscreen; gamepad; accelerometer; gyroscope');
         this.node.append(bar, this.frame);
+        this.toDispose.push(this.stopEmitter);
     }
 
     /** Shows the page at `url`, loading it again even when it is the page already shown. */
@@ -57,6 +63,13 @@ export class SketchPreviewWidget extends BaseWidget {
         if (this.url !== '') {
             this.frame.src = this.url;
         }
+    }
+
+    /** Empties the frame and tells {@link onDidRequestStop}; Run shows the page again. */
+    stop(): void {
+        this.url = '';
+        this.frame.src = 'about:blank';
+        this.stopEmitter.fire();
     }
 
     protected button(icon: string, label: string, run: () => void): HTMLElement {

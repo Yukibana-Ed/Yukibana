@@ -43,19 +43,43 @@ export async function writeStamp(root: string, stamp: string): Promise<void> {
     await fs.writeFile(path.join(modules, INSTALL_STAMP), `${stamp}\n`);
 }
 
+/** How npm installs a project's packages: `ci` installs exactly the lockfile, `install` writes or updates one. */
+export type InstallCommand = 'ci' | 'install';
+
 /**
- * Returns the arguments to `node` that install a project's packages with npm's script `npmCli`: `npm ci`, which installs
- * exactly the lockfile and refuses one that disagrees with `package.json`, when there is a lockfile, else `npm
- * install`, which writes one. Without audits, funding messages or update notices, which a student cannot act on.
+ * Returns the arguments to `node` that run `npm <command>` with npm's script `npmCli`, without audits, funding messages
+ * or update notices, which a student cannot act on.
  */
-export function npmInstallArgs(npmCli: string, lockfile: boolean): string[] {
-    return [npmCli, lockfile ? 'ci' : 'install', '--no-audit', '--no-fund', '--no-update-notifier'];
+export function npmInstallArgs(npmCli: string, command: InstallCommand): string[] {
+    return [npmCli, command, '--no-audit', '--no-fund', '--no-update-notifier'];
 }
 
 /**
- * Returns the environment a program of the project runs in: the backend's, with `binDir` (the folder of `node`, `npm`
- * and `npx`) first on the `PATH`, under whichever spelling of `PATH` the environment uses (Windows says `Path`), and
- * without the variables that make Electron's own binary act as Node.js, which are the backend's business only.
+ * Returns whether `output`, what a failed `npm ci` printed, says that `package.json` and the lockfile disagree: a
+ * dependency added to `package.json` by hand, which `npm install` installs and records in the lockfile. Any other
+ * failure (the network, a package that does not exist) would fail `npm install` too, and is reported as it is.
+ */
+export function lockfileOutOfSync(output: string): boolean {
+    return /\bEUSAGE\b/.test(output) && /package\.json and package-lock\.json/.test(output);
+}
+
+/**
+ * Returns `env` with `binDir` first on its `PATH`, under whichever spelling of `PATH` it uses (Windows says `Path`),
+ * changing `env` itself. A `PATH` that starts with `binDir` already is left as it is, so doing it twice adds it once.
+ */
+export function putFirstOnPath<T extends Record<string, string | undefined>>(env: T, binDir: string, delimiter: string = path.delimiter): T {
+    const pathKey = Object.keys(env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
+    const current = env[pathKey] ?? '';
+    if (current.split(delimiter)[0] !== binDir) {
+        Reflect.set(env, pathKey, current === '' ? binDir : `${binDir}${delimiter}${current}`);
+    }
+    return env;
+}
+
+/**
+ * Returns the environment npm and the sketch server run in: the backend's, with `binDir` (the folder of `node`, `npm`
+ * and `npx`) first on the `PATH` ({@link putFirstOnPath}), and without the variables that make Electron's own binary
+ * act as Node.js, which are the backend's business only.
  */
 export function toolchainEnv(binDir: string, base: NodeJS.ProcessEnv = process.env, delimiter: string = path.delimiter): Record<string, string> {
     const env: Record<string, string> = {};
@@ -64,8 +88,7 @@ export function toolchainEnv(binDir: string, base: NodeJS.ProcessEnv = process.e
             env[key] = value;
         }
     }
-    const pathKey = Object.keys(env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
-    env[pathKey] = env[pathKey] ? `${binDir}${delimiter}${env[pathKey]}` : binDir;
+    putFirstOnPath(env, binDir, delimiter);
     env['npm_config_update_notifier'] = 'false';
     return env;
 }

@@ -8,17 +8,24 @@ export const nodeToolchainPath = '/services/yukibana/node-toolchain';
 /** The key {@link NodeToolchainServer} is bound under: the service in the backend, an RPC proxy to it in the frontend. */
 export const NodeToolchainServer = Symbol('NodeToolchainServer');
 
-/** The Node.js the backend installed, as paths on the backend's machine, where programs and debuggers run. */
+/**
+ * The Node.js the backend installed, as paths on the backend's machine, where programs and debuggers run. Its folder is
+ * also first on the `PATH` the IDE's terminals, tasks and debuggers inherit, but a terminal's shell may put another
+ * Node.js first from its own startup files (an nvm, a Homebrew), so what the IDE runs itself says {@link env} too.
+ */
 export interface NodeToolchain {
     /** The release: `24.22.1`. */
     readonly version: string;
     /** The `node` executable. */
     readonly node: string;
+    /** npm's command-line script, run as `node <npmCli>`, so no platform's `npm` wrapper (`npm.cmd`) is in the way. */
+    readonly npmCli: string;
     /**
-     * The `PATH` a program of the project runs with: the folder of `node`, `npm` and `npx` first, so a script that runs
-     * `node` or `npm` gets these, then the backend's own `PATH`.
+     * What a program the IDE runs needs on top of the backend's environment: the `PATH`, with the folder of `node`,
+     * `npm` and `npx` first, spelled as the backend spells it (`Path` on Windows, usually), so a script's `node` is
+     * this one.
      */
-    readonly path: string;
+    readonly env: Readonly<Record<string, string>>;
 }
 
 /** What {@link NodeToolchainServer.installDependencies} did. */
@@ -49,7 +56,8 @@ export interface NodeToolchainServer extends RpcServer<NodeToolchainClient> {
     ensureNode(): Promise<NodeToolchain>;
     /**
      * Installs the packages of the project at `rootUri` (a `file:` URI) with npm, `npm ci` from its `package-lock.json`
-     * or `npm install` without one, unless what is installed was installed from the same `package.json`, lockfile and
+     * (then `npm install` if `package.json` asks for packages the lockfile does not have) or `npm install` without one,
+     * unless what is installed was installed from the same `package.json`, lockfile and
      * Node.js: `up-to-date`. A project without a `package.json` needs nothing: `no-manifest`. Installs of one project
      * are never run at once.
      */

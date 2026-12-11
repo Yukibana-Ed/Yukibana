@@ -34,7 +34,8 @@ export function under(root: string, relative: string): string {
  * is not there: the archive is downloaded, refused unless its SHA-256 is the distribution's, unpacked into a fresh
  * folder beside the install and moved into place in one rename, so a folder of the release's name is always a whole
  * release. Another window installing the same release at the same time is fine: whichever rename comes second finds
- * the folder there, and keeps it.
+ * the folder there, and keeps it. A folder of the release's name without `node` in it, what is left of an install
+ * deleted halfway or of a disk that filled, is replaced.
  *
  * Rejects, saying why in a sentence, when the download fails, the sum differs or the archive does not unpack; nothing
  * is left behind but the toolchains folder.
@@ -46,6 +47,7 @@ export async function installNode(options: NodeInstallOptions): Promise<string> 
         return target;
     }
     await fs.mkdir(toolchainsDir, { recursive: true });
+    await removeAbandonedWork(toolchainsDir);
     onProgress?.(`Downloading Node.js ${distribution.version}…`);
     let bytes: Uint8Array;
     try {
@@ -70,18 +72,60 @@ export async function installNode(options: NodeInstallOptions): Promise<string> 
         if (!(await isFile(under(release, distribution.node)))) {
             throw new Error(`The Node.js ${distribution.version} archive has no ${distribution.name}/${distribution.node}.`);
         }
-        try {
-            await fs.rename(release, target);
-        } catch (e) {
-            // Another install got there first: its folder is whole, as it was renamed into place too.
-            if (!(await isFile(under(target, distribution.node)))) {
-                throw e;
-            }
-        }
+        await moveIntoPlace(release, target, under(target, distribution.node));
     } finally {
         await fs.rm(work, { recursive: true, force: true });
     }
     return target;
+}
+
+/** The errors a rename into place may fail with for a while, or until what is in the way is removed. */
+const RETRIED = new Set(['ENOTEMPTY', 'EEXIST', 'EPERM', 'EACCES', 'EBUSY']);
+
+/**
+ * Renames the unpacked `release` to `target`, unless `node`, the executable under `target`, is already there: another
+ * install got there first, and its folder is whole, as it was renamed into place too. What is at `target` without
+ * `node` is a damaged install, removed so the rename can go on. On Windows a rename can fail for a moment while a virus
+ * scanner reads the new files (`EPERM`, `EBUSY`), so a failure is tried again a few times before it is reported.
+ */
+async function moveIntoPlace(release: string, target: string, node: string): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            await fs.rename(release, target);
+            return;
+        } catch (e) {
+            if (await isFile(node)) {
+                return;
+            }
+            if (attempt === 5 || !RETRIED.has(codeOf(e))) {
+                throw e;
+            }
+            await fs.rm(target, { recursive: true, force: true });
+            await new Promise(resolve => setTimeout(resolve, 100 * attempt));
+        }
+    }
+}
+
+/** How old an install's work folder is before another install takes it for abandoned (by a crash, or a closed IDE). */
+const ABANDONED_AFTER = 60 * 60 * 1000;
+
+/** Removes the work folders (`.install-*`) in `toolchainsDir` that are older than {@link ABANDONED_AFTER}. */
+async function removeAbandonedWork(toolchainsDir: string): Promise<void> {
+    for (const name of await fs.readdir(toolchainsDir).catch(() => [])) {
+        if (name.startsWith('.install-')) {
+            const work = path.join(toolchainsDir, name);
+            const stat = await fs.stat(work).catch(() => undefined);
+            if (stat !== undefined && Date.now() - stat.mtimeMs > ABANDONED_AFTER) {
+                await fs.rm(work, { recursive: true, force: true }).catch(() => undefined);
+            }
+        }
+    }
+}
+
+/** Returns the `code` of a Node.js system error (`ENOENT`, …), or `''`. */
+function codeOf(e: unknown): string {
+    const code: unknown = e instanceof Error ? Reflect.get(e, 'code') : undefined;
+    return typeof code === 'string' ? code : '';
 }
 
 /**

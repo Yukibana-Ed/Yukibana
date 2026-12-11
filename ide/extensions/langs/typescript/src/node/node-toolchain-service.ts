@@ -41,7 +41,7 @@ export class NodeToolchainServerImpl implements NodeToolchainServer {
     async ensureNode(): Promise<NodeToolchain> {
         const node = await this.manager.ensureNode(this.progress);
         const pathKey = Object.keys(node.env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
-        return { version: node.distribution.version, node: node.node, path: node.env[pathKey] ?? '' };
+        return { version: node.distribution.version, node: node.node, npmCli: node.npmCli, env: { [pathKey]: node.env[pathKey] ?? '' } };
     }
 
     installDependencies(rootUri: string): Promise<InstallOutcome> {
