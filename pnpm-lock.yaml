@@ -332,6 +332,9 @@ catalogs:
     '@yukibana/ide':
       specifier: workspace:*
       version: workspace:*
+    '@yukibana/ide-authoring-ext':
+      specifier: workspace:*
+      version: workspace:*
     '@yukibana/ide-cloud-ext':
       specifier: workspace:*
       version: workspace:*
@@ -684,6 +687,9 @@ importers:
       '@theia/workspace':
         specifier: 'catalog:'
         version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@yukibana/ide-authoring-ext':
+        specifier: 'catalog:'
+        version: link:../extensions/yukibana-authoring
       '@yukibana/ide-cloud-ext':
         specifier: 'catalog:'
         version: link:../extensions/yukibana-cloud
@@ -840,6 +846,9 @@ importers:
       '@theia/workspace':
         specifier: 'catalog:'
         version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@yukibana/ide-authoring-ext':
+        specifier: 'catalog:'
+        version: link:../extensions/yukibana-authoring
       '@yukibana/ide-cloud-ext':
         specifier: 'catalog:'
         version: link:../extensions/yukibana-cloud
@@ -996,6 +1005,25 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  ide/extensions/yukibana-authoring:
+    dependencies:
+      '@theia/core':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+      '@yukibana/ide-ext':
+        specifier: 'catalog:'
+        version: link:../yukibana
+    devDependencies:
+      '@yukibana/ide':
+        specifier: 'catalog:'
+        version: link:../..
+      rimraf:
+        specifier: 'catalog:'
+        version: 6.1.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
 
   ide/extensions/yukibana-cloud:
     dependencies:
@@ -7312,10 +7340,6 @@ packages:
     resolution: {integrity: sha512-R+RODBqp6i2pPflGdq+xIOUkl+RNfGgHwoinecKu/JCuf2uO06cOKoDbI2P7Dn6KcswdKwrczbU6IYJ6K8X+wg==}
     engines: {node: '>=18.17'}
 
-  undici@7.30.1:
-    resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
-    engines: {node: '>=20.18.1'}
-
   undici@7.30.2:
     resolution: {integrity: sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==}
     engines: {node: '>=20.18.1'}
@@ -7976,7 +8000,7 @@ snapshots:
       semver: 7.8.5
       sumchecker: 3.0.1(supports-color@8.1.1)
     optionalDependencies:
-      undici: 7.30.1
+      undici: 7.30.2
     transitivePeerDependencies:
       - supports-color
 
@@ -9063,7 +9087,7 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       js-yaml: 4.3.2
       tslib: 2.8.1
-      undici: 7.30.1
+      undici: 7.30.2
     transitivePeerDependencies:
       - '@theia/electron'
       - '@types/react'
@@ -9984,7 +10008,7 @@ snapshots:
   '@theia/request@1.77.0':
     dependencies:
       tslib: 2.8.1
-      undici: 7.30.1
+      undici: 7.30.2
 
   '@theia/scm@1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)':
     dependencies:
@@ -15062,8 +15086,6 @@ snapshots:
   undici-types@7.24.6: {}
 
   undici@6.29.0: {}
-
-  undici@7.30.1: {}
 
   undici@7.30.2: {}
 

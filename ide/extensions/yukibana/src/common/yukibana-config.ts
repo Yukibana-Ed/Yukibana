@@ -1,7 +1,7 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { DEFAULT_STUDENT_SETTINGS, parseStudentSettings, StudentConfig } from '@yukibana/config';
+import { DEFAULT_STUDENT_SETTINGS, parseStudentSettings, parseTeacherSettings, StudentConfig, TeacherConfig } from '@yukibana/config';
 
 /**
  * What a workspace is set up with: its `yukibana.json`, read with the schema the CLI checks a release with, so the IDE
@@ -18,8 +18,16 @@ export const DEFAULT_CONFIG: YukibanaConfig = DEFAULT_STUDENT_SETTINGS;
  * Throws an error naming the field when `text` is not valid; a file without `version` or `kind` is valid here, since
  * the IDE opens any folder.
  */
-export function loadConfig(text: string): YukibanaConfig {
+export function loadStarterConfig(text: string): StudentConfig {
     const parsed = parseStudentSettings(text);
+    if (!parsed.ok) {
+        throw new Error(parsed.error);
+    }
+    return parsed.settings;
+}
+
+export function loadTeacherConfig(text: string): TeacherConfig {
+    const parsed = parseTeacherSettings(text);
     if (!parsed.ok) {
         throw new Error(parsed.error);
     }
