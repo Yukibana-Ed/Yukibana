@@ -29,7 +29,8 @@
       "types": "./lib/assembly.d.ts",
       "default": "./lib/assembly.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./lib/*": "./lib/*.js"
   },
   "scripts": {
     "prepare": "tsc --build tsconfig.build.json",
