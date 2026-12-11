@@ -5,7 +5,7 @@
 import type { AssignmentSettings, Kind } from './assignment.js';
 import type { StudentConfig, TeacherConfig } from './common.js';
 import type { IDESettings } from './ide.js';
-import { CONFIG_FILE } from './schema.js';
+import { CONFIG_FILE, SRC_CONFIG_FILE, STUDENT_SCHEMA_URL } from './schema.js';
 import type { TeacherSettings } from './teacher.js';
 
 /** The IDE's own state. Everything the IDE is set up with is declared in
@@ -17,7 +17,7 @@ export const IDE_STATE = '.theia';
  *  hidden tests' every version), the teacher's own CI, the IDE's state, and
  *  the config file itself, which is replaced by the copy `starterConfig`
  *  writes. */
-export const ALWAYS_EXCLUDED: readonly string[] = ['.git', '.github', IDE_STATE, CONFIG_FILE];
+export const ALWAYS_EXCLUDED: readonly string[] = ['.git', '.github', IDE_STATE, CONFIG_FILE, SRC_CONFIG_FILE];
 
 /** What no submission carries, whatever the project says: a student's
  *  history is theirs and can be large, the IDE's state is not work, and
@@ -58,7 +58,7 @@ export function excludes(config: AssignmentSettings & TeacherSettings): readonly
  *  student's: this file, which decides the rest and so is never the
  *  student's to say, everything read-only and everything hidden. */
 export function protectedPaths(config: IDESettings & TeacherSettings): readonly string[] {
-    return [CONFIG_FILE, ...config.readOnly, ...config.hidden];
+    return [CONFIG_FILE, SRC_CONFIG_FILE, ...config.readOnly, ...config.hidden];
 }
 
 export function starterConfig(config: TeacherConfig, releaseId?: string, projectId?: string): StudentConfig {
@@ -70,5 +70,6 @@ export function starterConfig(config: TeacherConfig, releaseId?: string, project
     if (projectId !== undefined) {
         starter.projectId = projectId;
     }
+    starter.$schema = STUDENT_SCHEMA_URL;
     return starter;
 }

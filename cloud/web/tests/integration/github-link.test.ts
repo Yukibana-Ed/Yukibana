@@ -11,7 +11,7 @@ import { ALICE, ASSISTANT, TEACHER, claimsOf, config } from './env.js';
 // asked. GitHub establishes who administers what; the database decides who
 // may link which project.
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 const run = Date.now();
 let project: ProjectId;
 

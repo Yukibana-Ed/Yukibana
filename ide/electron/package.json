@@ -45,6 +45,7 @@
     "@theia/test": "catalog:",
     "@theia/toolbar": "catalog:",
     "@theia/workspace": "catalog:",
+    "@yukibana/ide-authoring-ext": "catalog:",
     "@yukibana/ide-cloud-ext": "catalog:",
     "@yukibana/ide-ext": "catalog:",
     "@yukibana/ide-i18n-ext": "catalog:",

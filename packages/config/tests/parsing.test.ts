@@ -94,7 +94,7 @@ test('an unknown field passes with a warning, so a misspelt "hiden" does not shi
 
 test('an assembly protects the config itself, the read-only paths and the hidden ones', () => {
     const c = ok('{"version":1,"kind":"rust-cargo","readOnly":["tests/*"],"hidden":["tests/hidden"]}', parseTeacherSettings);
-    assert.deepEqual(protectedPaths(c), ['yukibana.json', 'tests/*', 'tests/hidden']);
+    assert.deepEqual(protectedPaths(c), ['yukibana.json', 'yukibana.source.json', 'tests/*', 'tests/hidden']);
 });
 
 test('a student copy that says what the starter said is unchanged, whatever its formatting', () => {

@@ -1,7 +1,7 @@
-import { test } from 'vitest';
-import assert from 'node:assert/strict';
 import type { CiProject, CiProjects } from '@yukibana/client';
-import { ciPlanOf, NAMED_NOT_LINKED, NOTHING_LINKED, publishModeOf, type PublishInputs, type PublishMode } from '../src/lib/publish.js';
+import assert from 'node:assert/strict';
+import { test } from 'vitest';
+import { ciPlanOf, NAMED_NOT_LINKED, NOTHING_LINKED, publishModeOf, type PublishInputs, type PublishMode } from '../src/publish.js';
 
 const none: PublishInputs = { ci: false, token: undefined, project: undefined, projects: undefined, envToken: undefined, envProject: undefined, configProject: null };
 const P = '01a0b563-aeff-7c42-ae73-5aab2f2b5a01';

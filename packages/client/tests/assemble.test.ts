@@ -1,5 +1,5 @@
 import { parseTeacherSettings } from '@yukibana/config';
-import { starterConfig } from '@yukibana/config/lib/derive';
+import { starterConfig } from '@yukibana/config/derive';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { assemble, submissionRoot, tampered } from '../src/lib/assemble.js';

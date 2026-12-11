@@ -21,13 +21,17 @@
       "types": "./lib/library.d.ts",
       "default": "./lib/library.js"
     },
-    "./config": {
-      "types": "./lib/config.d.ts",
-      "default": "./lib/config.js"
-    },
     "./assembly": {
       "types": "./lib/assembly.d.ts",
       "default": "./lib/assembly.js"
+    },
+    "./starter": {
+      "types": "./lib/starter.d.ts",
+      "default": "./lib/starter.js"
+    },
+    "./tree": {
+      "types": "./lib/tree.d.ts",
+      "default": "./lib/tree.js"
     },
     "./package.json": "./package.json"
   },

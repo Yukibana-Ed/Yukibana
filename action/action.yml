@@ -107,7 +107,7 @@ runs:
         if [ -z "$folder" ]; then folder="${GITHUB_REPOSITORY##*/}"; folder="$(echo "$folder" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-\n' '-')"; fi
         label="$LABEL"
         if [ -z "$label" ]; then label="${GITHUB_SHA::12}"; fi
-        cli="$ACTION_PATH/../packages/cli/lib/index.js"
+        cli="$ACTION_PATH/../packages/cli/dist/index.js"
         if [ -z "$YUKIBANA_TOKEN" ] && [ -z "$YUKIBANA_PROJECT" ]; then
           # By the repository's link. The CLI asks GitHub for a token itself,
           # and says the same when it cannot; this says it first, in the

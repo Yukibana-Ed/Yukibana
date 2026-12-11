@@ -7,18 +7,20 @@ import { fullStudentSchema, fullTeacherSchema } from './common.js';
 export const STUDENT_SCHEMA_URL = 'https://cloud.yukibana.dev/schema/yukibana_student.json';
 export const TEACHER_SCHEMA_URL = 'https://cloud.yukibana.dev/schema/yukibana_teacher.json';
 
-/** The file's name, at the project root, in the repository and in every
- *  starter. */
+/** The file's name, at the project root and in every starter. */
 export const CONFIG_FILE = 'yukibana.json';
+
+/** The source file's name, at the project root, in the repository. */
+export const SRC_CONFIG_FILE = 'yukibana.source.json';
 
 type JSONSchema = Record<string, unknown>;
 
-function getJSONSchema<T extends $ZodType>(schema: T, url: string): JSONSchema {
+function getJSONSchema<T extends $ZodType>(schema: T, url: string, filename: string): JSONSchema {
     const generated = z.toJSONSchema(schema, { io: 'input', target: 'draft-2020-12' }) as JSONSchema;
     return {
         $schema: generated['$schema'],
         $id: url,
-        title: CONFIG_FILE,
+        title: filename,
         description:
             "A project's configuration: its build system, what the student's IDE shows, which files the student may not change, what the student never receives, and what a submission holds. Lives at the project root. docs/cloud/yukibana-json.md in Yukibana-Ed/Yukibana is the prose.",
         ...generated,
@@ -31,7 +33,7 @@ function getJSONSchema<T extends $ZodType>(schema: T, url: string): JSONSchema {
  *  `SCHEMA_URL`. A test fails when the committed file is not this. */
 export function getJSONSchemas(): { student: JSONSchema; teacher: JSONSchema } {
     return {
-        student: getJSONSchema(fullStudentSchema, STUDENT_SCHEMA_URL),
-        teacher: getJSONSchema(fullTeacherSchema, TEACHER_SCHEMA_URL),
+        student: getJSONSchema(fullStudentSchema, STUDENT_SCHEMA_URL, CONFIG_FILE),
+        teacher: getJSONSchema(fullTeacherSchema, TEACHER_SCHEMA_URL, SRC_CONFIG_FILE),
     };
 }

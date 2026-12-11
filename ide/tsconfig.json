@@ -22,6 +22,9 @@
       "path": "./extensions/yukibana"
     },
     {
+      "path": "./extensions/yukibana-authoring"
+    },
+    {
       "path": "./extensions/yukibana-submission"
     },
     {

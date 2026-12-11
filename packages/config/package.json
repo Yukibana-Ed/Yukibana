@@ -21,7 +21,42 @@
       "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
-    "./lib/*": "./lib/*.js",
+    "./assignment": {
+      "types": "./lib/assignment.d.ts",
+      "default": "./lib/assignment.js"
+    },
+    "./common": {
+      "types": "./lib/common.d.ts",
+      "default": "./lib/common.js"
+    },
+    "./derive": {
+      "types": "./lib/derive.d.ts",
+      "default": "./lib/derive.js"
+    },
+    "./ide": {
+      "types": "./lib/ide.d.ts",
+      "default": "./lib/ide.js"
+    },
+    "./parsing": {
+      "types": "./lib/parsing.d.ts",
+      "default": "./lib/parsing.js"
+    },
+    "./schema": {
+      "types": "./lib/schema.d.ts",
+      "default": "./lib/schema.js"
+    },
+    "./student": {
+      "types": "./lib/student.d.ts",
+      "default": "./lib/student.js"
+    },
+    "./teacher": {
+      "types": "./lib/teacher.d.ts",
+      "default": "./lib/teacher.js"
+    },
+    "./utils": {
+      "types": "./lib/utils.d.ts",
+      "default": "./lib/utils.js"
+    },
     "./package.json": "./package.json",
     "./*.schema.json": "./*.schema.json"
   },

@@ -11,7 +11,7 @@ import type { UserId } from '../../src/lib/ids.js';
 import { ALICE, TEACHER, claimsOf, config, uid } from './env.js';
 import { codeMailedTo } from './mail.js';
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 const ctx: Context = { config, sql, bucket: s3Bucket(config.s3) };
 // The seeded edition is shared with the other suites, some of which count
 // its people: whoever this file enrolled leaves it again.

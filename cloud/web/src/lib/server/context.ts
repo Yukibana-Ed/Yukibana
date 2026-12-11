@@ -36,7 +36,7 @@ export interface Context {
  *    missing value, before anything connects. Runs only in the Worker, whose env (`cloudflare:workers`) it reads. */
 export async function withContext<T>(run: (ctx: Context) => Promise<T>): Promise<T> {
     const config = workerConfig();
-    const sql = connect(config.databaseUrl);
+    const sql = await connect(config.databaseUrl);
     const bucket = s3Bucket(config.s3);
     try {
         return await run({ config, sql, bucket });

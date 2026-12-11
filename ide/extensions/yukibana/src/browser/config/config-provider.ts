@@ -1,17 +1,16 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { DisposableCollection, Emitter, ILogger, URI } from '@theia/core';
+import { Emitter } from '@theia/core';
 import { FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { Deferred } from '@theia/core/lib/common/promise-util';
-import { inject, injectable, named } from '@theia/core/shared/inversify';
-import { FileService } from '@theia/filesystem/lib/browser/file-service';
-import { WorkspaceService } from '@theia/workspace/lib/browser/workspace-service';
-import { DEFAULT_CONFIG, loadConfig, YukibanaConfig } from '../../common/yukibana-config';
+import { inject, injectable } from '@theia/core/shared/inversify';
+import { starterConfig } from '@yukibana/config/derive';
+import { DEFAULT_CONFIG, YukibanaConfig } from '../../common/yukibana-config';
+import { WorkspaceMode } from '../../common/yukibana-workspace-mode-resolver';
+import { YukibanaWorkspaceModeService } from '../yukibana-workspace-mode-service';
 import { ReadOnlyPolicy } from './read-only-policy';
-
-/** The name of the config file, read from the first workspace root. */
-export const YUKIBANA_CONFIG_FILENAME = 'yukibana.json';
+import { WorkspaceConfigSource, WorkspaceConfigState } from './workspace-config-source';
 
 /**
  * The workspace's config: its `yukibana.json`, read on start, again whenever the file changes and, once the first config
@@ -25,8 +24,10 @@ export const YUKIBANA_CONFIG_FILENAME = 'yukibana.json';
  */
 @injectable()
 export class ConfigProvider implements FrontendApplicationContribution {
-    /** The watch on the current config file and the listener for its changes, disposed when the workspace changes. */
-    protected readonly toDisposeOnWorkspaceChanged = new DisposableCollection();
+    @inject(WorkspaceConfigSource) protected readonly workspaceConfigSource!: WorkspaceConfigSource;
+    @inject(YukibanaWorkspaceModeService) protected readonly workspaceModeService!: YukibanaWorkspaceModeService;
+    @inject(ReadOnlyPolicy) protected readonly readOnlyPolicy!: ReadOnlyPolicy;
+
     /** The emitter behind {@link onConfigChanged}. */
     private readonly onConfigChangeEmitter = new Emitter<YukibanaConfig>();
     /**
@@ -38,91 +39,9 @@ export class ConfigProvider implements FrontendApplicationContribution {
 
     /** What {@link config} returns. */
     private _config: YukibanaConfig = DEFAULT_CONFIG;
-    /**
-     * The number of {@link reload}s begun. A reload, and the reads its watch starts, apply nothing once a later reload
-     * has begun, so a read still in flight from a previous root cannot apply that root's globs over the current one.
-     */
-    private _generation = 0;
 
-    /**
-     * @param files reads and watches the config file.
-     * @param workspaceService says which root the file is read from.
-     * @param readOnlyPolicy receives each config's `readOnly`.
-     * @param logger says when a config is applied and why a file was not.
-     */
-    constructor(
-        @inject(FileService) protected readonly files: FileService,
-        @inject(WorkspaceService) protected readonly workspaceService: WorkspaceService,
-        @inject(ReadOnlyPolicy) protected readonly readOnlyPolicy: ReadOnlyPolicy,
-        @inject(ILogger)
-        @named('yukibana:ConfigProvider')
-        protected readonly logger: ILogger,
-    ) {}
-
-    /**
-     * Waits for the workspace, applies its config, and from then on reloads whenever the workspace changes; a workspace
-     * change before the first config is applied is not followed.
-     *
-     * Resolves once the first config is applied. Rejects only if the file system fails when asked whether the file
-     * exists; a file that cannot be read or parsed is logged and the default applied instead.
-     */
-    async onStart(): Promise<void> {
-        await this.workspaceService.ready;
-        await this.reload();
-        this.workspaceService.onWorkspaceChanged(() => this.reload());
-    }
-
-    /**
-     * Stops watching the previous file, then applies the config of the current first root, and watches its file when
-     * there is one.
-     *
-     * A change to the file re-reads it without waiting, so two quick changes may be applied in the order their reads
-     * finish. A file created after this ran is not noticed until the workspace changes, since only an existing file is
-     * watched.
-     *
-     * Reloads are not awaited by the workspace listener, so they may overlap; only the latest one begun applies anything
-     * ({@link _generation}): an earlier one still waiting on the file system then resolves without applying or watching.
-     */
-    protected async reload(): Promise<void> {
-        const generation = ++this._generation;
-        this.toDisposeOnWorkspaceChanged.dispose();
-        const root = this.workspaceService.tryGetRoots()[0]?.resource;
-        if (root === undefined) {
-            this.applyDefault();
-            return;
-        }
-        const configURI = root.resolve(YUKIBANA_CONFIG_FILENAME);
-        const exists = await this.files.exists(configURI);
-        if (generation !== this._generation) {
-            return;
-        }
-        if (!exists) {
-            this.applyDefault();
-            return;
-        }
-        const read = async () => {
-            try {
-                const { value } = await this.files.read(configURI);
-                if (generation === this._generation) {
-                    this.apply(root, loadConfig(value));
-                }
-            } catch (e) {
-                if (generation === this._generation) {
-                    void this.logger.error(`Failed to load Yukibana configuration from '${configURI.toString()}: ${e}`, e);
-                    this.applyDefault();
-                }
-            }
-        };
-        this.toDisposeOnWorkspaceChanged.push(this.files.watch(configURI));
-        this.toDisposeOnWorkspaceChanged.push(
-            this.files.onDidFilesChange(e => {
-                if (e.contains(configURI)) {
-                    void read();
-                }
-            }),
-        );
-        await read();
-    }
+    /** What {@link ready} returns, resolved by the first {@link update}. */
+    protected readonly _ready = new Deferred<YukibanaConfig>();
 
     /**
      * The first config applied. It never rejects, and never resolves if {@link onStart} never runs.
@@ -139,25 +58,29 @@ export class ConfigProvider implements FrontendApplicationContribution {
         return this._config;
     }
 
-    /** What {@link ready} returns, resolved by the first {@link apply}. */
-    protected readonly _ready = new Deferred<YukibanaConfig>();
-
-    /** Applies {@link DEFAULT_CONFIG} with no root, so that nothing is read-only. */
-    protected applyDefault(): void {
-        this.apply(undefined, DEFAULT_CONFIG);
+    initialize(): void {
+        void Promise.all([this.workspaceConfigSource.ready, this.workspaceModeService.ready]).then(() => {
+            this.update();
+            this.workspaceConfigSource.onDidChange(() => this.update());
+            this.workspaceModeService.onDidChangeMode(() => this.update());
+        });
     }
 
-    /**
-     * Makes `config` the current config, hands its `readOnly` globs to {@link ReadOnlyPolicy} relative to `root` (none
-     * read-only when `root` is `undefined`), fires {@link onConfigChanged}, and resolves {@link ready} if this is the
-     * first.
-     */
-    protected apply(root: URI | undefined, config: YukibanaConfig): void {
+    protected update(): void {
+        const mode = this.workspaceModeService.mode;
+        const state = this.workspaceConfigSource.state;
+        const config = this.effectiveConfig(mode, state);
         this._config = config;
-        this.readOnlyPolicy.update(root, config.readOnly);
-        void this.logger.info('Configuration loaded');
+        this.readOnlyPolicy.update(mode === 'authoring' ? undefined : state.root, config.readOnly);
         this.onConfigChangeEmitter.fire(config);
-        this._ready.resolve(this._config);
+        this._ready.resolve(config);
+    }
+
+    protected effectiveConfig(mode: WorkspaceMode, state: WorkspaceConfigState): YukibanaConfig {
+        if (mode === 'authoring' || state.status !== 'loaded') {
+            return DEFAULT_CONFIG;
+        }
+        return state.file.kind === 'teacher' ? starterConfig(state.file.config) : state.file.config;
     }
 
     async getHash(): Promise<string> {

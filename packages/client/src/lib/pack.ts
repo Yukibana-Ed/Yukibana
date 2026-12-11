@@ -13,7 +13,7 @@
  */
 
 import { CONFIG_FILE, type AssignmentSettings } from '@yukibana/config';
-import { buildOutput, NEVER_SUBMITTED } from '@yukibana/config/lib/derive';
+import { buildOutput, NEVER_SUBMITTED } from '@yukibana/config/derive';
 import ignore, { type Ignore } from 'ignore';
 import { posix } from 'node:path';
 import { matcher } from './glob.js';
