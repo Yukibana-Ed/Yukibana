@@ -24,8 +24,8 @@
  */
 
 import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
-import { excludes, protectedPaths } from '@yukibana/config/lib/derive';
-import { sameStudentConfig } from '@yukibana/config/lib/utils';
+import { excludes, protectedPaths } from '@yukibana/config/derive';
+import { sameStudentConfig } from '@yukibana/config/utils';
 import { matcher } from './glob.js';
 import { escapes, unwrap } from './paths.js';
 import type { Entry } from './tar.js';

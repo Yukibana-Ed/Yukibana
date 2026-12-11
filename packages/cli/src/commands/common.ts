@@ -3,8 +3,8 @@
 
 import { type SessionStore, tokenProvider, YukibanaClient } from '@yukibana/client';
 import { CONFIG_FILE } from '@yukibana/config';
-import { assignmentSchema } from '@yukibana/config/lib/assignment';
-import { parse } from '@yukibana/config/lib/parsing';
+import { assignmentSchema } from '@yukibana/config/assignment';
+import { parse } from '@yukibana/config/parsing';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { defaultSessionPath, fileStore } from '../store.js';

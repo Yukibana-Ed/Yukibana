@@ -7,7 +7,7 @@
 
 import type { Entry } from '@yukibana/client';
 import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
-import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/lib/derive';
+import { buildOutput, excludes, IDE_STATE, starterConfig } from '@yukibana/config/derive';
 import { matcher } from './lib/glob.js';
 import { escapes } from './lib/paths.js';
 

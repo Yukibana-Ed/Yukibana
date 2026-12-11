@@ -2,7 +2,7 @@
  *  archives, publish them as a release. */
 
 import { sha256Hex, YukibanaClient } from '@yukibana/client';
-import { isProjectId } from '@yukibana/config/lib/utils';
+import { isProjectId } from '@yukibana/config/utils';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { build, commitOf, newReleaseId } from '../build.js';
