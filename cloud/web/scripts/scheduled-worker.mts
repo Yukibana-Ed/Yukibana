@@ -1,10 +1,11 @@
 // Gives the built Worker a `scheduled` handler, after `vite build`.
 //
-// The Cloudflare adapter writes a Worker with a `fetch` handler and nothing else, at wrangler.jsonc's `main`, and
-// offers no way to add another: a cron trigger (wrangler.jsonc `triggers`) on that Worker fails every run with "no
-// scheduled handler". So this moves the adapter's Worker aside, to `_sveltekit.js` beside it, and writes in its
-// place a Worker whose `fetch` is the adapter's and whose `scheduled` sends the app the request a schedule stands
-// for: today the one daily purge of archived projects (`POST /api/purge`). The work stays in the app, as routes, where
+// The Cloudflare adapter writes a Worker with a `fetch` handler and nothing else, at `.svelte-kit/cloudflare/worker/
+// index.js` (the `main` of the deploy configuration it writes beside it, which `wrangler deploy` reads by way of
+// `.wrangler/deploy/config.json`), and offers no way to add another: a cron trigger (wrangler.jsonc `triggers`) on that
+// Worker fails every run with "no scheduled handler". So this moves the adapter's Worker aside, to `_sveltekit.js`
+// beside it, and writes in its place a Worker whose `fetch` is the adapter's and whose `scheduled` sends the app the
+// request a schedule stands for: today the one daily purge of archived projects (`POST /api/purge`). The work stays in the app, as routes, where
 // the integration suite drives it; this file only knocks on the door.
 //
 // The request is a form from this site's own origin (`SITE_URL`), which is what the forgery check
@@ -12,16 +13,16 @@
 // schedule is the first thing an isolate serves. A failed purge throws, so the run shows as failed in Cloudflare's
 // cron log, with the app's answer.
 //
-// Run twice, it changes nothing the second time. `_sveltekit.js` is added to `.assetsignore`, as the adapter does for
-// `_worker.js`, so the Worker's code is never served as a static asset.
+// Run twice, it changes nothing the second time. The Worker's code is outside the static assets (`../client`), so none
+// of it is ever served as one.
 
-import { existsSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, '..', '.svelte-kit', 'cloudflare');
-const worker = join(out, '_worker.js');
+const out = join(here, '..', '.svelte-kit', 'cloudflare', 'worker');
+const worker = join(out, 'index.js');
 const app = join(out, '_sveltekit.js');
 const MARK = '// scheduled-worker.mts';
 
@@ -55,6 +56,3 @@ export default {
 `,
     );
 }
-const ignore = join(out, '.assetsignore');
-const ignored = existsSync(ignore) ? readFileSync(ignore, 'utf8') : '';
-if (!/^_sveltekit\.js$/m.test(ignored)) appendFileSync(ignore, '\n_sveltekit.js\n');

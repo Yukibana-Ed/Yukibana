@@ -10,7 +10,7 @@ import { startApp, type App } from './app.js';
 // A local database has no admin until its developer makes themselves one, so this suite makes a throwaway account an admin with the seed's
 // `tests.set_platform_role` and demotes it at the end, which leaves `app.bootstrap_admin` to the developer.
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 const ADMIN = `invite-admin-${randomUUID()}@example.com`;
 let app: App;
 

@@ -124,27 +124,19 @@ jobs:
           read -ra filters <<<"$FILTERS"
           pnpm "${filters[@]}" --filter='!@yukibana/ide' run --if-present build
 
-      # A pull request's Worker, for the Preview workflow to upload once a maintainer approves: bundled here, with the
-      # pull request's dependencies, since SvelteKit's output imports them by name and an upload that bundles would take
-      # them from main's checkout. Only for branches of this repository. A pull request with a migration gets one too: it
-      # runs against production's database without that migration, which is enough to look at a page.
-      - name: Bundle the preview
-        id: preview
+      # A pull request's Worker, for the Preview workflow to upload once a maintainer approves. The Cloudflare adapter
+      # has already bundled it, with the pull request's dependencies: `.svelte-kit/cloudflare/worker` holds the Worker's
+      # modules and the wrangler.json made from this pull request's wrangler.jsonc, `client` the static assets. Only for
+      # branches of this repository. A pull request with a migration gets one too: it runs against production's database
+      # without that migration, which is enough to look at a page.
+      - name: Upload the preview
         if: >-
           needs.plan.outputs.preview == 'true' && github.event_name == 'pull_request'
           && github.event.pull_request.head.repo.full_name == github.repository
-        working-directory: cloud/web
-        run: pnpm exec wrangler versions upload --dry-run --outdir .svelte-kit/preview-worker
-
-      # The bundle, and the static assets beside it that wrangler.jsonc's `assets` names.
-      - name: Upload the preview
-        if: steps.preview.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: cloud-web-preview
-          path: |
-            cloud/web/.svelte-kit/cloudflare/
-            cloud/web/.svelte-kit/preview-worker/
+          path: cloud/web/.svelte-kit/cloudflare/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 5

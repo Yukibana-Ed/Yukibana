@@ -17,7 +17,7 @@ import { startApp, type App } from './app.js';
 // forgery check, the routes, multipart, the wire format), with GitHub's key
 // set answered by a stand-in preloaded into the app (github-keys.ts).
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 let app: App | undefined;
 const archive = new Uint8Array(readFileSync(createRequire(import.meta.url).resolve('@yukibana/fixtures/repo.tar.gz')));
 const SHA = 'feedface' + '0'.repeat(24) + 'feedface';
