@@ -130,8 +130,74 @@ export function manifestProblems(config: TeacherConfig, read: (path: string) => 
                 if (hidden(p)) problems.push(`Cargo.toml lists the hidden workspace member "${p}"`);
             }
         }
+    } else if (config.kind === 'typescript-node' || config.kind === 'typescript-web') {
+        problems.push(...npmProblems(config.kind, read, hidden));
     } else {
         if (read('build.sbt') === undefined) problems.push('build.sbt is missing at the repository root');
     }
     return problems;
+}
+
+/** The manifest checks of an npm project (`typescript-node`, `typescript-web`): a `package.json` that parses, names
+ *  no hidden path in any of its strings (a script running `node --test tests/hidden/a.test.ts`, say), and a
+ *  `tsconfig.json` whose `files` names none either, since TypeScript reports a listed file that is missing. A
+ *  `typescript-web` page (p5.js or any other library) is served by Vite, so it also needs `vite` among its
+ *  dependencies, as the IDE runs the project's own Vite, never one of its own, and the page Vite serves
+ *  (`index.html`) unless a `vite.config` may put it elsewhere. Hidden tests must be found by `node
+ *  --test`'s own patterns (`**\/*.test.ts` and the like) or by a glob, never by name. */
+function npmProblems(kind: 'typescript-node' | 'typescript-web', read: (path: string) => string | undefined, hidden: (path: string) => boolean): string[] {
+    const problems: string[] = [];
+    const text = read('package.json');
+    if (text === undefined) return ['package.json is missing at the repository root'];
+    let manifest: unknown;
+    try {
+        manifest = JSON.parse(text);
+    } catch {
+        return ['package.json is not valid JSON'];
+    }
+    for (const value of stringsOf(manifest)) {
+        for (const word of value.split(/[\s"'=]+/)) {
+            const path = word.replace(/^\.\//, '');
+            if (path !== '' && hidden(path)) problems.push(`package.json names the hidden path "${path}"; hidden tests must be auto-discovered`);
+        }
+    }
+    const tsconfig = read('tsconfig.json');
+    if (tsconfig !== undefined) {
+        // tsconfig.json allows comments and trailing commas; only a `files` list that parses is checked.
+        const files = /"files"\s*:\s*\[([^\]]*)\]/.exec(tsconfig);
+        for (const m of (files?.[1] ?? '').matchAll(/"([^"]+)"/g)) {
+            const path = (m[1] ?? '').replace(/^\.\//, '');
+            if (hidden(path)) problems.push(`tsconfig.json lists the hidden file "${path}" in "files"`);
+        }
+    }
+    if (kind === 'typescript-web') {
+        // The IDE serves the page with the project's own Vite, which reads its vite.config: one may move the page
+        // (`root`), so the page is only looked for at the root when there is none. p5 itself is the starter's choice.
+        const config = VITE_CONFIGS.some(name => read(name) !== undefined);
+        if (!config && read('index.html') === undefined) problems.push('index.html is missing at the repository root: Vite serves the page from it');
+        if (!dependenciesOf(manifest).has('vite')) problems.push('package.json does not depend on vite, which the IDE serves the page with');
+    }
+    return problems;
+}
+
+/** The names Vite finds its config by, at the project root. */
+const VITE_CONFIGS = ['vite.config.ts', 'vite.config.mts', 'vite.config.cts', 'vite.config.js', 'vite.config.mjs', 'vite.config.cjs'];
+
+/** Every string in a parsed JSON value, keys excluded. */
+function stringsOf(value: unknown): string[] {
+    if (typeof value === 'string') return [value];
+    if (Array.isArray(value)) return value.flatMap(stringsOf);
+    if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(stringsOf);
+    return [];
+}
+
+/** The package names a parsed `package.json` depends on, in `dependencies` or `devDependencies`. */
+function dependenciesOf(manifest: unknown): Set<string> {
+    const names = new Set<string>();
+    if (typeof manifest !== 'object' || manifest === null) return names;
+    for (const field of ['dependencies', 'devDependencies'] as const) {
+        const deps: unknown = field in manifest ? Reflect.get(manifest, field) : undefined;
+        if (typeof deps === 'object' && deps !== null) for (const name of Object.keys(deps)) names.add(name);
+    }
+    return names;
 }

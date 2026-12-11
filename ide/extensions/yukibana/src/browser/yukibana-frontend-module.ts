@@ -26,6 +26,7 @@ import { bindLanguageProviderContributions } from './languages/provider-contribu
 import { YukibanaAIIdeActivationService } from './yukibana-ai-ide-activation-service';
 import { AssignmentDetailsContribution, AssignmentDetailsService } from './yukibana-assignment-dialog';
 import { CleanupFrontendContribution } from './yukibana-cleanup-contribution';
+import { answerRunInTerminalAsVsCode } from './yukibana-debug-terminal-fix';
 import { YukibanaCommandContribution, YukibanaMenuContribution } from './yukibana-contribution';
 import { bindLayout } from './yukibana-layout-contribution';
 import { YukibanaMessageMiddlewareContribution, YukibanaMessageService } from './yukibana-message-service';
@@ -39,13 +40,15 @@ import { DefaultWorkspaceModeResolver, YukibanaWorkspaceModeService } from './yu
 /**
  * The Yukibana extension's frontend: the config and the read-only policy, the assignment pane, and what replaces
  * Theia's own services to follow the config (layout, problems, AI activation, file writes, plugin views, messages,
- * language providers, the toolbar), plus the telemetry of typing.
+ * language providers, the toolbar), plus the telemetry of typing, and the answer debuggers get when they run a
+ * program in the terminal ({@link answerRunInTerminalAsVsCode}).
  *
  * - Requires: loaded after the Theia modules whose bindings it rebinds (`ProblemManager`, `ProblemContribution`,
  *   `AIIdeActivationServiceImpl`, `RemoteFileSystemProvider`, `ShellLayoutRestorer`, `PluginViewRegistry`); rebinding
  *   one that is not bound throws when the container loads this module.
  */
 export default new ContainerModule((bind, unbind, isBound, rebind) => {
+    answerRunInTerminalAsVsCode();
     bindConfig(bind);
 
     bind(CommandContribution).to(YukibanaCommandContribution);

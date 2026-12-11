@@ -248,6 +248,9 @@ catalogs:
     '@theia/outline-view':
       specifier: 1.77.0
       version: 1.77.0
+    '@theia/output':
+      specifier: 1.77.0
+      version: 1.77.0
     '@theia/playwright':
       specifier: 1.77.0
       version: 1.77.0
@@ -267,6 +270,9 @@ catalogs:
       specifier: 1.77.0
       version: 1.77.0
     '@theia/search-in-workspace':
+      specifier: 1.77.0
+      version: 1.77.0
+    '@theia/task':
       specifier: 1.77.0
       version: 1.77.0
     '@theia/telemetry':
@@ -360,6 +366,9 @@ catalogs:
       specifier: workspace:*
       version: workspace:*
     '@yukibana/ide-telemetry-ext':
+      specifier: workspace:*
+      version: workspace:*
+    '@yukibana/ide-typescript-lang-ext':
       specifier: workspace:*
       version: workspace:*
     '@yukibana/ide-updater-ext':
@@ -708,6 +717,9 @@ importers:
       '@yukibana/ide-telemetry-ext':
         specifier: 'catalog:'
         version: link:../extensions/yukibana-telemetry
+      '@yukibana/ide-typescript-lang-ext':
+        specifier: 'catalog:'
+        version: link:../extensions/langs/typescript
     devDependencies:
       '@theia/cli':
         specifier: 'catalog:'
@@ -873,6 +885,9 @@ importers:
       '@yukibana/ide-telemetry-ext':
         specifier: 'catalog:'
         version: link:../extensions/yukibana-telemetry
+      '@yukibana/ide-typescript-lang-ext':
+        specifier: 'catalog:'
+        version: link:../extensions/langs/typescript
       '@yukibana/ide-updater-ext':
         specifier: 'catalog:'
         version: link:../extensions/yukibana-updater
@@ -923,6 +938,55 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+
+  ide/extensions/langs/typescript:
+    dependencies:
+      '@theia/core':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+      '@theia/debug':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/filesystem':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/output':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/task':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/toolbar':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/workspace':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../../../../packages/config
+      '@yukibana/ide-ext':
+        specifier: 'catalog:'
+        version: link:../../yukibana
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      '@yukibana/ide':
+        specifier: 'catalog:'
+        version: link:../../..
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      rimraf:
+        specifier: 'catalog:'
+        version: 6.1.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   ide/extensions/yukibana:
     dependencies:

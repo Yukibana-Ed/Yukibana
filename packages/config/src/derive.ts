@@ -27,10 +27,18 @@ export const NEVER_SUBMITTED: readonly string[] = ['.git', IDE_STATE, '**/node_m
 /** What each build system leaves lying around that no archive carries,
  *  starter, teacher or submission. A teacher builds from their working
  *  tree, not from git, so this is what keeps a local `target/` out of a
- *  release. Paths at the root only. */
+ *  release. Paths at the root only.
+ *
+ *  An npm project's `node_modules` is here as well as in `NEVER_SUBMITTED`:
+ *  that list only keeps it out of a submission, and a teacher's installed
+ *  packages (hundreds of megabytes, some built for their machine alone) must
+ *  not reach a starter either. The IDE installs them from the lockfile. */
+const NPM_OUTPUT: readonly string[] = ['node_modules', 'dist', 'coverage', '*.tsbuildinfo'];
 const KIND_OUTPUT: Record<Kind, readonly string[]> = {
     'rust-cargo': ['target'],
     'scala-sbt': ['target', 'project/target', 'project/project', '.bsp', '.bloop', '.metals', '.scala-build', '.idea'],
+    'typescript-node': NPM_OUTPUT,
+    'typescript-web': NPM_OUTPUT,
 };
 
 /** Returns the root paths the build of a `kind` project leaves, which no archive carries. */

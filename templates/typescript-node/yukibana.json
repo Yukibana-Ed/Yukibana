@@ -1,0 +1,8 @@
+{
+  "$schema": "https://cloud.yukibana.dev/schema/yukibana.json",
+  "version": 1,
+  "kind": "typescript-node",
+  "openFiles": ["src/main.ts"],
+  "readOnly": ["tests/**", "package.json", "package-lock.json", "tsconfig.json", "yukibana.json"],
+  "hidden": ["tests/hidden"]
+}
