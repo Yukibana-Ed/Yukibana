@@ -59,9 +59,11 @@ export class ConfigProvider implements FrontendApplicationContribution {
     }
 
     initialize(): void {
-        this.workspaceConfigSource.onDidChange(() => this.update());
-        this.workspaceModeService.onDidChangeMode(() => this.update());
-        void Promise.all([this.workspaceConfigSource.ready, this.workspaceModeService.ready]).then(() => this.update());
+        void Promise.all([this.workspaceConfigSource.ready, this.workspaceModeService.ready]).then(() => {
+            this.update();
+            this.workspaceConfigSource.onDidChange(() => this.update());
+            this.workspaceModeService.onDidChangeMode(() => this.update());
+        });
     }
 
     protected update(): void {
