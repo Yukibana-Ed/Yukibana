@@ -6,8 +6,8 @@ import { isProjectId } from '@yukibana/config/lib/utils';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { build, commitOf, newReleaseId } from '../build.js';
-import { ciPlanOf, publishModeOf } from '../lib/publish.js';
 import { requestOidcToken } from '../oidc.js';
+import { ciPlanOf, publishModeOf } from '../publish.js';
 import { accessTokenFor, configProjectOf, fail, projectOf, registryUrl, type Invocation } from './common.js';
 
 /** `check`, `build` and `publish`: the same build, then nothing, a write,

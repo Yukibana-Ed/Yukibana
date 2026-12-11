@@ -20,7 +20,7 @@ yukibana --help
 `npx @yukibana/cli <command>` runs it without installing. The website's
 `reference/cli.mdx` is the install guide users see, with an npm and a pnpm
 tab. To run the CLI from this checkout, `pnpm setup:cli` builds it into
-`packages/cli/lib/index.js`.
+`packages/cli/dist/index.js`.
 
 ## Logging in
 

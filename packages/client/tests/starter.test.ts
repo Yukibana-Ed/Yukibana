@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'vitest';
-import { manifestProblems, planStarter, planTeacher } from '../src/lib/starter.js';
+import { manifestProblems, planStarter, planTeacher } from '../src/starter.js';
 
 const text = (s: string) => new TextEncoder().encode(s);
 const file = (path: string, body: string): Entry => ({ path, type: 'file', mode: 0o644, mtime: 1, data: text(body) });
