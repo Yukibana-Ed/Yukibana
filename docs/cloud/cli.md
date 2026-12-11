@@ -179,6 +179,7 @@ for reads). The shapes are `cloud/web/src/lib/api.ts`.
 | | |
 | --- | --- |
 | `GET /api/auth/config` | the Auth server and its publishable key, for a login |
+| `POST /api/auth/logout` | ends the bearer's session; `{ "ended" }`, bearer only |
 | `GET /api/me` | |
 | `GET /api/editions` | |
 | `GET /api/editions/{id}/members` | |
