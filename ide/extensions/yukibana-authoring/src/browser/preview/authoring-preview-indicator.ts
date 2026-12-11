@@ -4,7 +4,7 @@ import { ColorContribution } from '@theia/core/lib/browser/color-application-con
 import { ColorRegistry } from '@theia/core/lib/browser/color-registry';
 import { ContextKeyService } from '@theia/core/lib/browser/context-key-service';
 import { inject, injectable } from '@theia/core/shared/inversify';
-import { AUTHORING_PREVIEW_SOURCE_PREFERENCE_ID } from '../common/authoring-preference-contribution';
+import { AUTHORING_PREVIEW_SOURCE_PREFERENCE_ID } from '../../common/authoring-preference-contribution';
 
 export const CONTEXT_KEY_ID = 'yukibana.isPreview';
 
