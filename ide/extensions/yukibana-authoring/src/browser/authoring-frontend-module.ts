@@ -9,9 +9,9 @@ import { ColorContribution } from '@theia/core/lib/browser/color-application-con
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { WorkspaceModeResolver } from '@yukibana/ide-ext/lib/common/yukibana-workspace-mode-resolver';
 import { AuthoringPreferences, AuthoringPreferencesSchema } from '../common/authoring-preference-contribution';
-import { AuthoringPreviewCommandContribution } from './authoring-preview-command';
-import { AuthoringPreviewIndicator } from './authoring-preview-indicator';
 import { AuthoringWorkspaceModeResolver } from './authoring-workspace-mode-resolver';
+import { AuthoringPreviewCommandContribution } from './preview/authoring-preview-command';
+import { AuthoringPreviewIndicator } from './preview/authoring-preview-indicator';
 
 export default new ContainerModule(bind => {
     bind(AuthoringPreferences)
