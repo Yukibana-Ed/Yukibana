@@ -2,16 +2,18 @@
  * SPDX-License-Identifier: MIT
  */
 import '../../src/browser/style/download-project-dialog.css';
-import '../../src/browser/welcome/style/welcome.css';
 import '../../src/browser/update/style/update.css';
+import '../../src/browser/welcome/style/welcome.css';
 
 import { CommandContribution, MenuContribution, ResourceResolver } from '@theia/core';
 import { bindViewContribution, FrontendApplicationContribution, OpenHandler, RemoteConnectionProvider, ServiceConnectionProvider, WidgetFactory } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { ContainerModule } from '@theia/core/shared/inversify';
+import { MergeEditorFactory } from '@theia/scm/lib/browser/merge-editor/merge-editor-module';
 import { SubmissionTarget } from '@yukibana/ide-submission-ext/lib/common/submission-target';
 import { CloudAuth, cloudAuthPath, CloudService, cloudServicePath } from '../common/cloud-protocol';
 import { openWorkspacesPath, OpenWorkspacesServer } from '../common/open-workspaces-protocol';
+import { UpdateService, updateServicePath } from '../common/update-protocol';
 import { CloudAccountMenuContribution } from './cloud-account-menu';
 import { CloudAccountService } from './cloud-account-service';
 import { AuthClientImpl } from './cloud-auth-client';
@@ -19,18 +21,16 @@ import { CloudSubmissionTarget } from './cloud-submission-target';
 import { LoginCommandContribution } from './command-contribution';
 import { OpenWorkspacesClientImpl, OpenWorkspacesContribution } from './open-workspaces-client';
 import { ProjectLocations } from './project-locations';
+import { AssignmentUpdates } from './update/assignment-updates';
+import { UpdateCheck } from './update/update-check';
+import { UpdateContribution } from './update/update-contribution';
+import { UpdateMergeEditorFactory } from './update/update-merge-editor';
+import { UpdateResourceResolver } from './update/update-resource';
+import { UpdateWidget } from './update/update-widget';
 import { WelcomeContribution } from './welcome/welcome-contribution';
 import { WelcomeWidget } from './welcome/welcome-widget';
 import { YukibanaProjectOpener } from './yukibana-project-opener';
 import { YukibanaOpenHandler } from './yukibana-url-handler';
-import { UpdateService, updateServicePath } from '../common/update-protocol';
-import { AssignmentUpdates } from './update/assignment-updates';
-import { UpdateCheck } from './update/update-check';
-import { UpdateMergeEditorFactory } from './update/update-merge-editor';
-import { MergeEditorFactory } from '@theia/scm/lib/browser/merge-editor/merge-editor-module';
-import { UpdateContribution } from './update/update-contribution';
-import { UpdateResourceResolver } from './update/update-resource';
-import { UpdateWidget } from './update/update-widget';
 
 /**
  * The cloud extension's frontend: the account and its status bar menu, the login commands, the cloud submission target,
@@ -62,10 +62,10 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
         .inSingletonScope();
 
     bind(CloudSubmissionTarget).toSelf().inSingletonScope();
-    bind(SubmissionTarget).to(CloudSubmissionTarget);
+    bind(SubmissionTarget).toService(CloudSubmissionTarget);
 
     bind(YukibanaOpenHandler).toSelf().inSingletonScope();
-    bind(OpenHandler).to(YukibanaOpenHandler);
+    bind(OpenHandler).toService(YukibanaOpenHandler);
 
     bind(OpenWorkspacesClientImpl).toSelf().inSingletonScope();
     bind(OpenWorkspacesServer)

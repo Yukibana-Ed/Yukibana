@@ -28,7 +28,7 @@
     "@theia/test": "catalog:",
     "@theia/toolbar": "catalog:",
     "@theia/workspace": "catalog:",
-    "@yukibana/client": "catalog:"
+    "@yukibana/config": "catalog:"
   },
   "devDependencies": {
     "@types/micromatch": "catalog:",

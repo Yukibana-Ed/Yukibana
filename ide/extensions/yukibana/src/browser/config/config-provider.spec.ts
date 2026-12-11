@@ -40,7 +40,7 @@ function createMockFileService(files: Record<string, string>): MockFileService {
     const changeEmitter = new Emitter<FileChangesEvent>();
     return {
         exists: async (resource: URI): Promise<boolean> => resource.toString() in files,
-        read: async (resource: URI, options?: ReadTextFileOptions): Promise<TextFileContent> => {
+        read: async (resource: URI, _options?: ReadTextFileOptions): Promise<TextFileContent> => {
             const doc = files[resource.toString()];
             if (doc === undefined) {
                 throw new Error();
@@ -56,7 +56,7 @@ function createMockFileService(files: Record<string, string>): MockFileService {
                 value: doc,
             };
         },
-        watch: (resource: URI, options: WatchOptions): Disposable => Disposable.create(() => watched.delete(resource.toString())),
+        watch: (resource: URI, _options: WatchOptions): Disposable => Disposable.create(() => watched.delete(resource.toString())),
         onDidFilesChange: changeEmitter.event,
         write: (resource: URI, content: string) => {
             const path = resource.toString();
@@ -136,7 +136,7 @@ function setup(initialRoot?: URI): MockServices {
     const workspaceService = createMockWorkspaceService();
     const logger = new MockLogger();
     const provider = new ConfigProvider(fileService as unknown as FileService, workspaceService as unknown as WorkspaceService, readOnlyPolicy, logger);
-    if (!!initialRoot) {
+    if (initialRoot !== undefined) {
         workspaceService.setRoot(initialRoot);
     }
     workspaceService.markReady();
@@ -147,6 +147,10 @@ function setup(initialRoot?: URI): MockServices {
         logger,
         provider,
     };
+}
+
+function simpleConfig(projectId: string) {
+    return `{"version":1,"projectId": "${projectId}"}`;
 }
 
 describe('ConfigProvider', () => {
@@ -182,7 +186,7 @@ describe('ConfigProvider', () => {
 
     it('should load a valid config file', async () => {
         const { provider, fileService } = setup(root);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
         await provider.onStart();
 
         const config = await provider.ready;
@@ -193,12 +197,12 @@ describe('ConfigProvider', () => {
 
     it('should reload if the config has changed', async () => {
         const { provider, fileService } = setup(root);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
         await provider.onStart();
 
         await provider.ready;
         const configChanged = Event.toPromise(provider.onConfigChanged);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${NEW_PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(NEW_PROJECT_ID));
         const newConfig = await configChanged;
         const defaultConfig = DEFAULT_CONFIG;
         expect(newConfig).to.deep.equal({ ...defaultConfig, projectId: NEW_PROJECT_ID });
@@ -208,8 +212,8 @@ describe('ConfigProvider', () => {
     it('should reload if the workspace root has changed', async () => {
         const root2 = new URI('file:///root2');
         const { provider, fileService, workspaceService } = setup(root);
-        fileService.write(root.resolve('yukibana.json'), `{"projectId": "${PROJECT_ID}"}`);
-        fileService.write(root2.resolve('yukibana.json'), `{"projectId": "${NEW_PROJECT_ID}"}`);
+        fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
+        fileService.write(root2.resolve('yukibana.json'), simpleConfig(NEW_PROJECT_ID));
         await provider.onStart();
 
         await provider.ready;

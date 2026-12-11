@@ -19,8 +19,10 @@
     "@theia/ai-anthropic": "catalog:",
     "@theia/ai-chat": "catalog:",
     "@theia/ai-chat-ui": "catalog:",
+    "@theia/ai-code-completion": "catalog:",
     "@theia/ai-core": "catalog:",
     "@theia/ai-ide": "catalog:",
+    "@theia/ai-openai": "catalog:",
     "@theia/core": "catalog:",
     "@theia/debug": "catalog:",
     "@theia/editor": "catalog:",
@@ -45,6 +47,7 @@
     "@theia/workspace": "catalog:",
     "@yukibana/ide-cloud-ext": "catalog:",
     "@yukibana/ide-ext": "catalog:",
+    "@yukibana/ide-i18n-ext": "catalog:",
     "@yukibana/ide-launcher-ext": "catalog:",
     "@yukibana/ide-product-ext": "catalog:",
     "@yukibana/ide-scala-lang-ext": "catalog:",
@@ -58,7 +61,7 @@
     "@theia/bundle-plugin": "catalog:",
     "@theia/cli": "catalog:",
     "@yukibana/ide": "catalog:",
-    "electron": "42.8.1",
+    "electron": "44.9.1",
     "electron-builder": "catalog:",
     "esbuild": "catalog:",
     "typescript": "catalog:"
@@ -100,6 +103,8 @@
     },
     "backend": {
       "config": {
+        "frontendConnectionTimeout": -1,
+        "startupTimeout": -1,
         "configurationFolder": ".yukibana"
       }
     }

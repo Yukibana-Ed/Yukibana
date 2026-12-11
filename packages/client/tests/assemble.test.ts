@@ -1,8 +1,9 @@
-import { test } from 'vitest';
+import { parseTeacherSettings } from '@yukibana/config';
+import { starterConfig } from '@yukibana/config/lib/derive';
 import assert from 'node:assert/strict';
+import { test } from 'vitest';
 import { assemble, submissionRoot, tampered } from '../src/lib/assemble.js';
 import type { Entry } from '../src/lib/tar.js';
-import { starterConfig, parseConfig } from '../src/lib/yukibana.js';
 
 const text = (s: string) => new TextEncoder().encode(s);
 const file = (path: string, body: string): Entry => ({ path, type: 'file', mode: 0o644, mtime: 1, data: text(body) });
@@ -11,10 +12,10 @@ const body = (entries: readonly Entry[], path: string) => {
     return e === undefined ? undefined : new TextDecoder().decode(e.data);
 };
 
-const CONFIG = '{"version":1,"kind":"scala-sbt","readOnly":["tests/*","README.md","yukibana.json"],"hidden":["tests/hidden"]}';
-const parsed = parseConfig(CONFIG);
+const CONFIG = '{"version":1,"kind":"scala-sbt","projectId":"01a0b563-aeff-7c42-ae73-5aab2f2b5a01","readOnly":["tests/*","README.md","yukibana.json"],"hidden":["tests/hidden"]}';
+const parsed = parseTeacherSettings(CONFIG);
 if (!parsed.ok) throw new Error(parsed.error);
-const studentCopy = starterConfig(parsed.config, '01a0b563-aeff-7c42-ae73-5aab2f2b5a01', null);
+const studentCopy = JSON.stringify(starterConfig(parsed.settings), undefined, 2) + '\n';
 
 /** The teacher archive: the whole project in its folder. */
 const teacher: Entry[] = [
@@ -141,7 +142,7 @@ test('a student who started from an old release and changed its read-only file i
 });
 
 test('a starter copy naming its release is not a change to yukibana.json', () => {
-    const stamped = starterConfig(parsed.config, '01a0b563-aeff-7c42-ae73-5aab2f2b5a01', '01a0b563-aeff-7c42-ae73-5aab2f2b5a5c');
+    const stamped = JSON.stringify(starterConfig(parsed.settings, '01a0b563-aeff-7c42-ae73-5aab2f2b5a5c'), undefined, 2) + '\n';
     const sub = honest().map(e => (e.path === 'yukibana.json' ? file(e.path, stamped) : e));
     const made = assemble(sub, teacher);
     assert.ok(made.ok);

@@ -6,7 +6,8 @@ import { EnvVariablesServer } from '@theia/core/lib/common/env-variables';
 import { FileUri } from '@theia/core/lib/node';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
 import { Change, Entry, Folder, FolderEntry, isText, matcher, onlyTheStamp, planUpdate, readArchive, submissionRoot, UpdatePlan, Version, wantedPaths } from '@yukibana/client';
-import { buildOutput, Config, CONFIG_FILE, NEVER_SUBMITTED, parseConfig } from '@yukibana/client/config';
+import { CONFIG_FILE, parseStudentSettings, StudentConfig } from '@yukibana/config';
+import { buildOutput, NEVER_SUBMITTED } from '@yukibana/config/lib/derive';
 import * as fs from 'fs';
 import * as path from 'path';
 import { messageOf } from '../../common/errors';
@@ -86,7 +87,7 @@ export class UpdateServiceImpl implements UpdateService {
             try {
                 return await this.updateNow(root, to.toLowerCase(), confirmed);
             } catch (e) {
-                this.logger.error(`Update of ${root} to ${to} failed`, e);
+                void this.logger.error(`Update of ${root} to ${to} failed`, e);
                 // Put back what it wrote now, before anything plans over a half-written folder
                 const reason = await this.rollBackIfApplying(root).then(
                     () => messageOf(e),
@@ -136,7 +137,7 @@ export class UpdateServiceImpl implements UpdateService {
                 await journal.rollBack(manifest);
                 return { kind: 'undone', state: await this.checkNow(root) };
             } catch (e) {
-                this.logger.error(`Undo in ${root} failed`, e);
+                void this.logger.error(`Undo in ${root} failed`, e);
                 return { kind: 'failed', reason: messageOf(e) };
             }
         });
@@ -168,7 +169,7 @@ export class UpdateServiceImpl implements UpdateService {
         if (manifest?.state !== 'applying') {
             return false;
         }
-        this.logger.warn(`Rolling back the unfinished update of ${root} to ${manifest.to}`);
+        void this.logger.warn(`Rolling back the unfinished update of ${root} to ${manifest.to}`);
         await journal.rollBack(manifest);
         return true;
     }
@@ -207,7 +208,7 @@ export class UpdateServiceImpl implements UpdateService {
             // Nothing the student receives changed (a commit to hidden tests, say): move the stamp and say nothing
             // A starter always has one: `fetchStarter` refuses one whose config does not name its release
             await this.place(root, CONFIG_FILE, fileIn(await this.starter(current), CONFIG_FILE)!);
-            this.logger.info(`Moved the stamp of ${root} to ${current}: nothing else changed`);
+            void this.logger.info(`Moved the stamp of ${root} to ${current}: nothing else changed`);
             return known;
         }
         return { ...known, available: { from: stamp.releaseId, to: current, projectTitle: project.title, decided: planned.decided, pending: planned.pending } };
@@ -260,7 +261,7 @@ export class UpdateServiceImpl implements UpdateService {
         }
         manifest.state = 'done';
         await journal.save(manifest);
-        this.logger.info(`Updated ${root} from ${manifest.from} to ${to}: ${manifest.decided.length} written, ${manifest.pending.length} left to the student`);
+        void this.logger.info(`Updated ${root} from ${manifest.from} to ${to}: ${manifest.decided.length} written, ${manifest.pending.length} left to the student`);
         return { kind: 'updated', state: await this.checkNow(root) };
     }
 
@@ -365,11 +366,11 @@ export class UpdateServiceImpl implements UpdateService {
 /** Returns the stamp of the folder at `root`, or `undefined` when it is not a stamped Yukibana project. */
 async function stampOf(root: string): Promise<Stamp | undefined> {
     const text = await fs.promises.readFile(path.join(root, CONFIG_FILE), 'utf8').catch(() => undefined);
-    const parsed = text === undefined ? undefined : parseConfig(text);
-    if (!parsed?.ok || parsed.config.projectId === null || parsed.config.releaseId === null) {
+    const parsed = text === undefined ? undefined : parseStudentSettings(text);
+    if (!parsed?.ok || parsed.settings.projectId === null || parsed.settings.releaseId === null || parsed.settings.releaseId === undefined) {
         return undefined;
     }
-    return { projectId: parsed.config.projectId, releaseId: parsed.config.releaseId.toLowerCase() };
+    return { projectId: parsed.settings.projectId, releaseId: parsed.settings.releaseId.toLowerCase() };
 }
 
 /** Returns the file at `file` of a starter's `entries`, or `undefined` when it has none. */
@@ -379,10 +380,10 @@ function fileIn(entries: readonly Entry[], file: string): Version | undefined {
 }
 
 /** Returns the parsed `yukibana.json` of a starter's `entries`, or `undefined` when it has none that parses. */
-function configIn(entries: readonly Entry[]): Config | undefined {
+function configIn(entries: readonly Entry[]): StudentConfig | undefined {
     const config = fileIn(entries, CONFIG_FILE);
-    const parsed = config && parseConfig(new TextDecoder().decode(config.data));
-    return parsed?.ok ? parsed.config : undefined;
+    const parsed = config && parseStudentSettings(new TextDecoder().decode(config.data));
+    return parsed?.ok ? parsed.settings : undefined;
 }
 
 /** Returns the row the frontend is shown for `change`, where the folder holds `mine`. */

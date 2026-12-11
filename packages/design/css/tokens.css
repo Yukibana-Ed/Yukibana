@@ -31,6 +31,9 @@
     --yk-code-string: light-dark(oklch(46% 0.1 165), oklch(82% 0.1 165));
     --yk-code-number: light-dark(oklch(52% 0.13 55), oklch(82% 0.11 65));
     --yk-code-comment: light-dark(oklch(47% 0.018 260), oklch(68% 0.0144 260));
+    --yk-code-current-line: light-dark(oklch(93.87% 0.0092 258.3), oklch(22.45% 0.0156 256.8));
+    --yk-code-selection: light-dark(oklch(50% 0.11 245 / 0.2), oklch(80% 0.09 240 / 0.25));
+    --yk-code-suggestion: light-dark(oklch(91% 0.04 245), oklch(30% 0.05 245));
     --yk-chip-blue-bg: light-dark(oklch(93.5% 0.045 238), oklch(30% 0.06 238));
     --yk-chip-blue-fg: light-dark(oklch(38% 0.1 238), oklch(88% 0.07 238));
     --yk-chip-violet-bg: light-dark(oklch(93.5% 0.045 300), oklch(30% 0.06 300));

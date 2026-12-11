@@ -4,7 +4,7 @@
 import { DisposableCollection, ILogger } from '@theia/core';
 import { inject, injectable, named, postConstruct } from '@theia/core/shared/inversify';
 import { AuthClient, CloudAccount, CloudAuth, LoginResult } from '../common/cloud-protocol';
-import { CloudClient, isRefused } from './cloud-client';
+import { CloudAccountLookup } from './cloud-account-lookup';
 import { CloudSessionManager, OpenLoginUrl } from './cloud-session-manager';
 
 /**
@@ -15,8 +15,7 @@ import { CloudSessionManager, OpenLoginUrl } from './cloud-session-manager';
 export class CloudAuthImpl implements CloudAuth {
     /** The IDE's one session, shared by every window. */
     @inject(CloudSessionManager) protected readonly service!: CloudSessionManager;
-    /** The registry, asked as whoever the session is for. */
-    @inject(CloudClient) protected readonly cloudClient!: CloudClient;
+    @inject(CloudAccountLookup) protected readonly accountLookup!: CloudAccountLookup;
     /** Where a session forgotten because the registry refused it is written down. */
     @inject(ILogger) @named('yukibana:CloudAuth') protected readonly logger!: ILogger;
     private client?: AuthClient;
@@ -62,25 +61,7 @@ export class CloudAuthImpl implements CloudAuth {
         return this.service.logout();
     }
 
-    /**
-     * Returns the account the registry knows the session as; see {@link CloudAuth.whoAmI}.
-     *
-     * Asks the registry only when a session is kept, so being logged out costs no request.
-     */
-    async whoAmI(): Promise<CloudAccount | undefined> {
-        if (!(await this.service.isLoggedIn())) {
-            return undefined;
-        }
-        try {
-            return await this.cloudClient.me();
-        } catch (e) {
-            if (isRefused(e)) {
-                // A session that can no longer be used would otherwise block logging in again
-                this.logger.info(`Forgetting a session the registry no longer accepts: ${e.message}`);
-                await this.service.forget();
-                return undefined;
-            }
-            throw e;
-        }
+    whoAmI(): Promise<CloudAccount | undefined> {
+        return this.accountLookup.whoAmI();
     }
 }

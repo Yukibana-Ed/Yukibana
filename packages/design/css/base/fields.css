@@ -1,6 +1,7 @@
 /* Fields: outlined, label on top, never fully round (long text looks cramped in a pill). On a wide settings page the
-   label may sit beside the field; it moves back on top on a phone. Focus is the ink ring, as everywhere: a green border
-   was too small a change to see (1.6:1 from the unfocused border in the light theme). */
+   label may sit beside the field; it moves back on top on a phone. Focus turns the border ink (core.css), not the
+   ring: a click into a field counts as visible focus too, and the ring was too much for every click. Not green: a green
+   border was too small a change to see (1.6:1 from the unfocused border in the light theme); ink is 5:1. */
 .yk-field {
     display: grid;
     gap: 4px;
@@ -21,6 +22,9 @@
     border-radius: var(--yk-radius-md);
     padding: 7px 11px;
     min-width: 0;
+}
+.yk-input:focus-visible {
+    border-color: var(--yk-ink);
 }
 .yk-field[data-invalid] .yk-input {
     border-color: var(--yk-danger);

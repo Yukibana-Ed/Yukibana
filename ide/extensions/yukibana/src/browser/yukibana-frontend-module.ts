@@ -3,7 +3,7 @@
  */
 import { AIIdeActivationServiceImpl } from '@theia/ai-ide/lib/browser/ai-ide-activation-service';
 import { ApplicationShell, ApplicationShellOptions, bindViewContribution, FrontendApplicationContribution, WidgetFactory } from '@theia/core/lib/browser';
-import { bindContribution, bindContributionProvider, CommandContribution, FilterContribution, MenuContribution, MessageService } from '@theia/core/lib/common';
+import { bindContributionProvider, CommandContribution, MenuContribution, MessageService } from '@theia/core/lib/common';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { RemoteFileSystemProvider } from '@theia/filesystem/lib/common/remote-file-system-provider';
 import { ProblemContribution } from '@theia/markers/lib/browser/problem/problem-contribution';
@@ -15,12 +15,12 @@ import { AssignmentResolver } from './assignment/assignment-resolver';
 import { bindConfig } from './config/config-contribution';
 import { bindLanguageProviderContributions } from './languages/provider-contributions';
 import { YukibanaAIIdeActivationService } from './yukibana-ai-ide-activation-service';
+import { AssignmentDetailsContribution, AssignmentDetailsService } from './yukibana-assignment-dialog';
 import { CleanupFrontendContribution } from './yukibana-cleanup-contribution';
 import { YukibanaCommandContribution, YukibanaMenuContribution } from './yukibana-contribution';
-import { YukibanaFilterContribution } from './yukibana-filter-contribution';
 import { bindLayout } from './yukibana-layout-contribution';
 import { YukibanaMessageMiddlewareContribution, YukibanaMessageService } from './yukibana-message-service';
-import { YukibanaProblemContributioun } from './yukibana-problem-contribution';
+import { YukibanaProblemCommandContribution, YukibanaProblemContribution } from './yukibana-problem-contribution';
 import { YukibanaProblemManager } from './yukibana-problem-manager';
 import { YukibanaRemoteFileSystemProvider } from './yukibana-remote-file-system-provider';
 import { YukibanaToolbarDefaults } from './yukibana-toolbar-contributions';
@@ -41,9 +41,6 @@ export default new ContainerModule((bind, unbind, isBound, rebind) => {
     bind(CommandContribution).to(YukibanaCommandContribution);
     bind(MenuContribution).to(YukibanaMenuContribution);
 
-    bind(YukibanaFilterContribution).toSelf().inSingletonScope();
-    bindContribution(bind, YukibanaFilterContribution, [FilterContribution]);
-
     bind(CleanupFrontendContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(CleanupFrontendContribution);
 
@@ -58,8 +55,9 @@ export default new ContainerModule((bind, unbind, isBound, rebind) => {
     bind(YukibanaProblemManager).toSelf().inSingletonScope();
     rebind(ProblemManager).toService(YukibanaProblemManager);
 
-    bind(YukibanaProblemContributioun).toSelf().inSingletonScope();
-    rebind(ProblemContribution).toService(YukibanaProblemContributioun);
+    bind(YukibanaProblemContribution).toSelf().inSingletonScope();
+    rebind(ProblemContribution).toService(YukibanaProblemContribution);
+    bind(CommandContribution).to(YukibanaProblemCommandContribution);
 
     bindLayout(bind, rebind, isBound);
 
@@ -105,4 +103,8 @@ export default new ContainerModule((bind, unbind, isBound, rebind) => {
 
     bind(YukibanaTypingTracker).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(YukibanaTypingTracker);
+
+    bind(AssignmentDetailsService).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(AssignmentDetailsService);
+    bind(FrontendApplicationContribution).to(AssignmentDetailsContribution).inSingletonScope();
 });

@@ -7,6 +7,7 @@ import { Me, NotLoggedIn, RegistryError } from '@yukibana/client';
 import { expect } from 'chai';
 import { describe, it } from 'vitest';
 import { AuthClient } from '../common/cloud-protocol';
+import { CloudAccountLookup } from './cloud-account-lookup';
 import { CloudAuthImpl } from './cloud-auth';
 import { CloudClient, isRefused } from './cloud-client';
 import { CloudSessionManager } from './cloud-session-manager';
@@ -52,10 +53,16 @@ function setup(options: { loggedIn: boolean; me?: () => Promise<Me> }): Mocks {
             return options.me ? options.me() : me;
         },
     };
+    const accountLookup = new CloudAccountLookup();
+    Object.assign(accountLookup, {
+        service: sessions as unknown as CloudSessionManager,
+        cloudClient: client as unknown as CloudClient,
+        logger: new MockLogger() as ILogger,
+    });
     const auth = new CloudAuthImpl();
     Object.assign(auth, {
         service: sessions as unknown as CloudSessionManager,
-        cloudClient: client as unknown as CloudClient,
+        accountLookup: accountLookup,
         logger: new MockLogger() as ILogger,
     });
     (auth as unknown as { init(): void }).init();

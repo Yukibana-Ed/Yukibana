@@ -25,6 +25,18 @@
     outline: var(--yk-focus-width) solid var(--yk-ink);
     outline-offset: var(--yk-focus-offset);
 }
+/* A text field (or an editor, contenteditable) gets a 1px ink border, not the ring. Browsers count every focus of a
+   field as :focus-visible, a click too, so the ring showed on every click, which was too much for something that
+   already shows a caret. Zero specificity, like the ring, so a field the app styles itself keeps the app's border;
+   `.yk-input` has its own rule in fields.css. */
+:where(
+    textarea,
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset'], [type='image']),
+    [contenteditable]:not([contenteditable='false'])
+):focus-visible {
+    outline: none;
+    border-color: var(--yk-ink);
+}
 :where(svg.yk-icon) {
     width: 16px;
     height: 16px;
@@ -56,6 +68,27 @@
 .yk-root :where(a:not([class])) {
     color: var(--yk-accent-strong);
     text-underline-offset: 2px;
+}
+
+/* ---- css/base/tone.css ---- */
+
+/* Contextual tones: the ink, the soft ink and the hover wash of the surface a control sits on. They are the page's
+   by default; a tinted surface (`.yk-tint`: a selected row, a chosen item) sets them for everything drawn on it, as
+   `--yk-on-accent` does for a solid accent fill. Controls draw with these rather than with `--yk-ink` and `--yk-soft`,
+   so an icon button on a selected row reads as part of that row instead of grey on green. */
+:where(:root) {
+    --yk-fg: var(--yk-ink);
+    --yk-fg-soft: var(--yk-soft);
+    --yk-hover: color-mix(in oklch, var(--yk-ink) 8%, transparent);
+}
+.yk-tint,
+.yk-table tbody tr:has(.yk-check:checked) {
+    --yk-fg: var(--yk-accent-strong);
+    --yk-fg-soft: color-mix(in oklch, var(--yk-accent-strong) 70%, var(--yk-soft));
+    --yk-hover: color-mix(in oklch, var(--yk-accent) 16%, transparent);
+}
+.yk-tint {
+    background: var(--yk-accent-bg);
 }
 
 /* ---- css/base/buttons.css ---- */
@@ -90,12 +123,16 @@
     background: var(--yk-surface);
     border-color: var(--yk-line-strong);
 }
-.yk-btn--secondary:hover:not(:disabled, [data-done]),
-.yk-btn--ghost:hover:not(:disabled, [data-done]) {
+.yk-btn--secondary:hover:not(:disabled, [data-done]) {
     background: var(--yk-sunken);
 }
+/* A ghost button is drawn in the tones of the surface it sits on (tone.css), like an icon button. */
 .yk-btn--ghost {
-    color: var(--yk-soft);
+    color: var(--yk-fg-soft);
+}
+.yk-btn--ghost:hover:not(:disabled, [data-done]) {
+    background: var(--yk-hover);
+    color: var(--yk-fg);
 }
 .yk-btn--danger {
     background: var(--yk-danger);
@@ -125,20 +162,23 @@
     border-color: var(--yk-line-strong);
     color: var(--yk-ok);
 }
+/* No padding: the browser's (1px 6px) would leave a narrower content box than the icon in a button made smaller than
+   28px, and the icon's grid track would then start at the padding and spill to the right, off centre. */
 .yk-icon-btn {
     display: inline-grid;
     place-items: center;
     width: 28px;
     height: 28px;
+    padding: 0;
     border: 0;
     border-radius: var(--yk-radius-sm);
     background: transparent;
-    color: var(--yk-soft);
+    color: var(--yk-fg-soft);
     cursor: pointer;
 }
 .yk-icon-btn:hover:not(:disabled) {
-    background: var(--yk-sunken);
-    color: var(--yk-ink);
+    background: var(--yk-hover);
+    color: var(--yk-fg);
 }
 
 /* ---- css/base/segmented.css ---- */
@@ -275,8 +315,9 @@
 /* ---- css/base/fields.css ---- */
 
 /* Fields: outlined, label on top, never fully round (long text looks cramped in a pill). On a wide settings page the
-   label may sit beside the field; it moves back on top on a phone. Focus is the ink ring, as everywhere: a green border
-   was too small a change to see (1.6:1 from the unfocused border in the light theme). */
+   label may sit beside the field; it moves back on top on a phone. Focus turns the border ink (core.css), not the
+   ring: a click into a field counts as visible focus too, and the ring was too much for every click. Not green: a green
+   border was too small a change to see (1.6:1 from the unfocused border in the light theme); ink is 5:1. */
 .yk-field {
     display: grid;
     gap: 4px;
@@ -297,6 +338,9 @@
     border-radius: var(--yk-radius-md);
     padding: 7px 11px;
     min-width: 0;
+}
+.yk-input:focus-visible {
+    border-color: var(--yk-ink);
 }
 .yk-field[data-invalid] .yk-input {
     border-color: var(--yk-danger);
@@ -349,16 +393,16 @@
    box is not indeterminate. */
 .yk-check:checked:not(:indeterminate)::after {
     content: '';
-    width: 9px;
-    height: 5px;
+    width: 7px;
+    height: 3.5px;
     border: solid var(--yk-on-accent);
-    border-width: 0 0 2px 2px;
+    border-width: 0 0 1.75px 1.75px;
     transform: translateY(-1px) rotate(-45deg);
 }
 .yk-check:indeterminate::after {
     content: '';
-    width: 8px;
-    height: 2px;
+    width: 7px;
+    height: 1.75px;
     border-radius: 1px;
     background: var(--yk-on-accent);
 }

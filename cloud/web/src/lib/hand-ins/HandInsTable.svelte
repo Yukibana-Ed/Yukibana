@@ -12,7 +12,7 @@
   import BaseNote from './BaseNote.svelte';
   import StandingChip from './StandingChip.svelte';
 
-  /** The staff's Submissions tab: one table row per student, with a
+  /** The staff's submissions, on a project's Overview: one table row per student, with a
    *  search box over names, logins and addresses that forgives missing
    *  letters (#lib/hand-ins `search`). A student with several submissions
    *  has a dropdown in their row that picks which one the row shows; it

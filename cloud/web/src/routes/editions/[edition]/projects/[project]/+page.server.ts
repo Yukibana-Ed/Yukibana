@@ -1,4 +1,5 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { TEMPLATES, type Template } from '#lib/templates.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type SubmissionId, type TokenId, type UserId } from '#lib/ids.ts';
 import type { EnrolledStudent, HandIn, Release } from '#lib/hand-ins.ts';
@@ -6,6 +7,11 @@ import { asUser, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
+import { archiveProject, deleteProject } from '#lib/server/projects.ts';
+import { workerConfig } from '#lib/server/worker.ts';
+import { siteOrigin } from '#lib/server/connect.ts';
+import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
+import { githubFor, installUrlOf, linkOf, linkRepository, unlinkRepository, wantedOf, type LinkView } from '#lib/server/github-link.ts';
 import { instantOf, isZone, type Reading } from '#lib/wall-time.ts';
 
 interface ProjectRow {
@@ -20,11 +26,21 @@ interface ProjectRow {
     deadline: Date | null;
     closes_at: Date | null;
     role: string | null;
+    /** app.is_staff: the edition's assistants and owners, and admins. */
+    staff: boolean;
     /** app.may_edit_projects: whether the settings and publishing controls
      *  would be accepted, so whether to draw them. */
     can_edit: boolean;
     ready: boolean;
     can_submit: boolean;
+    /** When it was archived; null while it is not. Only staff ever see an archived project. */
+    archived_at: Date | null;
+    /** When the purge deletes it for good; null while it is not archived. */
+    deleted_on: Date | null;
+    /** app.is_owner, admins included: whether deleting it for good would be accepted. */
+    may_delete: boolean;
+    /** How many submissions it has, from everyone, as far as the caller may read them. */
+    submission_count: number;
 }
 
 interface SubmissionRow {
@@ -76,6 +92,23 @@ interface ReleaseRow {
     uploaded_at: Date;
     uploader: string | null;
     via_token: boolean;
+    /** The repository a release by link came from, as its token named it (`owner/name`, which the page links the commit
+     *  on GitHub by);
+     *  null for any other release. */
+    published_from: string | null;
+}
+
+/** The Repository section, as the caller may see it. */
+interface GitHubSection {
+    /** The project's link; null when it has none. */
+    link: LinkView | null;
+    /** Whether the address asks to change the link (`?relink`). */
+    relink: boolean;
+    /** The recommended templates (#lib/templates), for an owner; empty for
+     *  other staff, who cannot link. */
+    templates: readonly Template[];
+    /** The App's installation page, where repositories are added to it. */
+    install: string;
 }
 
 interface TokenRow {
@@ -99,27 +132,40 @@ function ids(params: { edition: string; project: string }): { edition: EditionId
  *  staff), newest first (#lib/hand-ins `HandIn`), for staff the edition's
  *  students and every release by id (`allReleases`, newest first), the
  *  newest 20 releases in full for staff, and the tokens
- *  for an owner (never their secrets, which are not stored). A 404 for a
+ *  for an owner (never their secrets, which are not stored). Where the
+ *  GitHub App is configured, staff also get the Repository section
+ *  (`github`; null otherwise and for students): the link, and what an
+ *  owner needs to choose a repository. GitHub is not asked here: the page
+ *  asks `/auth/github/repositories` itself, once a repository is wanted, so
+ *  GitHub never slows or fails the page. A 404 for a
  *  project the caller cannot see, for one that is not in the edition the
  *  address names, and for parameters that are not uuids; the login page
  *  for nobody. */
 export const load: PageServerLoad = async event => {
     const claims = requireClaims(event);
     const { edition, project } = ids(event.params);
-    return withContext(ctx =>
-        asUser(ctx.sql, claims, async tx => {
+    const app = workerConfig().github;
+    return withContext(async ctx => {
+        const page = await asUser(ctx.sql, claims, async tx => {
             const [p] = await tx<ProjectRow[]>`
         select p.project_id, p.edition_id, c.code as course_code, e.label as edition_label, p.slug, p.title, p.kind::text as kind, p.available_after, p.deadline, p.closes_at,
                app.role_in(p.edition_id)::text as role,
+               app.is_staff(p.edition_id) as staff,
                app.may_edit_projects(p.edition_id) as can_edit,
                app.current_starter(p.project_id) is not null as ready,
-               app.can_submit(p.project_id) as can_submit
+               app.can_submit(p.project_id) as can_submit,
+               p.archived_at, p.archived_at + app.archive_retention() as deleted_on,
+               app.is_owner(p.edition_id) as may_delete,
+               (select count(*) from submission s where s.project_id = p.project_id)::int as submission_count
         from project p
         join course_edition e on e.edition_id = p.edition_id
         join course c on c.course_id = e.course_id
         where p.project_id = ${project} and p.edition_id = ${edition}`;
             if (p === undefined) error(404, 'No such project.');
-            const staff = p.role === 'owner' || p.role === 'assistant';
+            // Staff is the database's answer, admins included. Owner is the
+            // roster's: it decides tokens and repository links, which publish
+            // in an enrolled owner's name and so stay with them.
+            const staff = p.staff;
             const owner = p.role === 'owner';
             const rows = await tx<SubmissionRow[]>`
         select s.submission_id, s.submitted_at, s.byte_size, encode(s.sha256, 'hex') as sha256, s.author_id, u.full_name, u.github_login,
@@ -131,7 +177,7 @@ export const load: PageServerLoad = async event => {
             const releases = staff
                 ? await tx<ReleaseRow[]>`
             select r.release_id, r.label, r.commit_sha, r.starter_size, r.teacher_size, r.uploaded_at,
-                   coalesce(u.github_login, u.full_name) as uploader, r.token_id is not null as via_token
+                   coalesce(u.github_login, u.full_name) as uploader, r.token_id is not null as via_token, r.published_from
             from project_release r left join app_user u on u.user_id = r.uploaded_by
             where r.project_id = ${project} order by r.seq desc limit 20`
                 : [];
@@ -141,7 +187,7 @@ export const load: PageServerLoad = async event => {
             where project_id = ${project} order by created_at desc`
                 : [];
             // Every student of the edition, whether or not they have sent
-            // anything: the Submissions tab is about who still owes work.
+            // anything: the staff's submissions table is about who still owes work.
             // The enrolment policy shows staff their edition's rows.
             const students = staff
                 ? (
@@ -167,10 +213,28 @@ export const load: PageServerLoad = async event => {
                   ).map((r): Release => ({ releaseId: trustId<ReleaseId>(r.release_id), label: r.label }))
                 : [];
             const submissions = rows.map(r => handInOf(r, all));
-            return { project: p, staff, owner, submissions, students, allReleases: all, releases, tokens, origin: event.url.origin };
-        }),
-    );
+            const link = app !== null && staff ? await linkOf(tx, project) : null;
+            // The registry's address the page tells a workflow to use: the
+            // site's canonical origin, not the one this page was opened at. A
+            // CI job asks GitHub for a token whose audience is that address,
+            // and the registry accepts only its own canonical origin, so a
+            // snippet copied from the workers.dev address would publish
+            // nothing (docs/cloud/github.md).
+            const origin = siteOrigin(workerConfig().siteUrl, event.url);
+            return { project: p, staff, owner, submissions, students, allReleases: all, releases, tokens, link, origin };
+        });
+        const { link, ...rest } = page;
+        if (app === null || !page.staff) return { ...rest, github: null };
+        const relink = page.owner && event.url.searchParams.has('relink');
+        const section: GitHubSection = { link, relink, templates: page.owner ? TEMPLATES : [], install: installUrlOf(app.slug).toString() };
+        return { ...rest, github: section };
+    });
 };
+
+/** The GitHub App, or null where none is configured, for the actions. */
+const githubApp = () => workerConfig().github;
+/** What a GitHub action answers where no GitHub App is configured. */
+const noGitHub = () => fail(404, { error: 'This registry does not link projects to GitHub.' });
 
 /** A `fail` for a failure of an action's database work: the database's
  *  status and sentence for a refusal, a 500 with a fixed sentence for
@@ -215,11 +279,14 @@ function timesOf(form: FormData): { ok: true; availableAfter: Date | null; deadl
  *  sentence, reported and not shown (`refusalOf`).
  *
  *  Of the actions, only `update` checks that the project is in the edition the address
- *  names. `submit`, `createToken` and `revokeToken` check only that the
- *  `edition` parameter is a uuid and act on the project (or token) by its
- *  own id, so under another edition's address they do what they would do
- *  under the right one; `load` answers that address with a 404. Nothing is
- *  widened by it: the database decides by the project, not the address. */
+ *  names. `submit`, `createToken`, `revokeToken`, `linkRepository` and
+ *  `unlinkRepository` check only that the `edition` parameter is a uuid and
+ *  act on the project (or token) by its own id, so under another edition's
+ *  address they do what they would do under the right one; `load` answers
+ *  that address with a 404. Nothing is widened by it: the database decides
+ *  by the project, not the address.
+ *
+ *  The two GitHub actions answer 404 where no GitHub App is configured. */
 export const actions: Actions = {
     /** The page's upload form: the `archive` file, through
      *  `acceptSubmission`, with no base release. Answers `{ submitted }`
@@ -271,6 +338,33 @@ export const actions: Actions = {
         if (updated === 0) return fail(403, { error: 'You may not change this project; nothing was saved.' });
         return { ok: true };
     },
+    /** Archives the project when the form's `archived` is `true`, and restores it otherwise, through
+     *  `app.archive_project`, staff only. Archiving answers with a 303 to the edition's project list, its Archived group open, where it can be
+     *  restored; restoring answers `{ ok: true }`. */
+    archive: async event => {
+        const claims = requireClaims(event);
+        const { edition, project } = ids(event.params);
+        const archived = (await event.request.formData()).get('archived') === 'true';
+        try {
+            await withContext(ctx => archiveProject(ctx.sql, claims, project, archived));
+        } catch (e) {
+            return failing(e);
+        }
+        if (archived) redirect(303, `/editions/${edition}?archived#archived`);
+        return { ok: true };
+    },
+    /** Deletes the archived project for good through `deleteProject`: owners only (403), archived only (409).
+     *  Answers with a 303 to the edition. */
+    delete: async event => {
+        const claims = requireClaims(event);
+        const { edition, project } = ids(event.params);
+        try {
+            await withContext(ctx => deleteProject(ctx, claims, project));
+        } catch (e) {
+            return failing(e);
+        }
+        redirect(303, `/editions/${edition}?archived#archived`);
+    },
     /** A new project token labelled `label` (`ci` when empty), through
      *  `app.create_project_token`, owners only. Answers `{ token }` with the
      *  label and the secret, which is shown this once and stored nowhere. */
@@ -308,5 +402,47 @@ export const actions: Actions = {
             return failing(e);
         }
         return { ok: true };
+    },
+    /** Links the project to the repository the form names (`repository_id`
+     *  from the picker, or a typed `repository`, `owner/name`), with this
+     *  browser's GitHub connection, through `linkRepository`
+     *  (#lib/server/github-link): GitHub must show the person admin or
+     *  maintain on it, and `app.link_repository` decides whether they may
+     *  link this project. Without a connection sealed for this person it is
+     *  a 400 that says to connect (and a cookie sealed for somebody else is
+     *  deleted). The connection stays for its fifteen minutes, for the
+     *  next link. Answers `{ linked }` with the repository's `owner/name`. */
+    linkRepository: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        const app = githubApp();
+        if (app === null) return noGitHub();
+        const form = await event.request.formData();
+        const wanted = wantedOf(text(form, 'repository_id'), text(form, 'repository'));
+        if (typeof wanted === 'string') return fail(400, { error: wanted });
+        const { github, key } = await githubFor(app);
+        const held = event.cookies.get(GITHUB_COOKIE);
+        const token = await openToken(held, claims.sub, key, new Date());
+        if (token === null) {
+            if (held !== undefined) event.cookies.delete(GITHUB_COOKIE, { path: '/' });
+            return fail(400, { error: 'Connect GitHub first: a connection lasts fifteen minutes, in the browser it was made in.' });
+        }
+        const linked = await withContext(ctx => linkRepository(ctx.sql, claims, project, github, token, wanted));
+        if (!linked.ok) return fail(linked.status, { error: linked.message });
+        return { linked: linked.repository };
+    },
+    /** Unlinks the project's repository through `app.unlink_repository`,
+     *  owners only; a project with no link is a 404. Releases already
+     *  published stay. Answers `{ unlinked: true }`. */
+    unlinkRepository: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        if (githubApp() === null) return noGitHub();
+        try {
+            await withContext(ctx => unlinkRepository(ctx.sql, claims, project));
+        } catch (e) {
+            return failing(e);
+        }
+        return { unlinked: true };
     },
 };

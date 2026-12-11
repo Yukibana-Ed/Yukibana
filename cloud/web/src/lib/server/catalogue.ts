@@ -29,7 +29,8 @@ export async function me(ctx: Context, claims: Claims): Promise<MeJson> {
 }
 
 /** Returns the editions the caller is enrolled in, with their role in
- *  each: the policy shows nobody, admins included, any other. Ordered
+ *  each. An admin can read every edition; this lists only those they are
+ *  enrolled in, as for anyone. Ordered
  *  current before archived, then by course code, then by label descending
  *  (so "2026 autumn" before "2025 autumn"). Empty, not an error, for
  *  someone enrolled nowhere. */
@@ -38,6 +39,7 @@ export async function editions(ctx: Context, claims: Claims): Promise<EditionJso
         const rows = await tx<{ edition_id: string; label: string; archived: boolean; code: string; title: string; role: EditionRole }[]>`
       select e.edition_id, e.label, e.archived_at is not null as archived, c.code, e.title, app.role_in(e.edition_id)::text as role
       from course_edition e join course c on c.course_id = e.course_id
+      where app.role_in(e.edition_id) is not null
       order by e.archived_at nulls first, c.code, e.label desc`;
         return rows.map(r => ({ editionId: r.edition_id, courseCode: r.code, courseTitle: r.title, label: r.label, archived: r.archived, role: r.role }));
     });
@@ -93,6 +95,8 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
     join course c on c.course_id = e.course_id
     where (${edition}::uuid is null or p.edition_id = ${edition}::uuid)
       and (${only}::uuid is null or p.project_id = ${only}::uuid)
+      -- An archived project is on its way out: a list leaves it out (staff still reach it by its id).
+      and (${only}::uuid is not null or p.archived_at is null)
     order by e.archived_at nulls first, p.deadline nulls last, c.code, p.title`;
     return rows.map(r => ({
         projectId: r.project_id,
@@ -218,10 +222,11 @@ export async function releases(ctx: Context, claims: Claims, id: ProjectId): Pro
                 uploaded_at: Date;
                 uploader: string | null;
                 via_token: boolean;
+                published_from: string | null;
             }[]
         >`
       select r.release_id, r.label, r.commit_sha, r.starter_size::text as starter_size, r.teacher_size::text as teacher_size, r.uploaded_at,
-             coalesce(u.github_login, u.full_name) as uploader, r.token_id is not null as via_token
+             coalesce(u.github_login, u.full_name) as uploader, r.token_id is not null as via_token, r.published_from
       from project_release r left join app_user u on u.user_id = r.uploaded_by
       where r.project_id = ${id}
       order by r.seq desc`;
@@ -234,6 +239,7 @@ export async function releases(ctx: Context, claims: Claims, id: ProjectId): Pro
             uploadedAt: r.uploaded_at.toISOString(),
             uploadedBy: r.uploader,
             viaToken: r.via_token,
+            publishedFrom: r.published_from,
         }));
     });
 }

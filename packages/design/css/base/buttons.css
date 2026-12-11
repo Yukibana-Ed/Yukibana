@@ -28,12 +28,16 @@
     background: var(--yk-surface);
     border-color: var(--yk-line-strong);
 }
-.yk-btn--secondary:hover:not(:disabled, [data-done]),
-.yk-btn--ghost:hover:not(:disabled, [data-done]) {
+.yk-btn--secondary:hover:not(:disabled, [data-done]) {
     background: var(--yk-sunken);
 }
+/* A ghost button is drawn in the tones of the surface it sits on (tone.css), like an icon button. */
 .yk-btn--ghost {
-    color: var(--yk-soft);
+    color: var(--yk-fg-soft);
+}
+.yk-btn--ghost:hover:not(:disabled, [data-done]) {
+    background: var(--yk-hover);
+    color: var(--yk-fg);
 }
 .yk-btn--danger {
     background: var(--yk-danger);
@@ -63,18 +67,21 @@
     border-color: var(--yk-line-strong);
     color: var(--yk-ok);
 }
+/* No padding: the browser's (1px 6px) would leave a narrower content box than the icon in a button made smaller than
+   28px, and the icon's grid track would then start at the padding and spill to the right, off centre. */
 .yk-icon-btn {
     display: inline-grid;
     place-items: center;
     width: 28px;
     height: 28px;
+    padding: 0;
     border: 0;
     border-radius: var(--yk-radius-sm);
     background: transparent;
-    color: var(--yk-soft);
+    color: var(--yk-fg-soft);
     cursor: pointer;
 }
 .yk-icon-btn:hover:not(:disabled) {
-    background: var(--yk-sunken);
-    color: var(--yk-ink);
+    background: var(--yk-hover);
+    color: var(--yk-fg);
 }

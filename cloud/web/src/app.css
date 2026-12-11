@@ -313,7 +313,7 @@
         font: var(--yk-font-weight-heading) var(--yk-font-size-lg) / 1.3 var(--yk-font-family-heading);
         letter-spacing: -0.01em;
     }
-    .stats span {
+    .stats > div > span {
         font-size: var(--yk-font-size-sm);
         color: var(--yk-soft);
     }
@@ -392,11 +392,34 @@
     form.stack > .yk-btn {
         justify-self: start;
     }
+    /* A field whose control is not one input, such as a segmented choice: its name on top, as a label's is. */
+    form.stack .field {
+        display: grid;
+        gap: var(--yk-space-1);
+        justify-items: start;
+        font-size: var(--yk-font-size-sm);
+        font-weight: var(--yk-font-weight-bold);
+    }
+    form.stack .field > .yk-segmented {
+        font-weight: var(--yk-font-weight-regular);
+    }
+    /* What is typed as code, a slug or a repository's name. */
+    .yk-input.mono {
+        font-family: var(--yk-font-family-mono);
+    }
     form.stack:not(:last-child) {
         margin-bottom: var(--yk-space-3);
     }
     form.inline {
         display: inline;
+    }
+    /* A row's buttons, at its end, side by side. */
+    td.actions {
+        white-space: nowrap;
+        text-align: right;
+    }
+    td.actions > * + * {
+        margin-left: var(--yk-space-2);
     }
     .yk-input {
         width: 100%;
@@ -553,6 +576,89 @@
         max-width: 46ch;
     }
 
+    /* A value with a pencil beside it, and the field that pencil opens in its place (#lib/InlineEdit). The pencil is a
+       little quieter than the value, so a page of them still reads as values; the field takes the size of the text it
+       replaces, so a heading being edited stays a heading. */
+    .inline-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+    .inline-value > .yk-icon-btn {
+        flex: none;
+        opacity: 0.75;
+    }
+    .inline-value > .yk-icon-btn .yk-icon,
+    .inline-edit .yk-icon-btn .yk-icon {
+        width: 16px;
+        height: 16px;
+    }
+    .inline-edit {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+    .inline-edit > .yk-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 2px 8px;
+        font: inherit;
+    }
+    .stats .inline-edit {
+        width: 100%;
+    }
+    .stats .inline-edit > .yk-input {
+        font-family: var(--yk-font-family-body);
+        font-size: var(--yk-font-size-md);
+        font-weight: normal;
+    }
+
+    /* A count beside a heading ("6 of 8 students · 2 late"): part of the heading's line, not of its weight. */
+    h2 > .count {
+        margin-left: var(--yk-space-2);
+        font: var(--yk-font-weight-regular) var(--yk-font-size-sm) / 1.2 var(--yk-font-family-body);
+        color: var(--yk-soft);
+    }
+
+    /* The archived projects, folded under an edition's list: out of the way, and where projects are looked for. */
+    details.archived {
+        margin-top: var(--yk-space-4);
+        border-top: 1px solid var(--yk-line);
+        padding-top: var(--yk-space-3);
+    }
+    details.archived > summary {
+        cursor: pointer;
+        font-weight: var(--yk-font-weight-semibold);
+        color: var(--yk-soft);
+    }
+    details.archived[open] > summary {
+        margin-bottom: var(--yk-space-3);
+    }
+    .yk-table td.nowrap {
+        white-space: nowrap;
+    }
+
+    /* An archived project says so above everything else, with the way back. */
+    .archived-banner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--yk-space-2) var(--yk-space-4);
+        align-items: center;
+        justify-content: space-between;
+        background: var(--yk-chip-yellow-bg);
+        color: var(--yk-chip-yellow-fg);
+        border-radius: var(--yk-radius-md);
+        padding: 10px 14px;
+        margin-bottom: var(--yk-space-4);
+    }
+    .archived-banner p {
+        margin: 0;
+    }
+
     .note {
         font-size: var(--yk-font-size-sm);
         color: var(--yk-soft);
@@ -640,6 +746,193 @@
         gap: var(--yk-space-2) var(--yk-space-4);
         align-items: center;
     }
+    /* Code blocks (#lib/CodeBlock.svelte), the docs site's Expressive Code frames: the page's own <pre> look (a bordered
+       box that wraps) is undone inside one, where the frame is the box and long lines scroll. A file's block has the
+       dock bar with the file as its one, current tab, as on the docs site. */
+    figure.code-block {
+        margin: 0;
+        justify-self: stretch;
+    }
+    .code-block > pre {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        padding: 10px 0;
+        white-space: pre;
+        word-break: normal;
+    }
+    .code-block.yk-code--terminal > pre > span {
+        padding-right: 44px;
+    }
+    .code-block > .yk-dock > span.yk-dock-tab {
+        cursor: default;
+        background: var(--yk-code-bg);
+        color: var(--yk-ink);
+        box-shadow: inset 0 -2px 0 var(--yk-accent);
+    }
+
+    /* The Releases tab's Publishing card: one choice after another, each a row of radio cards, and under them only the
+       panel of the card chosen. The panels are shown by the checked radio (`:has`), with no script. */
+    section.publishing {
+        display: grid;
+        gap: var(--yk-space-4);
+    }
+    section.publishing > h2 {
+        margin-bottom: 0;
+    }
+    section.publishing :is(p, form) {
+        margin: 0;
+    }
+    fieldset.choices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: var(--yk-space-2);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+    fieldset.choices > legend {
+        margin-bottom: var(--yk-space-2);
+        padding: 0;
+        color: var(--yk-soft);
+        font-size: var(--yk-font-size-sm);
+        font-weight: var(--yk-font-weight-semibold);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .choice {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: var(--yk-space-2);
+        align-content: start;
+        padding: var(--yk-space-3);
+        border: 1px solid var(--yk-line-strong);
+        border-radius: var(--yk-radius-md);
+        cursor: pointer;
+    }
+    .choice:hover {
+        background: var(--yk-sunken);
+    }
+    .choice:has(input:checked) {
+        border-color: var(--yk-ink);
+        box-shadow: inset 0 0 0 1px var(--yk-ink);
+        background: var(--yk-sunken);
+    }
+    .choice:has(input:focus-visible) {
+        outline: var(--yk-focus-width) solid var(--yk-ink);
+        outline-offset: var(--yk-focus-offset);
+    }
+    /* Not stretched to its row's height: a stretched radio's focus ring is an oval. */
+    .choice > input {
+        align-self: start;
+        justify-self: start;
+        margin: 0.2em 0 0;
+        accent-color: var(--yk-ink);
+    }
+    .choice > span {
+        grid-column: 2;
+        color: var(--yk-soft);
+        font-size: var(--yk-font-size-sm);
+    }
+    /* A panel shows while its card is chosen, and only then. */
+    section.publishing .panel {
+        display: none;
+        gap: var(--yk-space-3);
+        justify-items: start;
+    }
+    section.publishing .panel > :is(pre, .scroll, form.pick, form.link, .linked, .more, fieldset) {
+        justify-self: stretch;
+    }
+    section.publishing .panel > pre {
+        margin: 0;
+    }
+    section.publishing .panel[data-source='existing'],
+    section.publishing:has(input[name='method'][value='github']:checked) .panel[data-method='github'],
+    section.publishing:has(input[name='method'][value='token']:checked) .panel[data-method='token'],
+    section.publishing:has(input[name='method'][value='cli']:checked) .panel[data-method='cli'] {
+        display: grid;
+    }
+    /* The panel of the second choice is set off from the cards above it. */
+    section.publishing .panel[data-method] {
+        padding-top: var(--yk-space-2);
+    }
+    /* The linked repository: its name and when, the owner's buttons beside it. */
+    .linked {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--yk-space-3);
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--yk-space-3);
+        border: 1px solid var(--yk-line);
+        border-radius: var(--yk-radius-md);
+        background: var(--yk-sunken);
+    }
+    /* A field and its button on one line, the field taking what is left. */
+    form.pick {
+        flex-wrap: nowrap;
+        max-width: 36rem;
+    }
+    form.pick > .yk-input {
+        flex: 1;
+        min-width: 0;
+    }
+    /* Disclosures stacked as one list: a row each, a chevron that turns, the body indented under the title. */
+    .more {
+        border: 1px solid var(--yk-line);
+        border-radius: var(--yk-radius-md);
+    }
+    .more:empty {
+        display: none;
+    }
+    .more > details + details {
+        border-top: 1px solid var(--yk-line);
+    }
+    .more summary {
+        display: flex;
+        gap: var(--yk-space-2);
+        align-items: baseline;
+        padding: var(--yk-space-2) var(--yk-space-3);
+        font-weight: var(--yk-font-weight-semibold);
+        cursor: pointer;
+        list-style: none;
+    }
+    .more summary::-webkit-details-marker {
+        display: none;
+    }
+    .more summary::before {
+        content: '';
+        flex: none;
+        width: 0.45em;
+        height: 0.45em;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: translateY(-0.15em) rotate(-45deg);
+        transition: transform var(--yk-motion-fast) var(--yk-motion-ease);
+    }
+    .more details[open] > summary::before {
+        transform: translateY(-0.3em) rotate(45deg);
+    }
+    .more summary:hover {
+        background: var(--yk-sunken);
+    }
+    .more summary .muted {
+        font-weight: normal;
+    }
+    .more .body {
+        display: grid;
+        gap: var(--yk-space-3);
+        justify-items: start;
+        padding: 0 var(--yk-space-3) var(--yk-space-3) calc(var(--yk-space-3) + 0.45em + var(--yk-space-2));
+    }
+    .more .body > :is(pre, .scroll, form.pick) {
+        justify-self: stretch;
+    }
+    .more .body pre {
+        margin: 0;
+    }
 
     /* The login page: one narrow card, centred. Every button in it is the whole width, so the two ways in read as a
        choice of equals rather than a primary and an afterthought. */
@@ -715,7 +1008,7 @@
         font-size: var(--yk-font-size-sm);
     }
 
-    /* The staff's Submissions tab (#lib/hand-ins/HandInsTable.svelte). */
+    /* The staff's submissions, on a project's Overview (#lib/hand-ins/HandInsTable.svelte). */
     .hand-ins {
         .toolbar {
             display: flex;
