@@ -18,7 +18,8 @@ import { topicsFor } from '#lib/topics.ts';
  *  had at first while every page said "log in". `sessionRefused` says why a
  *  session that was there stopped counting, for the layout to tell. */
 export const load: LayoutServerLoad = async ({ locals, url }) => {
-    // Reading the URL is what makes SvelteKit rerun this load when it changes.
+    // Reading the URL is what makes SvelteKit rerun this load when it changes: the read is the point, not its value.
+    // oxlint-disable-next-line typescript/no-meaningless-void-operator
     void url.href;
     const claims = locals.claims;
     if (claims === null) return { user: null, memberships: [], live: null, sessionRefused: locals.sessionRefused };
