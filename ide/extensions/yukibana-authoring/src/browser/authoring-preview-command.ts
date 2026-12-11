@@ -1,7 +1,8 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { Command, CommandContribution, CommandRegistry, MessageService, nls, URI } from '@theia/core';
+import { Command, CommandContribution, CommandRegistry, MenuContribution, MenuModelRegistry, MessageService, nls, URI } from '@theia/core';
+import { codicon, CommonMenus } from '@theia/core/lib/browser';
 import { BinaryBuffer } from '@theia/core/lib/common/buffer';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
@@ -10,6 +11,7 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import type { Entry } from '@yukibana/client';
 import { Plan, planStarter } from '@yukibana/client/starter';
 import type { TreeOptions } from '@yukibana/client/tree';
+import { WORKSPACE_MODE_CONTEXT_KEY } from '@yukibana/ide-ext/lib/browser/yukibana-workspace-mode-service';
 import { SymlinkService } from '@yukibana/ide-ext/lib/common/symlink-service';
 import { AuthoringOpenPreviewDialog } from './authoring-open-preview-dialog';
 
@@ -27,7 +29,7 @@ const GITIGNORE = '.gitignore';
 const PROJECT_UUID = '01a260a2-e1bc-703e-8b80-f26861db965d';
 
 @injectable()
-export class AuthoringPreviewCommandContribution implements CommandContribution {
+export class AuthoringPreviewCommandContribution implements CommandContribution, MenuContribution {
     @inject(WorkspaceService) protected readonly workspace!: WorkspaceService;
     @inject(FileService) protected readonly files!: FileService;
     @inject(SymlinkService) protected readonly symlinks!: SymlinkService;
@@ -36,6 +38,15 @@ export class AuthoringPreviewCommandContribution implements CommandContribution 
     registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(PREVIEW_COMMAND, {
             execute: () => this.packAndPreview(),
+        });
+    }
+
+    registerMenus(menus: MenuModelRegistry): void {
+        menus.registerMenuAction(CommonMenus.FILE_OPEN, {
+            commandId: PREVIEW_COMMAND.id,
+            label: PREVIEW_COMMAND.label,
+            when: `${WORKSPACE_MODE_CONTEXT_KEY} == authoring`,
+            icon: codicon('preview'),
         });
     }
 

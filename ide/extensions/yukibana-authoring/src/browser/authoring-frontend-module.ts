@@ -3,7 +3,7 @@
  */
 import '../../src/browser/style/index.css';
 
-import { CommandContribution, PreferenceContribution, PreferenceProxyFactory } from '@theia/core';
+import { CommandContribution, MenuContribution, PreferenceContribution, PreferenceProxyFactory } from '@theia/core';
 import { FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { ColorContribution } from '@theia/core/lib/browser/color-application-contribution';
 import { ContainerModule } from '@theia/core/shared/inversify';
@@ -25,7 +25,9 @@ export default new ContainerModule(bind => {
     });
 
     bind(WorkspaceModeResolver).to(AuthoringWorkspaceModeResolver).inSingletonScope();
-    bind(CommandContribution).to(AuthoringPreviewCommandContribution);
+    bind(AuthoringPreviewCommandContribution).toSelf().inSingletonScope();
+    bind(CommandContribution).toService(AuthoringPreviewCommandContribution);
+    bind(MenuContribution).toService(AuthoringPreviewCommandContribution);
 
     bind(AuthoringPreviewIndicator).toSelf().inSingletonScope();
     bind(ColorContribution).toService(AuthoringPreviewIndicator);
