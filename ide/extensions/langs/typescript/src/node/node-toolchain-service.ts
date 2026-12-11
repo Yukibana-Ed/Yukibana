@@ -5,17 +5,17 @@ import { FileUri } from '@theia/core/lib/common/file-uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { InstallOutcome, NodeToolchain, NodeToolchainClient, NodeToolchainServer } from '../common/node-toolchain-protocol';
 import { NodeToolchainManager } from './node-toolchain-manager';
-import { launcherFile, SketchServer, startSketchServer } from './sketch-server';
+import { launcherFile, PageServer, startPageServer } from './page-server';
 
 /**
  * {@link NodeToolchainServer} for one connection: the installs are the shared {@link NodeToolchainManager}'s, the
- * sketch servers this connection's, stopped by {@link dispose} when the connection closes.
+ * page servers this connection's, stopped by {@link dispose} when the connection closes.
  */
 @injectable()
 export class NodeToolchainServerImpl implements NodeToolchainServer {
     protected client: NodeToolchainClient | undefined;
-    /** The sketch server of each project root, once starting. */
-    protected readonly sketches = new Map<string, Promise<SketchServer>>();
+    /** The page server of each project root, once starting. */
+    protected readonly pages = new Map<string, Promise<PageServer>>();
 
     constructor(@inject(NodeToolchainManager) protected readonly manager: NodeToolchainManager) {}
 
@@ -28,13 +28,13 @@ export class NodeToolchainServerImpl implements NodeToolchainServer {
     }
 
     dispose(): void {
-        for (const sketch of this.sketches.values()) {
-            sketch.then(
+        for (const page of this.pages.values()) {
+            page.then(
                 s => s.process.kill(),
                 () => undefined,
             );
         }
-        this.sketches.clear();
+        this.pages.clear();
         this.client = undefined;
     }
 
@@ -48,41 +48,41 @@ export class NodeToolchainServerImpl implements NodeToolchainServer {
         return this.manager.installDependencies(FileUri.fsPath(rootUri), this.progress, text => this.client?.onOutput('install', text));
     }
 
-    async startSketch(rootUri: string): Promise<string> {
+    async startPage(rootUri: string): Promise<string> {
         const root = FileUri.fsPath(rootUri);
-        let sketch = this.sketches.get(root);
-        if (sketch === undefined) {
-            sketch = this.serve(root);
-            this.sketches.set(root, sketch);
-            const started = sketch;
+        let page = this.pages.get(root);
+        if (page === undefined) {
+            page = this.serve(root);
+            this.pages.set(root, page);
+            const started = page;
             const forget = (): void => {
-                if (this.sketches.get(root) === started) {
-                    this.sketches.delete(root);
+                if (this.pages.get(root) === started) {
+                    this.pages.delete(root);
                 }
             };
             started.then(s => s.process.once('exit', forget), forget);
         }
-        return (await sketch).url;
+        return (await page).url;
     }
 
-    async stopSketch(rootUri: string): Promise<void> {
+    async stopPage(rootUri: string): Promise<void> {
         const root = FileUri.fsPath(rootUri);
-        const sketch = this.sketches.get(root);
-        this.sketches.delete(root);
-        if (sketch !== undefined) {
-            (await sketch.catch(() => undefined))?.process.kill();
+        const page = this.pages.get(root);
+        this.pages.delete(root);
+        if (page !== undefined) {
+            (await page.catch(() => undefined))?.process.kill();
         }
     }
 
-    protected async serve(root: string): Promise<SketchServer> {
+    protected async serve(root: string): Promise<PageServer> {
         const node = await this.manager.ensureNode(this.progress);
-        this.progress('Starting the sketch…');
-        return startSketchServer({
+        this.progress('Starting the page…');
+        return startPageServer({
             node: node.node,
             launcher: await launcherFile(await this.manager.toolchainsDir()),
             root,
             env: node.env,
-            onOutput: text => this.client?.onOutput('sketch', text),
+            onOutput: text => this.client?.onOutput('page', text),
         });
     }
 

@@ -11,7 +11,7 @@ import { NodeToolchainServerImpl } from './node-toolchain-service';
 
 /**
  * The TypeScript extension's backend: the shared {@link NodeToolchainManager}, and a {@link NodeToolchainServerImpl}
- * per connection at {@link nodeToolchainPath}, disposed (its sketch servers stopped) when the connection closes, and
+ * per connection at {@link nodeToolchainPath}, disposed (its page servers stopped) when the connection closes, and
  * the installed Node.js put on the `PATH` at start ({@link NodePathContribution}).
  */
 export default new ContainerModule(bind => {

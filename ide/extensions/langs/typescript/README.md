@@ -1,6 +1,6 @@
 # TypeScript projects
 
-Makes the `typescript-node` and `typescript-p5` project kinds work in the IDE with nothing installed beforehand:
+Makes the `typescript-node` and `typescript-web` project kinds work in the IDE with nothing installed beforehand:
 Node.js and the project's packages are installed when the project opens, Run and Run Tests run what the project's
 `package.json` says under js-debug, and a page (a p5.js sketch, or any other) is served by the project's Vite into a
 Preview with its console in an output channel. Nothing in it knows a template: what runs is read from `package.json`,

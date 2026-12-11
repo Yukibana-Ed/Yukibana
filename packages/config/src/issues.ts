@@ -36,7 +36,7 @@ export function fieldOf(path: readonly PropertyKey[], from = ''): string {
 }
 
 /** Returns what `issue` says was wrong, as the end of a sentence: "must be
- *  true or false", "must be one of rust-cargo, scala-sbt, typescript-node, typescript-p5". */
+ *  true or false", "must be one of rust-cargo, scala-sbt, typescript-node, typescript-web". */
 export function expectation(issue: z.core.$ZodIssue): string {
     switch (issue.code) {
         case 'invalid_type':

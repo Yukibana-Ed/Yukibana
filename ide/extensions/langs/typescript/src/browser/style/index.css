@@ -10,24 +10,24 @@
     display: none;
 }
 
-.yukibana-sketch-preview {
+.yukibana-page-preview {
     display: flex;
     flex-direction: column;
 }
 
-.yukibana-sketch-preview-bar {
+.yukibana-page-preview-bar {
     display: flex;
     gap: var(--theia-ui-padding);
     padding: var(--theia-ui-padding);
     border-bottom: var(--theia-border-width) solid var(--theia-panel-border);
 }
 
-.yukibana-sketch-preview-button.theia-button {
+.yukibana-page-preview-button.theia-button {
     margin: 0;
     min-width: 0;
 }
 
-.yukibana-sketch-preview-frame {
+.yukibana-page-preview-frame {
     flex: 1;
     border: none;
     background: #fff;

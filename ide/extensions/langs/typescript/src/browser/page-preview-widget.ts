@@ -7,14 +7,14 @@ import { WindowService } from '@theia/core/lib/browser/window/window-service';
 import { inject, injectable } from '@theia/core/shared/inversify';
 
 /**
- * The Preview of a `typescript-p5` project: the page Vite serves, in a frame, with Reload, Stop and Open in browser
- * above it. Vite reloads the page itself when a file changes; Reload starts the sketch over without one; Stop empties
+ * The Preview of a `typescript-web` project: the page Vite serves, in a frame, with Reload, Stop and Open in browser
+ * above it. Vite reloads the page itself when a file changes; Reload starts the page over without one; Stop empties
  * the frame and asks for the server to stop ({@link onDidRequestStop}), as closing the Preview does. Its console is in
- * the Sketch output channel, as the frame's own is out of reach.
+ * the Page output channel, as the frame's own is out of reach.
  */
 @injectable()
-export class SketchPreviewWidget extends BaseWidget {
-    static readonly ID = 'yukibana-sketch-preview';
+export class PagePreviewWidget extends BaseWidget {
+    static readonly ID = 'yukibana-page-preview';
 
     protected readonly frame: HTMLIFrameElement;
     protected url = '';
@@ -24,15 +24,15 @@ export class SketchPreviewWidget extends BaseWidget {
 
     constructor(@inject(WindowService) protected readonly windowService: WindowService) {
         super();
-        this.id = SketchPreviewWidget.ID;
+        this.id = PagePreviewWidget.ID;
         this.title.label = nls.localize('yukibana/typescript/preview', 'Preview');
         this.title.caption = this.title.label;
         this.title.iconClass = codicon('preview');
         this.title.closable = true;
-        this.addClass('yukibana-sketch-preview');
+        this.addClass('yukibana-page-preview');
 
         const bar = document.createElement('div');
-        bar.className = 'yukibana-sketch-preview-bar';
+        bar.className = 'yukibana-page-preview-bar';
         bar.append(
             this.button('refresh', nls.localize('yukibana/typescript/reload', 'Reload'), () => this.reload()),
             this.button('debug-stop', nls.localize('yukibana/typescript/stop', 'Stop'), () => this.stop()),
@@ -43,9 +43,9 @@ export class SketchPreviewWidget extends BaseWidget {
             }),
         );
         this.frame = document.createElement('iframe');
-        this.frame.className = 'yukibana-sketch-preview-frame';
+        this.frame.className = 'yukibana-page-preview-frame';
         this.frame.title = this.title.label;
-        // The sketch's own origin (127.0.0.1 and a port): it reaches nothing of the IDE's.
+        // The page's own origin (127.0.0.1 and a port): it reaches nothing of the IDE's.
         this.frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-downloads');
         this.frame.setAttribute('allow', 'camera; microphone; fullscreen; gamepad; accelerometer; gyroscope');
         this.node.append(bar, this.frame);
@@ -58,7 +58,7 @@ export class SketchPreviewWidget extends BaseWidget {
         this.frame.src = url;
     }
 
-    /** Loads the page again, the sketch starting over. */
+    /** Loads the page again, its script starting over. */
     reload(): void {
         if (this.url !== '') {
             this.frame.src = this.url;
@@ -74,7 +74,7 @@ export class SketchPreviewWidget extends BaseWidget {
 
     protected button(icon: string, label: string, run: () => void): HTMLElement {
         const button = document.createElement('button');
-        button.className = `theia-button secondary yukibana-sketch-preview-button`;
+        button.className = `theia-button secondary yukibana-page-preview-button`;
         button.title = label;
         const glyph = document.createElement('span');
         glyph.className = codicon(icon);

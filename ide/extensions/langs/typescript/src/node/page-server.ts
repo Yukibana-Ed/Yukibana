@@ -6,12 +6,13 @@ import { createHash } from 'crypto';
 import { promises as fs } from 'fs';
 import * as net from 'net';
 import * as path from 'path';
+import { markUsed } from './toolchain-cleanup';
 
 /** The line the launcher prints once Vite listens, followed by the page's address. */
-export const READY = 'YUKIBANA_SKETCH_READY ';
+export const READY = 'YUKIBANA_PAGE_READY ';
 
 /**
- * The page side of the console bridge, a module the launcher serves itself and the sketch's `index.html` loads first
+ * The page side of the console bridge, a module the launcher serves itself and the page's `index.html` loads first
  * (a module, not an inline script, so Vite gives it `import.meta.hot`): it keeps the page's console as
  * it is and also sends every message, uncaught error and unhandled rejection over Vite's own socket
  * (`import.meta.hot.send`), which queues them until the socket is open. A value is shown as `console` would show it
@@ -89,12 +90,16 @@ export const LAUNCHER = [
     '',
 ].join('\n');
 
-/** Returns the launcher's file in `dir`, writing it if it is not there; its name has its hash, so an IDE update brings its own. */
+/**
+ * Returns the launcher's file in `dir`, writing it if it is not there, else marking it used; its name has its hash, so an
+ * IDE update brings its own, and the old one goes once unused (`removeUnused`).
+ */
 export async function launcherFile(dir: string): Promise<string> {
     const hash = createHash('sha256').update(LAUNCHER).digest('hex').slice(0, 12);
-    const file = path.join(dir, `sketch-launcher-${hash}.mjs`);
+    const file = path.join(dir, `page-launcher-${hash}.mjs`);
     try {
         await fs.access(file);
+        await markUsed(file, 'launcher');
     } catch {
         await fs.mkdir(dir, { recursive: true });
         const temporary = `${file}.${process.pid}.tmp`;
@@ -116,14 +121,14 @@ export function freePort(): Promise<number> {
     });
 }
 
-/** A sketch being served: its address, and the process serving it. */
-export interface SketchServer {
+/** A page being served: its address, and the process serving it. */
+export interface PageServer {
     readonly url: string;
     readonly process: ChildProcess;
 }
 
-/** How to start a {@link SketchServer}. */
-export interface SketchServerOptions {
+/** How to start a {@link PageServer}. */
+export interface PageServerOptions {
     /** The installed `node`. */
     readonly node: string;
     /** The launcher's file ({@link launcherFile}). */
@@ -139,10 +144,10 @@ export interface SketchServerOptions {
 }
 
 /**
- * Starts serving the sketch at `options.root` and resolves once Vite listens; rejects, with what the server printed,
+ * Starts serving the page at `options.root` and resolves once Vite listens; rejects, with what the server printed,
  * when it exits first or does not listen within the timeout (and then stops it).
  */
-export async function startSketchServer(options: SketchServerOptions): Promise<SketchServer> {
+export async function startPageServer(options: PageServerOptions): Promise<PageServer> {
     const port = await freePort();
     const child = spawn(options.node, [options.launcher, options.root, String(port)], {
         cwd: options.root,
@@ -162,7 +167,7 @@ export async function startSketchServer(options: SketchServerOptions): Promise<S
                 reject(new Error(printed.trim() === '' ? message : `${message}\n${printed.trim()}`));
             }
         };
-        const timer = setTimeout(() => fail('The sketch server did not start in time.'), options.timeout ?? 60_000);
+        const timer = setTimeout(() => fail('The page server did not start in time.'), options.timeout ?? 60_000);
         child.stdout?.on('data', (chunk: Buffer) => {
             pending += chunk.toString();
             const lines = pending.split('\n');
@@ -182,7 +187,7 @@ export async function startSketchServer(options: SketchServerOptions): Promise<S
             printed += chunk.toString();
             options.onOutput(chunk.toString());
         });
-        child.on('error', e => fail(`The sketch server could not be started: ${e.message}`));
-        child.on('exit', code => fail(`The sketch server stopped (exit ${code}).`));
+        child.on('error', e => fail(`The page server could not be started: ${e.message}`));
+        child.on('exit', code => fail(`The page server stopped (exit ${code}).`));
     });
 }

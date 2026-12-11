@@ -32,19 +32,19 @@ export interface NodeToolchain {
 export type InstallOutcome = 'installed' | 'up-to-date' | 'no-manifest';
 
 /** Where the backend's output goes: the frontend shows each in its own output channel. */
-export type OutputSource = 'install' | 'sketch';
+export type OutputSource = 'install' | 'page';
 
 /** What the backend tells the frontend while it works. */
 export interface NodeToolchainClient {
     /** A step begins, in a sentence for a progress notification ("Downloading Node.js 24.22.1…"). */
     onProgress(message: string): void;
-    /** `text`, one or more whole lines, was written by npm (`install`) or by a sketch's server and page (`sketch`). */
+    /** `text`, one or more whole lines, was written by npm (`install`) or by a page's server and console (`page`). */
     onOutput(source: OutputSource, text: string): void;
 }
 
 /**
- * Installs Node.js and a project's packages on the backend's machine, and serves p5.js sketches. One per connection:
- * the sketch servers it starts stop when the frontend that asked goes away. Installs are shared by every connection.
+ * Installs Node.js and a project's packages on the backend's machine, and serves web pages. One per connection:
+ * the page servers it starts stop when the frontend that asked goes away. Installs are shared by every connection.
  *
  * Every method rejects with an error whose message is a sentence for the student.
  */
@@ -63,11 +63,11 @@ export interface NodeToolchainServer extends RpcServer<NodeToolchainClient> {
      */
     installDependencies(rootUri: string): Promise<InstallOutcome>;
     /**
-     * Serves the p5.js sketch at `rootUri` with the project's own Vite, on a free port of 127.0.0.1, and returns its
-     * address. The page's console reaches {@link NodeToolchainClient.onOutput} as `sketch`. A sketch already served is
+     * Serves the page at `rootUri` with the project's own Vite, on a free port of 127.0.0.1, and returns its
+     * address. The page's console reaches {@link NodeToolchainClient.onOutput} as `page`. A page already served is
      * not started again: its address is returned, and Vite reloads the page as files change.
      */
-    startSketch(rootUri: string): Promise<string>;
-    /** Stops serving the sketch at `rootUri`, if it is served. */
-    stopSketch(rootUri: string): Promise<void>;
+    startPage(rootUri: string): Promise<string>;
+    /** Stops serving the page at `rootUri`, if it is served. */
+    stopPage(rootUri: string): Promise<void>;
 }

@@ -60,7 +60,7 @@ export interface ProjectJson {
     /** The project's title for people. */
     readonly title: string;
     /** The toolchain the project is built with, `app.project_kind` as text
-     *  (`rust-cargo`, `scala-sbt`, `typescript-node` or `typescript-p5` today). A string, not a union, so that a
+     *  (`rust-cargo`, `scala-sbt`, `typescript-node` or `typescript-web` today). A string, not a union, so that a
      *  kind added later does not break a client that only shows it. */
     readonly kind: string;
     /** When it opens to students. Null: a draft, which only staff see. */

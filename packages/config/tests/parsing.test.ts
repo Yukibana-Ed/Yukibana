@@ -41,7 +41,7 @@ test('every rejection names the field the teacher has to fix', () => {
     assert.match(bad('not json'), /invalid JSON/);
     assert.match(bad('[]'), /not a JSON object/);
     assert.match(bad('{"version":2,"kind":"rust-cargo"}'), /"version"/);
-    assert.match(bad('{"version":1,"kind":"python"}'), /"kind" must be one of rust-cargo, scala-sbt, typescript-node, typescript-p5/);
+    assert.match(bad('{"version":1,"kind":"python"}'), /"kind" must be one of rust-cargo, scala-sbt, typescript-node, typescript-web/);
     assert.match(bad('{"version":1,"kind":"rust-cargo","hidden":"tests"}', parseTeacherSettings), /"hidden" must be a list/);
     assert.match(bad('{"version":1,"kind":"rust-cargo","hidden":["../x"]}', parseTeacherSettings), /relative to the project root/);
     assert.match(bad('{"version":1,"kind":"rust-cargo","submission":{"maxBytes":-1}}'), /"submission.maxBytes"/);
@@ -56,7 +56,7 @@ test('every rejection names the field the teacher has to fix', () => {
 test('a file with several mistakes names every one of them, so one run is enough to fix it', () => {
     assert.equal(
         bad('{"version":1,"kind":"python","features":{"ai":"no"}}'),
-        '"features.ai" must be true or false; "kind" must be one of rust-cargo, scala-sbt, typescript-node, typescript-p5',
+        '"features.ai" must be true or false; "kind" must be one of rust-cargo, scala-sbt, typescript-node, typescript-web',
     );
 });
 

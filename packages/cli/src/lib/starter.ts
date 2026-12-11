@@ -121,7 +121,7 @@ export function manifestProblems(config: TeacherConfig, read: (path: string) => 
                 if (hidden(p)) problems.push(`Cargo.toml lists the hidden workspace member "${p}"`);
             }
         }
-    } else if (config.kind === 'typescript-node' || config.kind === 'typescript-p5') {
+    } else if (config.kind === 'typescript-node' || config.kind === 'typescript-web') {
         problems.push(...npmProblems(config.kind, read, hidden));
     } else {
         if (read('build.sbt') === undefined) problems.push('build.sbt is missing at the repository root');
@@ -129,14 +129,14 @@ export function manifestProblems(config: TeacherConfig, read: (path: string) => 
     return problems;
 }
 
-/** The manifest checks of an npm project (`typescript-node`, `typescript-p5`): a `package.json` that parses, names
+/** The manifest checks of an npm project (`typescript-node`, `typescript-web`): a `package.json` that parses, names
  *  no hidden path in any of its strings (a script running `node --test tests/hidden/a.test.ts`, say), and a
  *  `tsconfig.json` whose `files` names none either, since TypeScript reports a listed file that is missing. A
- *  `typescript-p5` page (p5.js or any other library) is served by Vite, so it also needs `vite` among its
+ *  `typescript-web` page (p5.js or any other library) is served by Vite, so it also needs `vite` among its
  *  dependencies, as the IDE runs the project's own Vite, never one of its own, and the page Vite serves
  *  (`index.html`) unless a `vite.config` may put it elsewhere. Hidden tests must be found by `node
  *  --test`'s own patterns (`**\/*.test.ts` and the like) or by a glob, never by name. */
-function npmProblems(kind: 'typescript-node' | 'typescript-p5', read: (path: string) => string | undefined, hidden: (path: string) => boolean): string[] {
+function npmProblems(kind: 'typescript-node' | 'typescript-web', read: (path: string) => string | undefined, hidden: (path: string) => boolean): string[] {
     const problems: string[] = [];
     const text = read('package.json');
     if (text === undefined) return ['package.json is missing at the repository root'];
@@ -161,7 +161,7 @@ function npmProblems(kind: 'typescript-node' | 'typescript-p5', read: (path: str
             if (hidden(path)) problems.push(`tsconfig.json lists the hidden file "${path}" in "files"`);
         }
     }
-    if (kind === 'typescript-p5') {
+    if (kind === 'typescript-web') {
         // The IDE serves the page with the project's own Vite, which reads its vite.config: one may move the page
         // (`root`), so the page is only looked for at the root when there is none. p5 itself is the starter's choice.
         const config = VITE_CONFIGS.some(name => read(name) !== undefined);

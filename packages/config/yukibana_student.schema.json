@@ -160,7 +160,7 @@
             "rust-cargo",
             "scala-sbt",
             "typescript-node",
-            "typescript-p5"
+            "typescript-web"
           ]
         },
         {

@@ -171,7 +171,7 @@ test('an npm project needs a package.json that names no hidden path, and a tscon
 });
 
 test('a page served by Vite needs vite, and its index.html unless a vite.config may move it, whatever library it draws with', () => {
-    const c = ok('{"version":1,"kind":"typescript-p5"}', parseTeacherSettings);
+    const c = ok('{"version":1,"kind":"typescript-web"}', parseTeacherSettings);
     const sketch = '{"name":"sketch","devDependencies":{"vite":"7.1.0","typescript":"5.9.0"},"dependencies":{"p5":"2.0.0"}}';
     assert.deepEqual(
         manifestProblems(c, p => ({ 'package.json': sketch, 'index.html': '<!doctype html>' })[p]),

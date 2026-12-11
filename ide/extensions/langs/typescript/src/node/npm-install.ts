@@ -77,7 +77,7 @@ export function putFirstOnPath<T extends Record<string, string | undefined>>(env
 }
 
 /**
- * Returns the environment npm and the sketch server run in: the backend's, with `binDir` (the folder of `node`, `npm`
+ * Returns the environment npm and the page server run in: the backend's, with `binDir` (the folder of `node`, `npm`
  * and `npx`) first on the `PATH` ({@link putFirstOnPath}), and without the variables that make Electron's own binary
  * act as Node.js, which are the backend's business only.
  */

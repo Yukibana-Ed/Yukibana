@@ -8,10 +8,10 @@ import type { NodeToolchainClient, OutputSource } from '../common/node-toolchain
 
 /** The name of the output channel npm's output goes to. */
 export const INSTALL_CHANNEL = 'Node.js';
-/** The name of the output channel a sketch's server and page console go to. */
-export const SKETCH_CHANNEL = 'Sketch';
+/** The name of the output channel a page's server and console go to. */
+export const PAGE_CHANNEL = 'Page';
 
-/** The frontend end of the toolchain service: npm's output and the sketch's console in output channels, and progress as an event. */
+/** The frontend end of the toolchain service: npm's output and the page's console in output channels, and progress as an event. */
 @injectable()
 export class NodeToolchainClientImpl implements NodeToolchainClient {
     protected readonly progressEmitter = new Emitter<string>();
@@ -30,6 +30,6 @@ export class NodeToolchainClientImpl implements NodeToolchainClient {
 
     /** Returns the output channel of `source`. */
     channel(source: OutputSource): ReturnType<OutputChannelManager['getChannel']> {
-        return this.outputs.getChannel(source === 'install' ? INSTALL_CHANNEL : SKETCH_CHANNEL);
+        return this.outputs.getChannel(source === 'install' ? INSTALL_CHANNEL : PAGE_CHANNEL);
     }
 }

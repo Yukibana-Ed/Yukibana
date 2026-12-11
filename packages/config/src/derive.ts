@@ -38,7 +38,7 @@ const KIND_OUTPUT: Record<Kind, readonly string[]> = {
     'rust-cargo': ['target'],
     'scala-sbt': ['target', 'project/target', 'project/project', '.bsp', '.bloop', '.metals', '.scala-build', '.idea'],
     'typescript-node': NPM_OUTPUT,
-    'typescript-p5': NPM_OUTPUT,
+    'typescript-web': NPM_OUTPUT,
 };
 
 /** Returns the root paths the build of a `kind` project leaves, which no archive carries. */

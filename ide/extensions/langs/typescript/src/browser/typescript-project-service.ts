@@ -13,14 +13,14 @@ import { NodeToolchain, NodeToolchainServer } from '../common/node-toolchain-pro
 import { isTypeScriptKind, TypeScriptKind } from '../common/typescript-kinds';
 import { debugConfiguration, Launch, manifestOf, runLaunch, taskOf, testLaunch } from './launch-configurations';
 import { NodeToolchainClientImpl } from './node-toolchain-client';
-import { SketchPreviewWidget } from './sketch-preview-widget';
+import { PagePreviewWidget } from './page-preview-widget';
 
 /**
  * A TypeScript project, as the student works on it: when a workspace whose `yukibana.json` is of a TypeScript kind
  * opens, Node.js is installed if it is not yet, then the project's packages, with a progress notification and npm's
  * output in the Node.js output channel; a failure says why and offers Retry. {@link run} and {@link test} do the same
  * first, so a `package.json` changed since is installed again, and then run what its scripts say, the program under
- * js-debug and the tests as a task, or serve the page into the {@link SketchPreviewWidget}, whose Stop, or closing it,
+ * js-debug and the tests as a task, or serve the page into the {@link PagePreviewWidget}, whose Stop, or closing it,
  * stops the server.
  *
  * What runs is the project's to say, not this class's: `package.json` (its `start` and `test` scripts, its `main`),
@@ -36,8 +36,8 @@ export class TypeScriptProjectService implements FrontendApplicationContribution
     /** Fires with {@link kind} whenever it may have changed. */
     readonly onDidChangeKind = this.kindEmitter.event;
 
-    /** The Previews whose Stop and closing stop the sketch server they show. */
-    protected readonly stoppedOnClose = new WeakSet<SketchPreviewWidget>();
+    /** The Previews whose Stop and closing stop the page server they show. */
+    protected readonly stoppedOnClose = new WeakSet<PagePreviewWidget>();
 
     /** The preparation of the current project, once begun; forgotten when it fails or the project changes. */
     protected preparing: Promise<NodeToolchain> | undefined;
@@ -153,7 +153,7 @@ export class TypeScriptProjectService implements FrontendApplicationContribution
 
     /**
      * Runs the project: a `typescript-node` program in the terminal, as its `package.json` says ({@link runLaunch}), or
-     * a `typescript-p5` page in the Preview.
+     * a `typescript-web` page in the Preview.
      */
     async run(): Promise<void> {
         const kind = this.kind;
@@ -165,8 +165,8 @@ export class TypeScriptProjectService implements FrontendApplicationContribution
         if (toolchain === undefined) {
             return;
         }
-        if (kind === 'typescript-p5') {
-            await this.showSketch(root);
+        if (kind === 'typescript-web') {
+            await this.showPage(root);
             return;
         }
         const launch = runLaunch(manifestOf(await this.readText(root.resolve('package.json'))));
@@ -205,25 +205,25 @@ export class TypeScriptProjectService implements FrontendApplicationContribution
         await this.debug.start({ name, configuration: debugConfiguration(name, launch, toolchain), workspaceFolderUri: root.toString(), startedByUser: true });
     }
 
-    /** Serves the sketch at `root` and shows it in the Preview, beside the editor, and its console in the Sketch channel. */
-    protected async showSketch(root: URI): Promise<void> {
+    /** Serves the page at `root` and shows it in the Preview, beside the editor, and its console in the Page channel. */
+    protected async showPage(root: URI): Promise<void> {
         let url: string;
         try {
-            url = await this.server.startSketch(root.toString());
+            url = await this.server.startPage(root.toString());
         } catch (e) {
-            this.client.channel('sketch').show({ preserveFocus: true });
+            this.client.channel('page').show({ preserveFocus: true });
             await this.messages.error(e instanceof Error ? e.message : String(e));
             return;
         }
-        this.client.channel('sketch').show({ preserveFocus: true });
-        const preview = await this.widgets.getOrCreateWidget<SketchPreviewWidget>(SketchPreviewWidget.ID);
+        this.client.channel('page').show({ preserveFocus: true });
+        const preview = await this.widgets.getOrCreateWidget<PagePreviewWidget>(PagePreviewWidget.ID);
         if (!this.stoppedOnClose.has(preview)) {
             // Stop, and closing the Preview, stop the server; the next Run starts one again.
             this.stoppedOnClose.add(preview);
             const stop = (): void => {
                 const current = this.root;
                 if (current !== undefined) {
-                    void this.server.stopSketch(current.toString());
+                    void this.server.stopPage(current.toString());
                 }
             };
             preview.onDidRequestStop(stop);

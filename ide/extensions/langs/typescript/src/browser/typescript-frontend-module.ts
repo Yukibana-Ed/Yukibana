@@ -9,13 +9,13 @@ import { ContainerModule } from '@theia/core/shared/inversify';
 import { ToolbarContribution } from '@theia/toolbar/lib/browser/toolbar-interfaces';
 import { NodeToolchainServer, nodeToolchainPath } from '../common/node-toolchain-protocol';
 import { NodeToolchainClientImpl } from './node-toolchain-client';
-import { SketchPreviewWidget } from './sketch-preview-widget';
+import { PagePreviewWidget } from './page-preview-widget';
 import { TypeScriptCommandContribution, TypeScriptRunToolbarButton, TypeScriptTestToolbarButton } from './typescript-commands';
 import { TypeScriptProjectService } from './typescript-project-service';
 
 /**
  * The TypeScript extension's frontend: {@link TypeScriptProjectService}, which prepares a TypeScript project when one
- * opens, its Run and Run Tests commands and toolbar buttons, the sketch Preview, and the RPC proxy to the backend's
+ * opens, its Run and Run Tests commands and toolbar buttons, the page Preview, and the RPC proxy to the backend's
  * {@link NodeToolchainServer} with {@link NodeToolchainClientImpl} as its client.
  */
 export default new ContainerModule(bind => {
@@ -38,11 +38,11 @@ export default new ContainerModule(bind => {
     bind(TypeScriptTestToolbarButton).toSelf().inSingletonScope();
     bind(ToolbarContribution).toService(TypeScriptTestToolbarButton);
 
-    bind(SketchPreviewWidget).toSelf();
+    bind(PagePreviewWidget).toSelf();
     bind(WidgetFactory)
         .toDynamicValue(ctx => ({
-            id: SketchPreviewWidget.ID,
-            createWidget: () => ctx.container.get(SketchPreviewWidget),
+            id: PagePreviewWidget.ID,
+            createWidget: () => ctx.container.get(PagePreviewWidget),
         }))
         .inSingletonScope();
 });

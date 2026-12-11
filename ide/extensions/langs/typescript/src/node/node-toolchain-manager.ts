@@ -10,11 +10,14 @@ import * as path from 'path';
 import { nodeDistribution, NodeDistribution } from '../common/node-distribution';
 import type { InstallOutcome } from '../common/node-toolchain-protocol';
 import { installNode, messageOf, under } from './node-installer';
+import { markUsed, removeUnused } from './toolchain-cleanup';
 import { InstallCommand, installState, lockfileOutOfSync, npmInstallArgs, putFirstOnPath, toolchainEnv, writeStamp } from './npm-install';
 
 /** An installed Node.js, as paths on this machine. */
 export interface InstalledNode {
     readonly distribution: NodeDistribution;
+    /** The release's folder. */
+    readonly dir: string;
     /** The `node` executable. */
     readonly node: string;
     /** npm's script, run as `node <npmCli>`. */
@@ -41,7 +44,7 @@ export class NodeToolchainManager {
     ) {}
 
     /**
-     * The folder toolchains are installed in, and the sketch launcher written to: `YUKIBANA_TOOLCHAINS_DIR` when it is
+     * The folder toolchains are installed in, and the page launcher written to: `YUKIBANA_TOOLCHAINS_DIR` when it is
      * set (a lab's machines installed once for every account, a CI cache), else `toolchains` in the IDE's config folder.
      */
     async toolchainsDir(): Promise<string> {
@@ -91,14 +94,14 @@ export class NodeToolchainManager {
         if (distribution === undefined) {
             throw new Error(`Node.js is not published for this system (${process.platform}, ${process.arch}), so TypeScript projects cannot run here.`);
         }
-        const dir = await installNode({
-            toolchainsDir: await this.toolchainsDir(),
-            distribution,
-            download: url => this.download(url),
-            onProgress,
-        });
+        const toolchainsDir = await this.toolchainsDir();
+        const dir = await installNode({ toolchainsDir, distribution, download: url => this.download(url), onProgress });
+        await markUsed(dir, 'release');
+        // What earlier IDE versions installed, and no IDE has used for a while, goes; in the background, as nothing waits on it.
+        void removeUnused(toolchainsDir, new Set([distribution.name]));
         return {
             distribution,
+            dir,
             node: under(dir, distribution.node),
             npmCli: under(dir, distribution.npmCli),
             env: toolchainEnv(under(dir, distribution.binDir)),

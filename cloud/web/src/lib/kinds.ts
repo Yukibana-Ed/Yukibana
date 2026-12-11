@@ -4,7 +4,7 @@
  *  `KINDS`, which a test compares with this one. What each kind means for an
  *  archive lives in the client, which the CLI makes archives with. Not
  *  imported from the client, so the Worker carries no config parser. */
-export const KINDS = ['rust-cargo', 'scala-sbt', 'typescript-node', 'typescript-p5'] as const;
+export const KINDS = ['rust-cargo', 'scala-sbt', 'typescript-node', 'typescript-web'] as const;
 
 /** A build system a project can be: one of `KINDS`. */
 export type Kind = (typeof KINDS)[number];

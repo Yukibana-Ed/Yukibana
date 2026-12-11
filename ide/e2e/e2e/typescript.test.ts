@@ -149,12 +149,12 @@ test.describe('TypeScript extension, a page', () => {
         app = await launch(ws, PatchedTheiaApp);
     });
 
-    test('should serve the page into the Preview, its console into the Sketch channel, until Stop', async () => {
+    test('should serve the page into the Preview, its console into the Page channel, until Stop', async () => {
         test.setTimeout(5 * 60 * 1000);
         await app.openEditor('src/sketch.ts', TheiaTextEditor);
         const run = app.page.locator('#main-toolbar [data-id="yukibana.typescript.run.toolbar"] .codicon-play');
         await run.click();
-        const frame = app.page.locator('#yukibana-sketch-preview iframe');
+        const frame = app.page.locator('#yukibana-page-preview iframe');
         await expect(frame).toHaveAttribute('src', /^http:\/\/127\.0\.0\.1:\d+\/$/, { timeout: 4 * 60 * 1000 });
         const url = (await frame.getAttribute('src')) ?? '';
         expect((await app.page.request.get(url)).status()).toBe(200);
@@ -162,7 +162,7 @@ test.describe('TypeScript extension, a page', () => {
         // The page's types are p5.js's own, installed with it: the sketch has no error.
         await expect(app.page.locator('#status-bar-problem-marker-status > span').nth(1)).toHaveText('0', { timeout: 60 * 1000 });
 
-        await app.page.locator('#yukibana-sketch-preview button[title="Stop"]').click();
+        await app.page.locator('#yukibana-page-preview button[title="Stop"]').click();
         await expect(frame).toHaveAttribute('src', 'about:blank');
         await expect
             .poll(

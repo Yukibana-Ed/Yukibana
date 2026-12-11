@@ -13,11 +13,11 @@ export const DEFAULT_MAX_BYTES = 32 * MiB;
 export const DEFAULT_SUBMISSION_FILENAME = 'submission.tar.gz';
 
 /** Every project kind this version knows: the build system a project uses, which decides its build output.
- *  `typescript-node` is a TypeScript program run by Node.js, in a terminal; `typescript-p5` is a page in TypeScript
+ *  `typescript-node` is a TypeScript program run by Node.js, in a terminal; `typescript-web` is a page in TypeScript
  *  served by Vite into the IDE's Preview (a p5.js sketch in the starter, any library in another). Both are npm
  *  projects, whose `node_modules` the IDE installs with the Node.js it manages; what Run and Run Tests start is the
  *  project's `package.json`'s to say, not the kind's. */
-export const KINDS = ['rust-cargo', 'scala-sbt', 'typescript-node', 'typescript-p5'] as const;
+export const KINDS = ['rust-cargo', 'scala-sbt', 'typescript-node', 'typescript-web'] as const;
 
 /** A project kind, one of `KINDS`. */
 export type Kind = (typeof KINDS)[number];
