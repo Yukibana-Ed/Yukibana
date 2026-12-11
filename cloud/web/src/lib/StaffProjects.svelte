@@ -111,7 +111,9 @@
     for (const step of steps) {
       saving += 1;
       queue = queue
-        .then(() => postAction('?tab=projects&/move', { project: step.item, after: step.after ?? '', before: step.before ?? '' }))
+        .then(async () => {
+          await postAction('?tab=projects&/move', { project: step.item, after: step.after ?? '', before: step.before ?? '' });
+        })
         .catch((e: unknown) => {
           order = previous;
           failed = true;

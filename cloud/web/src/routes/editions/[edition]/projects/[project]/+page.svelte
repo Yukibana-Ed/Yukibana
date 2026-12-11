@@ -1,13 +1,22 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import Tabs from '#lib/Tabs.svelte';
   import Chip from '#lib/Chip.svelte';
   import Confirm from '#lib/Confirm.svelte';
+  import InlineEdit from '#lib/InlineEdit.svelte';
   import Empty from '#lib/Empty.svelte';
+  import CodeBlock from '#lib/CodeBlock.svelte';
   import { kb, when } from '#lib/format.ts';
   import { viewer } from '#lib/viewer.svelte.ts';
   import { local } from '#lib/wall-time.ts';
   import { ideUrl } from '#lib/ide.ts';
+  import { newRepositoryUrl, type NewRepository } from '#lib/templates.ts';
+  import { postAction } from '#lib/action.ts';
+  import { GitHubState, openGitHubWindow } from '#lib/github/access.svelte.ts';
+  import RepositoryChoice from '#lib/github/RepositoryChoice.svelte';
+  import WaitForRepository from '#lib/github/WaitForRepository.svelte';
+  import type { Pickable } from '#lib/github/types.ts';
   import { hold, live, refresh } from '#lib/live.svelte.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import { handInsOf } from '#lib/hand-ins.ts';
@@ -19,18 +28,15 @@
   // the page leaves submissions out until one is released. Submissions that
   // exist anyway (sent through the API before any release) stay visible.
   const submissions = $derived(p.ready || data.submissions.length > 0);
+  // Submissions are on the Overview, under the dates, not a tab of their own: they are what the page is opened for.
   const tabs = $derived<Tab[]>(data.staff
     ? [
         { id: 'overview', label: 'Overview' },
-        ...(submissions ? [{ id: 'submissions', label: 'Submissions', count: data.submissions.length }] : []),
+        // Releases and every way of publishing one, tokens among them: a token is one way to publish, not a place of its own.
         { id: 'releases', label: 'Releases', count: data.releases.length },
-        ...(data.owner ? [{ id: 'tokens', label: 'Tokens' }] : []),
         ...(data.project.can_edit ? [{ id: 'settings', label: 'Settings' }] : []),
       ]
-    : [
-        { id: 'overview', label: 'Overview' },
-        ...(submissions ? [{ id: 'submissions', label: 'My submissions', count: data.submissions.length }] : []),
-      ]);
+    : [{ id: 'overview', label: 'Overview' }]);
   const tab = $derived(tabOf(page.url, tabs));
   const times = $derived([
     ['available_after', 'Opens', p.available_after],
@@ -38,10 +44,22 @@
     ['closes_at', 'Closes', p.closes_at],
   ] as const);
   const pastDeadline = $derived(p.deadline !== null && new Date(p.deadline).getTime() <= Date.now());
-  const students = $derived(new Set(data.submissions.map((s) => s.authorId)).size);
-  const late = $derived(data.submissions.filter((s) => s.late).length);
   // Staff see one line per student, including those who sent nothing.
   const lines = $derived(handInsOf(data.students, data.submissions));
+  const handedIn = $derived(lines.filter((l) => l.latest !== null).length);
+  const late = $derived(lines.filter((l) => l.standing === 'late').length);
+
+  // What the Settings form would post, from the project as it is on screen now, with `change` instead: an inline edit
+  // (#lib/InlineEdit) changes one value and posts the rest as they are. A time nobody changed goes with its instant, so
+  // it is kept to the second whatever zone it is read in (#lib/wall-time).
+  const updateFields = (change: Readonly<Record<string, string>>): Record<string, string> => {
+    const fields: Record<string, string> = { title: p.title, zone: viewer.zone };
+    for (const [name, , at] of times) {
+      fields[name] = local(at, viewer.zone);
+      fields[`${name}_was`] = at === null ? '' : new Date(at).toISOString();
+    }
+    return { ...fields, ...change };
+  };
 
   // The settings form follows the project live until somebody types in it.
   // From then on changes from others are held back, so the form is never
@@ -73,6 +91,94 @@
     editing = false;
     refresh();
   }
+
+  // The Repository section (Releases tab), present only where the GitHub App is configured.
+  const gh = $derived(data.github);
+  // Whether to show the picker: an owner whose project has no link, or who asked to change it.
+  const choosing = $derived(gh !== null && data.owner && (gh.link === null || gh.relink));
+  // The command that publishes this project from a checkout.
+  const cli = $derived(`$ yukibana publish --project ${p.project_id}`);
+  // The person's GitHub, asked only while an owner is choosing a repository (#lib/github/access.svelte.ts).
+  const github = new GitHubState();
+  $effect(() => {
+    return choosing ? github.watch() : undefined;
+  });
+  let repositoryMode = $state<'new' | 'existing'>('existing');
+  let existing = $state('');
+  let plan = $state<NewRepository | null>(null);
+  let linkFailure = $state<string | null>(null);
+  let waiting = $state<{ plan: NewRepository; url: string } | null>(null);
+  const waitingAccount = $derived(waiting !== null && github.current?.connected ? github.current.accounts.find((a) => a.login === waiting?.plan.owner) : undefined);
+  /** A new repository for this project: GitHub's new-repository page opens beside this one, filled in, and the page
+   *  links the repository once the App sees it. */
+  function createRepository(e: SubmitEvent): void {
+    if (repositoryMode !== 'new') return;
+    e.preventDefault();
+    if (plan === null) return;
+    const url = newRepositoryUrl(plan, p.title);
+    openGitHubWindow(url);
+    linkFailure = null;
+    waiting = { plan, url };
+  }
+  async function linkFound(r: Pickable): Promise<void> {
+    waiting = null;
+    try {
+      await postAction(actionIn('releases', 'linkRepository'), { repository_id: r.id });
+      await goto('?tab=releases#repository', { invalidateAll: true });
+    } catch (err) {
+      linkFailure = `Linking ${r.fullName} failed: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+  // The ways this person may publish, the recommended first. A link needs the GitHub App, a token an owner, the CLI
+  // someone who may edit the edition's projects.
+  const methods = $derived([
+    ...(gh !== null ? [{ id: 'github', title: 'GitHub repository', blurb: 'Link the repository; its GitHub Actions workflow publishes with no secret to store.' }] : []),
+    ...(data.owner ? [{ id: 'token', title: 'Project token', blurb: 'Store a token as a secret in any CI, GitHub Actions included.' }] : []),
+    ...(p.can_edit ? [{ id: 'cli', title: 'CLI', blurb: 'Publish from a checkout on your computer, signed in as staff.' }] : []),
+  ]);
+  // Which card the choice starts on: what the address asks (`?method=token`), so a link can open a choice and a token
+  // form's answer comes back to the token panel; else the first. A token just made is on the token panel whatever the
+  // address says, since its secret is shown there once.
+  const method = $derived.by(() => {
+    const asked = form?.token ? 'token' : page.url.searchParams.get('method');
+    return methods.find((m) => m.id === asked)?.id ?? methods[0]?.id ?? '';
+  });
+  // A form on the token panel posts to an address that comes back to it (#lib/tabs `actionIn`, with `method`).
+  const inMethod = (m: string, action: string): string => `?tab=releases&method=${m}&/${action}`;
+  // The workflow for publishing with a token from GitHub Actions; `${{ }}` built here, not in the markup.
+  const tokenWorkflow = $derived(`name: Publish to Yukibana
+on:
+  push:
+    tags: ['*']
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Yukibana-Ed/Yukibana/action@main
+        with:
+          url: ${data.origin}
+          project: \${{ vars.YUKIBANA_PROJECT }}
+          token: \${{ secrets.YUKIBANA_TOKEN }}
+          label: \${{ github.ref_name }}`);
+  // The workflow a linked repository needs, to paste into .github/workflows/. Built here rather than written in the
+  // markup, where its `${{ }}` would be read as Svelte.
+  const workflow = $derived(`name: Publish to Yukibana
+on:
+  push:
+    tags: ['*']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Yukibana-Ed/Yukibana/action@main
+        with:
+          url: ${data.origin}
+          label: \${{ github.ref_name }}`);
 </script>
 
 <div class="head">
@@ -81,10 +187,15 @@
     <a href="/editions/{p.edition_id}">{p.course_code} {p.edition_label}</a>
     <span>{p.title}</span>
   </nav>
-  <h1>{p.title}</h1>
+  <h1>
+    {#if p.can_edit}
+      <InlineEdit label="title" value={p.title} required action={actionIn('overview', 'update')} fields={(title) => updateFields({ title })}>{p.title}</InlineEdit>
+    {:else}{p.title}{/if}
+  </h1>
   <p class="row">
     <Chip tone="info">{p.kind}</Chip>
     {#if data.staff && p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
+    {#if p.archived_at !== null}<Chip tone="warn">archived</Chip>{/if}
     {#if pastDeadline}<Chip tone="late">past the deadline</Chip>{/if}
   </p>
 </div>
@@ -92,34 +203,48 @@
 <Tabs {tabs} current={tab} />
 
 {#if tab === 'overview'}
+  {#if data.staff && p.archived_at !== null}
+    <div class="archived-banner" role="status">
+      <p>Archived {when(p.archived_at, viewer.zone)}. Restore it by {when(p.deleted_on, viewer.zone)}, or it is deleted permanently.</p>
+      {#if p.can_edit}
+        <form method="POST" action={actionIn('overview', 'archive')} class="inline">
+          <input type="hidden" name="archived" value="false" />
+          <button class="yk-btn yk-btn--secondary">Restore</button>
+        </form>
+      {/if}
+    </div>
+  {/if}
   {#if form?.submitted}
     <p class="ok">Submission received: {kb(form.submitted.byteSize)}, SHA-256 {form.submitted.sha256.slice(0, 16)}…</p>
   {/if}
   <section>
     <h2>Dates</h2>
     <div class="stats">
-      <div><strong>{when(p.available_after, viewer.zone)}</strong><span>Opens</span></div>
-      <div><strong>{when(p.deadline, viewer.zone)}</strong><span>Deadline</span></div>
-      <div><strong>{p.closes_at === null ? 'Never' : when(p.closes_at, viewer.zone)}</strong><span>Closes</span></div>
+      {#each times as [name, label, at] (name)}
+        {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
+        <div>
+          <strong>
+            {#if p.can_edit}
+              <InlineEdit label={label.toLowerCase()} type="datetime-local" value={local(at, viewer.zone)} action={actionIn('overview', 'update')} fields={(typed) => updateFields({ [name]: typed })}>{shown}</InlineEdit>
+            {:else}{shown}{/if}
+          </strong>
+          <span>{label}</span>
+        </div>
+      {/each}
     </div>
     {#if submissions}
-      <p class="note">
-        Submissions after the deadline are accepted until the project closes, and are marked late.
-      </p>
+      <p class="note">Late submissions are accepted until the project closes.</p>
     {/if}
   </section>
 
-  {#if data.staff}
+  {#if data.staff && submissions}
     <section>
-      <h2>At a glance</h2>
-      <div class="stats">
-        {#if submissions}
-          <div><strong>{data.submissions.length}</strong><span>Submissions</span></div>
-          <div><strong>{students}</strong><span>Students who submitted</span></div>
-          <div><strong>{late}</strong><span>Late submissions</span></div>
-        {/if}
-        <div><strong>{data.releases.length}</strong><span>Releases</span></div>
-      </div>
+      <h2>Submissions <span class="count">{handedIn} of {lines.length} students{late > 0 ? ` · ${late} late` : ''}</span></h2>
+      {#if lines.length === 0}
+        <Empty title="No students yet">Submissions appear here, one row per student, once students are enrolled.</Empty>
+      {:else}
+        <HandInsTable {lines} releases={data.allReleases} slug={p.slug} />
+      {/if}
     </section>
   {/if}
 
@@ -157,17 +282,8 @@
       {/if}
     </section>
   {/if}
-{:else if tab === 'submissions'}
-  {#if data.staff}
-    <section>
-      <h2>Submissions</h2>
-      {#if lines.length === 0}
-        <Empty title="No students yet">Submissions appear here, one row per student, once students are enrolled.</Empty>
-      {:else}
-        <HandInsTable {lines} releases={data.allReleases} slug={p.slug} />
-      {/if}
-    </section>
-  {:else}
+
+  {#if !data.staff && submissions}
     <section>
       <h2>My submissions</h2>
       {#if data.submissions.length === 0}
@@ -194,13 +310,9 @@
     </section>
   {/if}
 {:else if tab === 'releases'}
-  <section>
-    <h2>Releases</h2>
-    {#if data.releases.length === 0}
-      <Empty title="No releases yet">
-        A release is two archives: the starter students get, and the whole project for staff.
-      </Empty>
-    {:else}
+  {#if data.releases.length > 0}
+    <section>
+      <h2>Releases</h2>
       <div class="scroll">
         <table class="yk-table">
           <thead>
@@ -211,7 +323,12 @@
               <tr>
                 <td>{when(r.uploaded_at, viewer.zone)}{#if i === 0} <Chip tone="info">live</Chip>{/if}</td>
                 <td>{r.label}</td>
-                <td><code>{r.commit_sha?.slice(0, 12) ?? '—'}</code></td>
+                <!-- A release from a linked repository links its commit on GitHub: `published_from` is the repository's
+                     owner/name as GitHub's token said it. The label is whatever the workflow passed, not surely a tag,
+                     so only the commit is linked. -->
+                <td>
+                  {#if r.commit_sha === null}—{:else if r.published_from !== null}<a href="https://github.com/{r.published_from}/commit/{r.commit_sha}" target="_blank" rel="noreferrer"><code>{r.commit_sha.slice(0, 12)}</code></a>{:else}<code>{r.commit_sha.slice(0, 12)}</code>{/if}
+                </td>
                 <td>{r.uploader ?? ''}{#if r.via_token} <Chip>token</Chip>{/if}</td>
                 <td><a href="/api/releases/{r.release_id}/starter">{kb(r.starter_size)}</a></td>
                 <td><a href="/api/releases/{r.release_id}/teacher">{kb(r.teacher_size)}</a></td>
@@ -220,65 +337,185 @@
           </tbody>
         </table>
       </div>
-    {/if}
-  </section>
+    </section>
+  {/if}
 
-  {#if p.can_edit}
-    <section>
-      <h2>Publish a release</h2>
-      <p>
-        From a checkout of the project, <code>yukibana publish --project {p.project_id}</code>
-        builds both archives and publishes them, logged in as staff. CI publishes the same way,
-        with a token an owner makes in the Tokens tab. There is no upload here: the release id
-        has to travel inside the starter, and only the CLI puts it there.
-      </p>
-    </section>
-  {/if}
-{:else if tab === 'tokens'}
-  {#if form?.token}
-    <section>
-      <h2>Your new token</h2>
-      <p class="ok">Token "{form.token.label}" created. Copy it now; it is not shown again.</p>
-      <pre>{form.token.secret}</pre>
-    </section>
-  {/if}
-  <section>
-    <h2>Publishing tokens</h2>
-    <p>A token publishes releases to this project and nothing else. Put it in your repository's secrets:</p>
-    <pre>YUKIBANA_TOKEN   (the secret)
-YUKIBANA_PROJECT {p.project_id}
-YUKIBANA_URL     {data.origin}</pre>
-    {#if data.tokens.length > 0}
-      <div class="scroll">
-        <table class="yk-table">
-          <thead><tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr></thead>
-          <tbody>
-            {#each data.tokens as t (t.token_id)}
-              <tr>
-                <td>{t.label}</td>
-                <td>{when(t.created_at, viewer.zone)}</td>
-                <td>{#if t.revoked_at}<Chip>revoked</Chip>{:else}{when(t.last_used_at, viewer.zone)}{/if}</td>
-                <td>
-                  {#if !t.revoked_at}
-                    <Confirm label="Revoke" title="Revoke “{t.label}”?" action={actionIn('tokens', 'revokeToken')} fields={{ token_id: t.token_id }}>
-                      CI that publishes with this token stops working at once. A revoked token cannot be restored; make a new one instead.
+  <!-- How releases get here: a row of radio cards, one per way of publishing, which shows only the panel of the card
+       chosen, by CSS (`:has`), so it works without JavaScript and nothing else is on screen. -->
+  {#if p.can_edit || gh !== null}
+    <section class="publishing">
+      <h2>Publishing</h2>
+      {#if data.releases.length === 0}
+        <p class="note">
+          No releases yet. A release is two archives built from the project's repository: the starter students get, and
+          the whole project for staff.
+        </p>
+      {/if}
+
+      <div class="panel" data-source="existing">
+        <fieldset class="choices">
+          <legend>Publish with</legend>
+          {#each methods as m (m.id)}
+            <label class="choice">
+              <input type="radio" name="method" value={m.id} checked={method === m.id} />
+              <b>{m.title}{#if m.id === 'github'} <Chip tone="info">recommended</Chip>{/if}</b>
+              <span>{m.blurb}</span>
+            </label>
+          {/each}
+        </fieldset>
+
+        {#if gh !== null}
+          <div class="panel" data-method="github" id="repository">
+            {#if form?.linked}<p class="ok">Linked to {form.linked}. Push a tag there to publish a release.</p>{/if}
+            {#if form?.unlinked}<p class="ok">Unlinked. Releases already published stay.</p>{/if}
+
+            {#if gh.link !== null && !gh.relink}
+              <div class="linked">
+                <div>
+                  <a href="https://github.com/{gh.link.repository}" target="_blank" rel="noreferrer"><code>{gh.link.repository}</code></a>
+                  <p class="note">
+                    Its GitHub Actions workflow publishes here. Linked{gh.link.linkedBy === null ? '' : ` by ${gh.link.linkedBy}`}, {when(gh.link.linkedAt, viewer.zone)}.
+                    {#if gh.link.lastPublish === null}
+                      Nothing published from it yet.
+                    {:else}
+                      Last published {when(gh.link.lastPublish.at, viewer.zone)}{gh.link.lastPublish.label === '' ? '' : ` as “${gh.link.lastPublish.label}”`}
+                      from <code>{gh.link.lastPublish.from}</code>.
+                    {/if}
+                  </p>
+                </div>
+                {#if data.owner}
+                  <div class="row">
+                    <a class="yk-btn yk-btn--secondary" href="?tab=releases&relink#repository">Change</a>
+                    <Confirm label="Unlink" title="Unlink {gh.link.repository}?" action={actionIn('releases', 'unlinkRepository')} fields={{}}>
+                      The workflow in {gh.link.repository} stops publishing to this project. Releases already published stay.
                     </Confirm>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+                  </div>
+                {/if}
+              </div>
+              {#if !gh.link.ownerCurrent}
+                <p class="error">
+                  The person who linked this repository is no longer an owner of this edition, so it no longer publishes.
+                  An owner must link it again.
+                </p>
+              {/if}
+            {:else if !data.owner}
+              <p class="note">No repository is linked. An owner of this edition who administers or maintains it on GitHub can link one.</p>
+            {/if}
+
+            {#if choosing}
+              {#if gh.relink && gh.link !== null}
+                <p>Choose the repository to link instead of <code>{gh.link.repository}</code>. <a href="?tab=releases#repository">Keep the current link</a></p>
+              {:else}
+                <p>
+                  Link the repository and add the publishing workflow to it (a template already has it). The workflow proves
+                  which repository it runs in with GitHub's own token, so there is no secret to store. Releases are
+                  published from runs on a tag.
+                </p>
+              {/if}
+              <form method="POST" action={actionIn('releases', 'linkRepository')} class="stack link" onsubmit={createRepository}>
+                {#if gh.templates.length > 0}
+                  <div class="yk-segmented" role="group" aria-label="Repository">
+                    <button type="button" aria-pressed={repositoryMode === 'existing'} onclick={() => (repositoryMode = 'existing')}>Existing repository</button>
+                    <button type="button" aria-pressed={repositoryMode === 'new'} onclick={() => (repositoryMode = 'new')}>New repository</button>
+                  </div>
+                {/if}
+                <RepositoryChoice {github} templates={gh.templates.toSorted((a, b) => Number(b.kind === p.kind) - Number(a.kind === p.kind))} suggested={p.slug} install={gh.install} mode={repositoryMode} bind:existing bind:plan />
+                {#if linkFailure !== null}<p class="error">{linkFailure}</p>{/if}
+                {#if waiting !== null}
+                  <WaitForRepository fullName="{waiting.plan.owner}/{waiting.plan.name}" url={waiting.url} account={waitingAccount} onfound={(r) => void linkFound(r)} oncancel={() => (waiting = null)} />
+                {:else if github.current?.connected && github.current.failed === null}
+                  <button class="yk-btn yk-btn--primary" disabled={repositoryMode === 'new' ? plan === null : existing === ''}>{repositoryMode === 'new' ? 'Create and link' : 'Link'}</button>
+                {/if}
+              </form>
+            {/if}
+
+            <div class="more">
+              <details>
+                <summary>Set up the workflow</summary>
+                <div class="body">
+                  <p class="note">
+                    Put this in <code>.github/workflows/publish.yml</code> (a template already has it). It needs no secret
+                    (<code>id-token: write</code> lets it prove where it runs) and publishes to every project linked to the
+                    repository; to publish only to some, give the Action <code>projects:</code>, their ids separated by
+                    commas. Anyone who can push a tag can publish; protect tags with a ruleset where your plan allows it.
+                  </p>
+                  <CodeBlock code={workflow} language="yaml" title=".github/workflows/publish.yml" />
+                </div>
+              </details>
+            </div>
+          </div>
+        {/if}
+
+        {#if data.owner}
+          <div class="panel" data-method="token">
+            <p>
+              Make a token and store it as a secret in your CI. It publishes to this project and nothing else, from any
+              branch or tag, and works in any CI, GitHub Actions included.
+            </p>
+            {#if form?.token}
+              <p class="ok">Token “{form.token.label}” created. Copy it now; it is not shown again.</p>
+              <CodeBlock code={form.token.secret} />
+            {/if}
+            <form method="POST" action={inMethod('token', 'createToken')} class="row pick">
+              <label class="sr-only" for="token-label">Label</label>
+              <input id="token-label" class="yk-input" name="label" placeholder="Label, like “gitlab ci”" />
+              <button class="yk-btn yk-btn--primary">Create a token</button>
+            </form>
+            {#if data.tokens.length > 0}
+              <div class="scroll">
+                <table class="yk-table">
+                  <thead><tr><th>Token</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+                  <tbody>
+                    {#each data.tokens as t (t.token_id)}
+                      <tr>
+                        <td>{t.label}</td>
+                        <td>{when(t.created_at, viewer.zone)}</td>
+                        <td>{#if t.revoked_at}<Chip>revoked</Chip>{:else}{when(t.last_used_at, viewer.zone)}{/if}</td>
+                        <td>
+                          {#if !t.revoked_at}
+                            <Confirm label="Revoke" title="Revoke “{t.label}”?" action={inMethod('token', 'revokeToken')} fields={{ token_id: t.token_id }}>
+                              CI that publishes with this token stops working at once. A revoked token cannot be restored; make a new one instead.
+                            </Confirm>
+                          {/if}
+                        </td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {/if}
+            <div class="more">
+              <details>
+                <summary>Set up the workflow</summary>
+                <div class="body">
+                  <p class="note">
+                    Store the token as the secret <code>YUKIBANA_TOKEN</code> and the project id as the variable
+                    <code>YUKIBANA_PROJECT</code> (<code>{p.project_id}</code>). On GitHub Actions, this in
+                    <code>.github/workflows/publish.yml</code> publishes every tag:
+                  </p>
+                  <CodeBlock code={tokenWorkflow} language="yaml" title=".github/workflows/publish.yml" />
+                  <p class="note">
+                    Another CI runs <code>yukibana publish</code> with <code>YUKIBANA_TOKEN</code>,
+                    <code>YUKIBANA_PROJECT</code> and <code>YUKIBANA_URL</code> (<code>{data.origin}</code>) in its environment.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </div>
+        {/if}
+
+        {#if p.can_edit}
+          <div class="panel" data-method="cli">
+            <p>
+              From a checkout of the project, logged in as staff, the CLI builds both archives and publishes them. There is
+              no upload on this page: the release id has to travel inside the starter, and only the CLI puts it there.
+            </p>
+            <CodeBlock code={cli} language="shell" />
+          </div>
+        {/if}
       </div>
-    {/if}
-  </section>
-  <section>
-    <h2>New token</h2>
-    <form method="POST" action={actionIn('tokens', 'createToken')} class="stack">
-      <label>Label <input class="yk-input" name="label" placeholder="github actions" /></label>
-      <button class="yk-btn yk-btn--primary">Create token</button>
-    </form>
-  </section>
+    </section>
+  {/if}
 {:else if tab === 'settings'}
   <section>
     <h2>Settings</h2>
@@ -308,5 +545,29 @@ YUKIBANA_URL     {data.origin}</pre>
       closing date, submissions are accepted and marked late; after closing, students no longer see
       the project. Without a closing date, late work is accepted indefinitely.
     </p>
+  </section>
+
+  <section>
+    <h2>{p.archived_at === null ? 'Archive' : 'Archived'}</h2>
+    {#if p.archived_at === null}
+      <p class="note">Students no longer see it. Restorable for 30 days, then deleted permanently with its submissions.</p>
+      <form method="POST" action={actionIn('settings', 'archive')}>
+        <input type="hidden" name="archived" value="true" />
+        <button class="yk-btn yk-btn--secondary">Archive</button>
+      </form>
+    {:else}
+      <p class="note">Restorable until {when(p.deleted_on, viewer.zone)}, then deleted permanently{p.submission_count === 0 ? '' : p.submission_count === 1 ? ' with its submission' : ` with its ${p.submission_count} submissions`}.</p>
+      <div class="row">
+        <form method="POST" action={actionIn('settings', 'archive')} class="inline">
+          <input type="hidden" name="archived" value="false" />
+          <button class="yk-btn yk-btn--secondary">Restore</button>
+        </form>
+        {#if p.may_delete}
+          <Confirm label="Delete now" title="Delete “{p.title}” permanently?" action={actionIn('settings', 'delete')} fields={{}}>
+            Its releases, tokens and {p.submission_count === 1 ? '1 submission' : `${p.submission_count} submissions`} are deleted with it. This cannot be undone. A linked GitHub repository is not touched.
+          </Confirm>
+        {/if}
+      </div>
+    {/if}
   </section>
 {/if}

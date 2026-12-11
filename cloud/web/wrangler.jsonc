@@ -25,6 +25,13 @@
     // are production deploys and maintainer-approved previews.
     "preview_urls": true,
 
+    // Every day at 03:17 UTC: the purge of projects archived more than thirty
+    // days ago (POST /api/purge). The adapter's Worker has no scheduled
+    // handler; scripts/scheduled-worker.mts, run by `build`, adds the one that
+    // turns each cron here into the request it stands for, so a cron added
+    // here needs its line there too.
+    "triggers": { "crons": ["17 3 * * *"] },
+
     // No CPU limit override: the Worker is a registry. Archives are built by
     // the CLI before they arrive, so a request here hashes and stores bytes
     // and asks the database, which fits the free plan's allowance.
@@ -46,7 +53,11 @@
 
     // Secrets are not here: S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and
     // SUPABASE_PUBLISHABLE_KEY are `wrangler secret put` in production and
-    // .dev.vars in development. See .dev.vars.example.
+    // .dev.vars in development. See .dev.vars.example. So is the GitHub App's
+    // client secret, GITHUB_APP_CLIENT_SECRET (docs/cloud/deploy.md, step 8);
+    // its client id and slug are vars below. Without the secret (a checkout
+    // that has not set it in .dev.vars) linking to GitHub is off and the log
+    // says so; the rest of the site works.
     "vars": {
         // https://<project ref>.supabase.co
         "PUBLIC_SUPABASE_URL": "https://zfklzzixyseiyhszkojf.supabase.co",
@@ -70,5 +81,11 @@
         "SUBMISSION_MAX_BYTES": "33554432",
         // Two of these must fit one request under the platform's 100 MB body limit.
         "RELEASE_MAX_BYTES": "41943040",
+        // The GitHub App teachers link a project's repository through
+        // (https://github.com/apps/yukibana-cloud, owned by Yukibana-Ed). Not
+        // secrets: the id is sent to GitHub in the browser, the slug is in the
+        // App's address.
+        "GITHUB_APP_CLIENT_ID": "Iv23lixmcHyL14o0gBmH",
+        "GITHUB_APP_SLUG": "yukibana-cloud",
     },
 }

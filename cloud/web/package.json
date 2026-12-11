@@ -10,7 +10,7 @@
   "scripts": {
     "prepare": "svelte-kit sync",
     "dev": "vite dev --host",
-    "build": "vite build",
+    "build": "vite build && node scripts/scheduled-worker.mts",
     "preview": "vite preview --host",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -39,6 +39,7 @@
     "@yukibana/client": "catalog:",
     "aws4fetch": "catalog:",
     "jose": "catalog:",
-    "postgres": "catalog:"
+    "postgres": "catalog:",
+    "shiki": "catalog:"
   }
 }

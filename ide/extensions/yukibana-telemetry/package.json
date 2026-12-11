@@ -11,11 +11,21 @@
   ],
   "dependencies": {
     "@theia/core": "catalog:",
+    "@theia/editor": "catalog:",
+    "@theia/filesystem": "catalog:",
+    "@theia/markers": "catalog:",
+    "@theia/monaco": "catalog:",
+    "@theia/monaco-editor-core": "catalog:",
     "@theia/telemetry": "catalog:",
-    "@yukibana/ide-ext": "catalog:"
+    "@theia/test": "catalog:",
+    "@theia/workspace": "catalog:",
+    "@yukibana/ide-ext": "catalog:",
+    "@yukibana/telemetry-protocol": "catalog:",
+    "ws": "catalog:"
   },
   "devDependencies": {
     "@types/archiver": "catalog:",
+    "@types/ws": "catalog:",
     "@yukibana/ide": "catalog:",
     "rimraf": "catalog:",
     "typescript": "catalog:"
@@ -28,6 +38,7 @@
   },
   "theiaExtensions": [
     {
+      "frontend": "lib/browser/telemetry-frontend-module",
       "backend": "lib/node/telemetry-backend-module"
     }
   ]

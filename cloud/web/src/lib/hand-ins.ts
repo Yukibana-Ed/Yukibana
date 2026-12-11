@@ -1,7 +1,7 @@
 /** Where each student of a project stands: who has handed something in,
  *  who handed it in late, and what each hand-in was built on.
  *
- *  The staff's Submissions tab is one row per student, not one per
+ *  The staff's submissions table, on a project's Overview, is one row per student, not one per
  *  submission: a teacher's question is "who still owes me this?", and a
  *  list of submissions cannot answer it, because the students who sent
  *  nothing are not in it. This module turns the two lists the page loads
@@ -73,7 +73,7 @@ export interface Base extends Release {
  *  late, because the newest is the one assessed. */
 export type Standing = 'missing' | 'on-time' | 'late';
 
-/** One student's line on the Submissions tab. */
+/** One student's line in the staff's submissions table. */
 export interface StudentHandIns {
     /** A stable key for the line: the account when there is one, else the
      *  enrolment address. */

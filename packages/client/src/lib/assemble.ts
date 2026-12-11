@@ -23,10 +23,12 @@
  *  `yukibana assemble` do the reading and the writing.
  */
 
+import { CONFIG_FILE, parseTeacherSettings, type TeacherConfig } from '@yukibana/config';
+import { excludes, protectedPaths } from '@yukibana/config/lib/derive';
+import { sameStudentConfig } from '@yukibana/config/lib/utils';
 import { matcher } from './glob.js';
 import { escapes, unwrap } from './paths.js';
 import type { Entry } from './tar.js';
-import { CONFIG_FILE, excludes, parseConfig, protectedPaths, sameStudentConfig, type Config } from './yukibana.js';
 
 /** What the student did to files they were not meant to touch. Every list
  *  is sorted and empty when they did nothing. */
@@ -72,7 +74,7 @@ export type Assembled =
           /** The assembled project. */
           readonly assembly: Assembly;
           /** The grading release's `yukibana.json`, parsed. */
-          readonly config: Config;
+          readonly config: TeacherConfig;
       }
     | {
           /** `true` iff the submission could be assembled. */
@@ -105,13 +107,13 @@ export function submissionRoot(entries: readonly Entry[]): Entry[] {
 /** The teacher archive's entries relative to the project root, and the
  *  config it was built with. A teacher archive always unpacks into one
  *  folder (see `planTeacher`). */
-export function teacherRoot(entries: readonly Entry[]): { ok: true; entries: Entry[]; config: Config } | { ok: false; problem: string } {
+export function teacherRoot(entries: readonly Entry[]): { ok: true; entries: Entry[]; config: TeacherConfig } | { ok: false; problem: string } {
     const root = unwrap(entries);
     const cfg = root.find(e => e.path === CONFIG_FILE && e.type === 'file');
     if (cfg === undefined) return { ok: false, problem: `the teacher archive has no ${CONFIG_FILE}` };
-    const parsed = parseConfig(new TextDecoder().decode(cfg.data));
+    const parsed = parseTeacherSettings(new TextDecoder().decode(cfg.data));
     if (!parsed.ok) return { ok: false, problem: `the teacher archive's ${parsed.error}` };
-    return { ok: true, entries: root, config: parsed.config };
+    return { ok: true, entries: root, config: parsed.settings };
 }
 
 /** Assembles a submission (as unpacked; see `submissionRoot`) with a teacher

@@ -8,12 +8,12 @@
  *  preview of a large folder costs a read of it and no more.
  */
 
+import { CONFIG_FILE, parseStudentSettings, type AssignmentSettings } from '@yukibana/config';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { gzip } from './lib/gzip.js';
 import { planSubmission, submissionExcluder } from './lib/pack.js';
 import { writeTar, type Entry, type EntryType } from './lib/tar.js';
-import { CONFIG_FILE, parseConfig, type Config } from './lib/yukibana.js';
-import { gzip } from './lib/gzip.js';
 import { readTree } from './tree.js';
 
 /** One file of a bundle, as a preview lists it. */
@@ -39,9 +39,9 @@ export interface SubmissionBundle {
     /** The release the folder's starter was, or null when its yukibana.json
      *  names none. `submit` sends it so the teacher can tell which release a
      *  submission started from. */
-    readonly releaseId: string | null;
+    readonly releaseId: string | undefined;
     /** The folder's `yukibana.json`, parsed. */
-    readonly config: Config;
+    readonly config: AssignmentSettings;
     /** Every file the archive will hold, in archive order. */
     readonly files: readonly BundleFile[];
     /** Files the folder has and the archive will not, because of the rules. */
@@ -87,10 +87,10 @@ export type BundleResult =
 export async function createSubmissionBundle(dir: string): Promise<BundleResult> {
     const text = await readFile(join(dir, CONFIG_FILE), 'utf8').catch(() => null);
     if (text === null) return { ok: false, problems: [NO_CONFIG] };
-    const parsed = parseConfig(text);
+    const parsed = parseStudentSettings(text);
     if (!parsed.ok) return { ok: false, problems: [parsed.error] };
     const gitignores = new Map<string, string>();
-    const excluded = submissionExcluder(parsed.config, gitignores);
+    const excluded = submissionExcluder(parsed.settings, gitignores);
     return bundleOf(await readTree(dir, { skip: excluded, gitignore: (folder, patterns) => gitignores.set(folder, patterns) }));
 }
 
@@ -100,9 +100,9 @@ export async function createSubmissionBundle(dir: string): Promise<BundleResult>
 export function bundleOf(tree: readonly Entry[]): BundleResult {
     const cfg = tree.find(e => e.path === CONFIG_FILE && e.type === 'file');
     if (cfg === undefined) return { ok: false, problems: [NO_CONFIG] };
-    const parsed = parseConfig(new TextDecoder().decode(cfg.data));
+    const parsed = parseStudentSettings(new TextDecoder().decode(cfg.data));
     if (!parsed.ok) return { ok: false, problems: [parsed.error] };
-    const config = parsed.config;
+    const config = parsed.settings;
 
     const packing = planSubmission(tree, config);
     const byPath = new Map(packing.entries.filter(e => e.type === 'file').map(e => [e.path, e.data] as const));

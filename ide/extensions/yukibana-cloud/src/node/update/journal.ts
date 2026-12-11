@@ -1,11 +1,11 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { CONFIG_FILE } from '@yukibana/client/config';
+import { CONFIG_FILE } from '@yukibana/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { DecidedRow, PendingRow } from '../../common/update-protocol';
 import { messageOf } from '../../common/errors';
+import { DecidedRow, PendingRow } from '../../common/update-protocol';
 import { fullPath, hashOf, place, placeSymlink, removeFile, sha256, writeAtomically, writeJson } from './folder';
 
 /** What a path an update touched held before it. */

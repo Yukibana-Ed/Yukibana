@@ -5,6 +5,10 @@
   import Empty from '#lib/Empty.svelte';
   import StaffProjects from '#lib/StaffProjects.svelte';
   import StudentProjects from '#lib/StudentProjects.svelte';
+  import Confirm from '#lib/Confirm.svelte';
+  import InlineEdit from '#lib/InlineEdit.svelte';
+  import { when } from '#lib/format.ts';
+  import { viewer } from '#lib/viewer.svelte.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import type { PageData } from './$types';
   let { data }: { data: PageData } = $props();
@@ -14,13 +18,32 @@
     ...(data.owner ? [{ id: 'settings', label: 'Settings' }] : []),
   ]);
   const tab = $derived(tabOf(page.url, tabs));
+  // What the Details form (Settings) would post, as the edition is on screen now, with `change` instead: an inline edit
+  // in the heading (#lib/InlineEdit) changes one of the three and posts the other two as they are.
+  const details = (change: Readonly<Record<string, string>>): Record<string, string> => ({
+    label: data.edition.label,
+    title: data.edition.title,
+    code: data.edition.code,
+    ...change,
+  });
+  const detailsAction = actionIn('projects', 'details');
 </script>
 
 <div class="head">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Courses</a><span>{data.edition.code} {data.edition.label}</span></nav>
-  <h1>{data.edition.code} · {data.edition.title}</h1>
+  {#if data.owner}
+    <h1>
+      <InlineEdit label="course code" value={data.edition.code} required action={detailsAction} fields={(code) => details({ code })}>{data.edition.code}</InlineEdit>
+      <span aria-hidden="true">·</span>
+      <InlineEdit label="course name" value={data.edition.title} required action={detailsAction} fields={(title) => details({ title })}>{data.edition.title}</InlineEdit>
+    </h1>
+  {:else}
+    <h1>{data.edition.code} · {data.edition.title}</h1>
+  {/if}
   <p>
-    <Chip>{data.edition.label}</Chip>
+    {#if data.owner}
+      <InlineEdit label="label" value={data.edition.label} required action={detailsAction} fields={(label) => details({ label })}><Chip>{data.edition.label}</Chip></InlineEdit>
+    {:else}<Chip>{data.edition.label}</Chip>{/if}
     {#if data.edition.archived_at}<Chip>archived</Chip>{/if}
   </p>
 </div>
@@ -37,23 +60,49 @@
     <section>
       <h2>Projects</h2>
       <StaffProjects rows={data.projects} editionId={data.edition.edition_id} reorder={data.canEdit} />
+      <!-- Archived projects fold under the list, where projects are looked for, rather than in a tab beside it. Archiving
+           a project comes back here with `?archived`, which opens the group. -->
+      {#if data.archived.length > 0}
+        <details class="archived" id="archived" open={page.url.searchParams.has('archived')}>
+          <summary>Archived · {data.archived.length}</summary>
+          <p class="note">Students do not see archived projects. Each is restorable for 30 days after archiving, then deleted permanently with its submissions.</p>
+          <div class="scroll">
+            <table class="yk-table">
+              <thead>
+                <tr><th>Project</th><th>Archived</th><th>Deleted on</th><th>Submissions</th><th></th></tr>
+              </thead>
+              <tbody>
+                {#each data.archived as p (p.project_id)}
+                  <tr>
+                    <td><a href="/editions/{data.edition.edition_id}/projects/{p.project_id}">{p.title}</a> <Chip tone="info">{p.kind}</Chip></td>
+                    <td class="nowrap">{when(p.archived_at, viewer.zone)}</td>
+                    <td class="nowrap">{when(p.deleted_on, viewer.zone)}</td>
+                    <td>{p.submissions}</td>
+                    <td class="actions">
+                      {#if data.canEdit}
+                        <form method="POST" action={actionIn('projects', 'restore')} class="inline">
+                          <input type="hidden" name="project" value={p.project_id} />
+                          <button class="yk-btn yk-btn--secondary">Restore</button>
+                        </form>
+                      {/if}
+                      {#if data.owner}
+                        <Confirm label="Delete now" title="Delete “{p.title}” permanently?" action={actionIn('projects', 'delete')} fields={{ project: p.project_id }}>
+                          Its releases, tokens and {p.submissions === 1 ? '1 submission' : `${p.submissions} submissions`} are deleted with it. This cannot be undone. A linked GitHub repository is not touched.
+                        </Confirm>
+                      {/if}
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      {/if}
     </section>
   {/if}
 
   {#if data.canEdit}
-    <section>
-      <h2>New project</h2>
-      <form method="POST" action={actionIn('projects', 'createProject')} class="stack">
-        <!-- The dash is escaped: browsers compile `pattern` with the v flag, where a bare one is an error and the check is silently dropped. -->
-        <label>Slug <input class="yk-input" name="slug" pattern="[a-z0-9][a-z0-9\-]*" placeholder="warmup" required /></label>
-        <label>Title <input class="yk-input" name="title" required /></label>
-        <label>Kind
-          <select class="yk-input" name="kind">{#each data.kinds as k (k)}<option value={k}>{k}</option>{/each}</select>
-        </label>
-        <button class="yk-btn yk-btn--primary">Create project</button>
-      </form>
-      <p class="note">A project starts as a draft: students see it once you set its dates on its page.</p>
-    </section>
+    <p><a class="yk-btn yk-btn--primary" href="/editions/{data.edition.edition_id}/projects/new">New project</a></p>
   {/if}
 {:else if tab === 'roster'}
   <section>
@@ -131,7 +180,7 @@
       <button class="yk-btn yk-btn--primary">Save</button>
     </form>
     <p class="note">
-      The course name belongs to this edition: other editions keep theirs, and the course is listed
+      The course name belongs to this course edition: other editions keep theirs, and the course is listed
       under the name of its latest one. The code is shared by every edition of the course.
     </p>
   </section>

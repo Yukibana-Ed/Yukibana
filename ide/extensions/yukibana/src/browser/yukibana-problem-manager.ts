@@ -7,8 +7,8 @@ import { inject, injectable, named } from '@theia/core/shared/inversify';
 import { Diagnostic } from '@theia/core/shared/vscode-languageserver-protocol';
 import { MarkerCollection, SearchFilter } from '@theia/markers/lib/browser/marker-manager';
 import { ProblemManager, ProblemStat } from '@theia/markers/lib/browser/problem/problem-manager';
-import { ConfigProvider } from './config/config-provider';
 import { Marker } from '@theia/markers/lib/common/marker';
+import { ConfigProvider } from './config/config-provider';
 
 /**
  * Theia's problem manager, which hides every marker while the config's `features.squiggles` is false: no underlines, no
@@ -28,10 +28,7 @@ export class YukibanaProblemManager extends ProblemManager {
         @inject(ILogger) @named('yukibana:ProblemManager') protected readonly logger: ILogger,
     ) {
         super();
-        configProvider.onConfigChanged(e => this.onConfigChanged());
-        configProvider.ready.then(config => {
-            logger.info(`${config.features.squiggles !== false ? 'Enabling' : 'Disabling'} problem markers`);
-        });
+        this.configProvider.onConfigChanged(() => this.onConfigChanged());
     }
 
     /** `true` iff markers show: the current config's `features.squiggles` is not false. */
@@ -75,7 +72,7 @@ export class YukibanaProblemManager extends ProblemManager {
     }
 
     /** Returns the markers `filter` matches as Theia does, or none while markers are off. */
-    override findMarkers(filter?: SearchFilter<Diagnostic> | undefined): Marker<Diagnostic>[] {
+    override findMarkers(filter?: SearchFilter<Diagnostic>): Marker<Diagnostic>[] {
         if (!this.isEnabled) {
             return [];
         }

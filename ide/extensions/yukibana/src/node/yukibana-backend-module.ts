@@ -10,7 +10,7 @@ import { IdentityProviderContribution, IdentityService } from './identity-servic
  * The Yukibana extension's backend: the {@link IdentityProviderContribution} contribution point, the default identity
  * provider in it, and {@link IdentityService}, each a singleton.
  */
-export default new ContainerModule((bind, unbind, isBound, rebind) => {
+export default new ContainerModule(bind => {
     bindContributionProvider(bind, IdentityProviderContribution);
     bind(YukibanaDefaultIdentityProvider).toSelf().inSingletonScope();
     bind(IdentityProviderContribution).toService(YukibanaDefaultIdentityProvider);
