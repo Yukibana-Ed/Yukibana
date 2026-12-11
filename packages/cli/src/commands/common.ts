@@ -2,7 +2,7 @@
  *  is, who is asking, and how a list is printed. */
 
 import { type SessionStore, tokenProvider, YukibanaClient } from '@yukibana/client';
-import { CONFIG_FILE } from '@yukibana/config';
+import { CONFIG_FILE, SRC_CONFIG_FILE } from '@yukibana/config';
 import { assignmentSchema } from '@yukibana/config/assignment';
 import { parse } from '@yukibana/config/parsing';
 import { readFile } from 'node:fs/promises';
@@ -136,12 +136,14 @@ export async function projectOf(inv: Invocation, positional: string | undefined,
 /** Returns the `projectId` the yukibana.json in `dir` names, or null when
  *  there is no such file, it does not parse, or it names none. */
 export async function configProjectOf(dir: string): Promise<string | null> {
-    try {
-        const parsed = parse(await readFile(join(resolve(dir), CONFIG_FILE), 'utf8'), assignmentSchema);
-        return parsed.ok ? parsed.settings.projectId : null;
-    } catch {
-        return null; // no file
+    const dirPath = resolve(dir);
+    for (const filename of [CONFIG_FILE, SRC_CONFIG_FILE]) {
+        try {
+            const parsed = parse(await readFile(join(dirPath, filename), 'utf8'), assignmentSchema);
+            return parsed.ok ? parsed.settings.projectId : null;
+        } catch {}
     }
+    return null;
 }
 
 /** Returns whose submissions `--student-submissions` asks for: names, logins,
