@@ -2,7 +2,7 @@ import { test, expect, afterAll } from 'vitest';
 import { asPublisher, asUser, connect, statusOf } from '../../src/lib/server/db.js';
 import { ALICE, BOB, TEACHER, claimsOf, config } from './env.js';
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 afterAll(() => sql.end({ timeout: 5 }));
 
 test('outside a transaction that says who is asking, the connection can read nothing', async () => {

@@ -1,10 +1,11 @@
-import { test, expect, beforeAll } from 'vitest';
+import { test, expect, beforeAll, afterAll } from 'vitest';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { authorizeUrl, connectCookie, type ConnectRequest } from '../../src/lib/connect.js';
 import { approve, consent, nonce, returnUrlOf, start } from '../../src/lib/server/connect.js';
 import { claimsOf } from '../../src/lib/claims.js';
 import { sendCode, verifyCode } from '../../src/lib/server/login.js';
+import { startApp, type App } from './app.js';
 import { config } from './env.js';
 import { codeMailedTo } from './mail.js';
 
@@ -54,7 +55,11 @@ type Browser = ReturnType<typeof browser>;
 let site: Browser;
 let userId: string;
 
+/** The app, for its logout route. */
+let app: App;
+
 beforeAll(async () => {
+    app = await startApp();
     const addr = `connect-${randomUUID()}@yukibana.local`;
     site = browser();
     const since = Date.now();
@@ -62,6 +67,10 @@ beforeAll(async () => {
     const signedIn = await verifyCode(site.auth, addr, await codeMailedTo(addr, since));
     if (!signedIn.ok) throw new Error(signedIn.message);
     userId = signedIn.userId;
+}, 180_000);
+
+afterAll(async () => {
+    await app?.stop();
 });
 
 const expected = () => ({ clientId: clientId(), returnUrl: RETURN });
@@ -130,11 +139,17 @@ test("the IDE's session refreshes only by naming its client, and logging it out 
     const refreshed = await token({ grant_type: 'refresh_token', refresh_token: String(traded.body['refresh_token']), client_id: clientId() });
     expect(refreshed.status).toBe(200);
 
-    const out = await fetch(new URL('/auth/v1/logout?scope=local', config.supabaseUrl), {
+    // The IDE logs out at the registry (POST /api/auth/logout): Auth's own /logout refuses a token issued to an OAuth client.
+    const own = await fetch(new URL('/auth/v1/logout?scope=local', config.supabaseUrl), {
         method: 'POST',
         headers: { apikey: config.supabasePublishableKey, authorization: `Bearer ${String(refreshed.body['access_token'])}` },
     });
-    expect(out.ok).toBe(true);
+    expect(own.status).toBe(403);
+    const logout = () => fetch(`${app.origin}/api/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${String(refreshed.body['access_token'])}` } });
+    const out = await logout();
+    expect(out.status).toBe(200);
+    expect(await out.json()).toEqual({ ended: true });
+    expect(await (await logout()).json()).toEqual({ ended: false });
     const dead = await token({ grant_type: 'refresh_token', refresh_token: String(refreshed.body['refresh_token']), client_id: clientId() });
     expect(dead.status).toBe(400);
 

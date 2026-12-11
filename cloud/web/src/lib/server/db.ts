@@ -10,7 +10,7 @@
  */
 
 import { isHttpError } from '@sveltejs/kit';
-import postgres, { type Sql, type TransactionSql } from 'postgres';
+import type { Sql, TransactionSql } from 'postgres';
 import { claimsJson, type Claims } from '#lib/claims.ts';
 import { report } from '#lib/report.ts';
 
@@ -29,8 +29,14 @@ export type Tx = TransactionSql;
  *  Workers keep no state between requests, so the
  *  pool is per request and closed with the response; Hyperdrive holds the
  *  real connections. `fetch_types: false` saves a round trip we do not need,
- *  and `prepare: false` keeps a transaction-mode pooler honest. */
-export function connect(url: string): Sql {
+ *  and `prepare: false` keeps a transaction-mode pooler honest.
+ *
+ *  postgres.js is imported here, when a request first connects, not with
+ *  this module: its Workers build imports `cloudflare:sockets`, which Node
+ *  cannot load, and SvelteKit's build loads every server module in Node to
+ *  analyse the routes. */
+export async function connect(url: string): Promise<Sql> {
+    const { default: postgres } = await import('postgres');
     return postgres(url, { max: 2, fetch_types: false, prepare: false, connect_timeout: 10 });
 }
 

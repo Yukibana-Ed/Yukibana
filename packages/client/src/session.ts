@@ -230,25 +230,27 @@ export function tokenProvider(store: SessionStore, fetchFn: typeof fetch = fetch
     };
 }
 
-/** How a logout went. `revoked` is whether the Auth server ended the
- *  session; when it did not, `why` says why in a sentence a host can show,
+/** How a logout went. `revoked` is whether the registry ended the
+ *  session; when it did not, `why` says why, and the person should know,
  *  because the refresh token then still works until it expires. */
 export interface LoggedOut {
-    /** `true` iff the Auth server ended the session. */
+    /** `true` iff the registry ended the session. */
     readonly revoked: boolean;
-    /** Why the Auth server did not end it, in a sentence; null iff `revoked`. */
+    /** Why the registry did not end it, in a sentence; null iff `revoked`. */
     readonly why: string | null;
 }
 
-/** Ends this session at the Auth server (so the refresh token is dead even
- *  if the stored copy leaks later) and forgets it. Only this session, by
- *  `scope=local`: Auth's default, `global`, would also end every other
- *  session the person has, the website in each of their browsers and the
- *  IDE on their other machines.
+/** Ends this session (so the refresh token is dead even if the stored copy
+ *  leaks later) and forgets it. Only this session: the website in each of
+ *  the person's browsers and the IDE on their other machines stay logged in.
  *
- *  Logging out takes a live access token, and a session idle for an hour
+ *  The registry ends it (`POST /api/auth/logout`), not Auth's own
+ *  `/auth/v1/logout`, which refuses the tokens Auth issues to an OAuth
+ *  client, as a login through the website is.
+ *
+ *  Ending it takes a live access token, and a session idle for an hour
  *  (the usual case before a logout) has none: so an expired one is
- *  refreshed first, and the fresh one revoked. Each call gives up after
+ *  refreshed first, and the fresh one sent. Each call gives up after
  *  `timeoutMs`. The session is forgotten here whatever happens. */
 export async function logout(store: SessionStore, fetchFn: typeof fetch = fetch, now: () => number = () => Date.now() / 1000, timeoutMs = 5000): Promise<LoggedOut> {
     let session = await store.load();
@@ -260,14 +262,14 @@ export async function logout(store: SessionStore, fetchFn: typeof fetch = fetch,
         return { revoked: false, why: `the session had expired and could not be renewed to end it (${e instanceof Error ? e.message : String(e)})` };
     }
     try {
-        const res = await fetchFn(new URL('/auth/v1/logout?scope=local', session.supabaseUrl), {
+        const res = await fetchFn(new URL('/api/auth/logout', session.url), {
             method: 'POST',
-            headers: { apikey: session.publishableKey, authorization: `Bearer ${session.accessToken}` },
+            headers: { authorization: `Bearer ${session.accessToken}` },
             signal: AbortSignal.timeout(timeoutMs),
         });
-        return res.ok ? { revoked: true, why: null } : { revoked: false, why: `the Auth server answered ${res.status}` };
+        return res.ok ? { revoked: true, why: null } : { revoked: false, why: `the registry answered ${res.status}` };
     } catch (e) {
-        return { revoked: false, why: `the Auth server could not be reached (${e instanceof Error ? e.message : String(e)})` };
+        return { revoked: false, why: `the registry could not be reached (${e instanceof Error ? e.message : String(e)})` };
     }
 }
 

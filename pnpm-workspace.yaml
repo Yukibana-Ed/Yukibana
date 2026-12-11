@@ -54,7 +54,7 @@ catalog:
   '@playwright/test': 1.65.1
   '@supabase/ssr': 0.12.7
   '@supabase/supabase-js': 2.119.2
-  '@sveltejs/adapter-cloudflare': 8.0.2
+  '@sveltejs/adapter-cloudflare': 9.0.1
   '@sveltejs/kit': 3.4.1
   '@sveltejs/vite-plugin-svelte': 7.3.2
   '@theia/ai-anthropic': 1.77.0
@@ -138,7 +138,7 @@ catalog:
   rimraf: 6.1.4
   shiki: 4.6.0
   squawk-cli: 2.74.0
-  supabase: 2.122.1
+  supabase: 3.4.0
   svelte: 5.59.2
   svelte-check: 4.7.8
   typescript: 7.0.2
