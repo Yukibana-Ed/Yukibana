@@ -12,9 +12,14 @@
   "dependencies": {
     "@theia/core": "catalog:",
     "@theia/filesystem": "catalog:",
+    "@theia/monaco": "catalog:",
+    "@theia/monaco-editor-core": "catalog:",
+    "@theia/plugin-ext": "catalog:",
     "@theia/workspace": "catalog:",
     "@yukibana/client": "catalog:",
-    "@yukibana/ide-ext": "catalog:"
+    "@yukibana/ide-ext": "catalog:",
+    "jsonc-parser": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@yukibana/ide": "catalog:",
