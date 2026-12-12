@@ -8,14 +8,13 @@ import { editor } from '@theia/monaco-editor-core';
 import { ITextModel } from '@theia/monaco-editor-core/esm/vs/editor/common/model';
 import { MonacoEditorModel } from '@theia/monaco/lib/browser/monaco-editor-model.js';
 import { MonacoTextModelService } from '@theia/monaco/lib/browser/monaco-text-model-service.js';
-import { DEFAULT_TEACHER_SETTINGS, parseTeacherSettings, TeacherConfig } from '@yukibana/config';
 import { getJSONSchemas } from '@yukibana/config/schema';
 import * as jsoncParser from 'jsonc-parser';
 import * as React from 'react';
-import { JSONSchema } from 'zod/v4/core';
-import { controls, Path } from './config-editor-controls';
-import { hints } from './config-editor-layout';
 import { ConfigEditorServices } from './config-editor-services';
+import { Path } from './controls/common';
+import { ConfigForm } from './form/config-form';
+import { buildFields, collectErrors } from './form/fields';
 
 export const ConfigEditorWidgetOptions = Symbol('ConfigEditorWidgetOptions');
 export interface ConfigEditorWidgetOptions extends NavigatableWidgetOptions {}
@@ -33,9 +32,7 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
     @inject(ConfigEditorServices) protected readonly services!: ConfigEditorServices;
     protected ref: Reference<MonacoEditorModel>;
 
-    protected readonly schema = getJSONSchemas().teacher;
-    protected config: TeacherConfig = DEFAULT_TEACHER_SETTINGS;
-    protected errors: string[] = [];
+    protected readonly allFields = buildFields(getJSONSchemas().teacher);
 
     @postConstruct()
     protected init(): void {
@@ -100,61 +97,16 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
     }
 
     protected render(): React.ReactNode {
-        const parsed = parseTeacherSettings(this.ref.object.getText());
-        if (parsed.ok) {
-            this.config = parsed.settings;
-            this.errors = [];
-        } else {
-            // TODO: return errors as list from parse function
-            this.errors = parsed.error.split('; ');
-        }
-
+        const text = this.ref.object.getText();
         return (
-            <div>
-                <h2>Configuration</h2>
-                {this.renderField(this.schema, [], this.config)}
-            </div>
-        );
-    }
-
-    // oxlint-disable-next-line typescript/no-explicit-any
-    protected renderField(schema: JSONSchema.JSONSchema, path: Path, value: any): React.ReactNode {
-        const key = path.join('.');
-        const hint = hints[key];
-        if (hint?.control) {
-            return controls[hint.control]({
-                schema,
-                path,
-                value,
-                onChange: v => this.setValue(path, v),
-                services: this.services,
-            });
-        }
-
-        if (schema.enum) {
-            return (
-                <select key={key}>
-                    {schema.enum.map((opt: string) => (
-                        <option key={key + '.' + opt}>{opt}</option>
-                    ))}
-                </select>
-            );
-        }
-        switch (schema.type) {
-            case 'boolean':
-                return <input type='checkbox' key={key} />;
-            case 'string':
-                return <input type='text' key={key} />;
-            case 'integer':
-            case 'number':
-                return <input type='number' key={key} />;
-            case 'array':
-                return <div key={key}></div>;
-            case 'object':
+            <ConfigForm
+                fields={this.allFields}
+                values={jsoncParser.parse(text) ?? {}}
+                errors={collectErrors(text)}
+                services={this.services}
                 // oxlint-disable-next-line typescript/no-explicit-any
-                return Object.entries(schema.properties ?? {}).map(([k, s]) => this.renderField(s as JSONSchema.JSONSchema, [...path, k], (value as any)?.[k]));
-            default:
-                return <input type='text' key={key} />;
-        }
+                onChange={(path: Path, value: any) => this.setValue(path, value)}
+            />
+        );
     }
 }

@@ -9,7 +9,7 @@ import { FileStat } from '@theia/filesystem/lib/common/files.js';
 import { PluginViewRegistry } from '@theia/plugin-ext/lib/main/browser/view/plugin-view-registry.js';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { matcher } from '@yukibana/client/lib/glob';
-import { ControlServices } from './config-editor-controls';
+import { ControlServices } from './controls/common';
 
 @injectable()
 export class ConfigEditorServices implements ControlServices {

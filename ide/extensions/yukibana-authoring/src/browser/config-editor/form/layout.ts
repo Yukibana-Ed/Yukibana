@@ -1,6 +1,9 @@
-import { ControlId } from './config-editor-controls';
+/**
+ * SPDX-License-Identifier: MIT
+ */
+import { ControlId } from '../controls/common';
 
-type SectionId = 'project' | 'helpers' | 'views' | 'advancedViews' | 'files' | 'submission' | 'telemetry' | 'more';
+export type SectionId = 'project' | 'helpers' | 'views' | 'advancedViews' | 'files' | 'submission' | 'telemetry' | 'more';
 
 interface FieldHint {
     section: SectionId;
@@ -10,7 +13,7 @@ interface FieldHint {
     props?: Record<string, unknown>;
 }
 
-export const hints: Record<string, FieldHint> = {
+export const HINTS: Record<string, FieldHint> = {
     kind: {
         section: 'project',
         order: 0,
@@ -68,3 +71,20 @@ export const hints: Record<string, FieldHint> = {
         control: 'bytesAsMiB',
     },
 };
+
+export interface SectionParams {
+    id: SectionId;
+    title: string;
+    bulkToggle?: boolean;
+}
+
+export const SECTIONS: SectionParams[] = [
+    { id: 'project', title: 'Project' },
+    { id: 'helpers', title: 'Helpers', bulkToggle: true },
+    { id: 'views', title: 'Views', bulkToggle: true },
+    { id: 'advancedViews', title: 'Advanced Views' },
+    { id: 'files', title: 'Files' },
+    { id: 'submission', title: 'Submission' },
+    { id: 'telemetry', title: 'Telemetry' },
+    { id: 'more', title: 'More' },
+];
