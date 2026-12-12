@@ -10,6 +10,7 @@ import { ContainerModule } from '@theia/core/shared/inversify';
 import { WorkspaceModeResolver } from '@yukibana/ide-ext/lib/common/yukibana-workspace-mode-resolver';
 import { AuthoringPreferences, AuthoringPreferencesSchema } from '../common/authoring-preference-contribution';
 import { AuthoringWorkspaceModeResolver } from './authoring-workspace-mode-resolver';
+import { bindConfigEditorContribution } from './config-editor/config-editor-contribution';
 import { AuthoringPreviewCommandContribution } from './preview/authoring-preview-command';
 import { AuthoringPreviewIndicator } from './preview/authoring-preview-indicator';
 
@@ -32,4 +33,6 @@ export default new ContainerModule(bind => {
     bind(AuthoringPreviewIndicator).toSelf().inSingletonScope();
     bind(ColorContribution).toService(AuthoringPreviewIndicator);
     bind(FrontendApplicationContribution).toService(AuthoringPreviewIndicator);
+
+    bindConfigEditorContribution(bind);
 });

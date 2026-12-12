@@ -1,0 +1,30 @@
+import { CommandContribution, MenuContribution, URI } from '@theia/core';
+import { OpenHandler, WidgetFactory } from '@theia/core/lib/browser';
+import { interfaces } from '@theia/core/shared/inversify';
+import { ConfigEditorMenuContribution } from './config-editor-menu-contribution';
+import { ConfigEditorOpenHandler } from './config-editor-open-handler';
+import { ConfigEditorServices } from './config-editor-services';
+import { ConfigEditorWidget, ConfigEditorWidgetOptions } from './config-editor-widget';
+
+export function bindConfigEditorContribution(bind: interfaces.Bind): void {
+    bind(ConfigEditorServices).toSelf().inSingletonScope();
+
+    bind(WidgetFactory).toDynamicValue(ctx => ({
+        id: ConfigEditorWidget.ID,
+        createWidget: async (options: ConfigEditorWidgetOptions) => {
+            const child = ctx.container.createChild();
+            child.bind(ConfigEditorWidget).toSelf();
+            child.bind(ConfigEditorWidgetOptions).toConstantValue(options);
+            const widget = child.get(ConfigEditorWidget);
+            await widget.load(new URI(options.uri));
+            return widget;
+        },
+    }));
+
+    bind(ConfigEditorMenuContribution).toSelf().inSingletonScope();
+    bind(CommandContribution).toService(ConfigEditorMenuContribution);
+    bind(MenuContribution).toService(ConfigEditorMenuContribution);
+
+    bind(ConfigEditorOpenHandler).toSelf().inSingletonScope();
+    bind(OpenHandler).toService(ConfigEditorOpenHandler);
+}
