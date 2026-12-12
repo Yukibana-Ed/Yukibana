@@ -398,6 +398,9 @@ catalogs:
     jsdom:
       specifier: 31.0.1
       version: 31.0.1
+    jsonc-parser:
+      specifier: 3.3.1
+      version: 3.3.1
     modern-tar:
       specifier: 0.8.7
       version: 0.8.7
@@ -1014,6 +1017,15 @@ importers:
       '@theia/filesystem':
         specifier: 'catalog:'
         version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/monaco':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@theia/monaco-editor-core':
+        specifier: 'catalog:'
+        version: 1.108.201
+      '@theia/plugin-ext':
+        specifier: 'catalog:'
+        version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       '@theia/workspace':
         specifier: 'catalog:'
         version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -1023,6 +1035,12 @@ importers:
       '@yukibana/ide-ext':
         specifier: 'catalog:'
         version: link:../yukibana
+      jsonc-parser:
+        specifier: 'catalog:'
+        version: 3.3.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@yukibana/ide':
         specifier: 'catalog:'
