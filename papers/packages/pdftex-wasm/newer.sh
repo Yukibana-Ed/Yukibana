@@ -34,9 +34,11 @@ if [ "$(field source.commit 2>/dev/null || true)" = "$head" ]; then
     exit 0
 fi
 
-# The released build of the year's entry.
+# The released build of the year's entry: the repository's own (GH_REPO), or Yukibana-Ed/papers's, which released every
+# build before Papers moved into Yukibana-Ed/Yukibana.
 tag="$package-$(field version)-yb.$(field build)"
-gh release download "$tag" --pattern BUILDINFO.json --dir "$work/released" --clobber >&2
+gh release download "$tag" --pattern BUILDINFO.json --dir "$work/released" --clobber >&2 ||
+    gh release download "$tag" --repo Yukibana-Ed/papers --pattern BUILDINFO.json --dir "$work/released" --clobber >&2
 
 # The same entry, from the head of the branch, in a directory of the pinned sources' name, which is in the modules.
 directory="$(field source.directory 2>/dev/null || echo "texlive-source-$(field source.commit)")"

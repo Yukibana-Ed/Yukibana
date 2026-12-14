@@ -5,14 +5,14 @@
 # must give the same archive, and nothing is published.
 # By hand on main with `release`: the same, and then each year's archive becomes the release
 # `pdftex-wasm-<pdfTeX version>-yb.<build>` (engine-wasm.yml).
-name: pdfTeX engine
+name: Papers pdfTeX engine
 
 on:
   pull_request:
     paths:
-      - packages/pdftex-wasm/**
-      - .github/workflows/pdftex-wasm.yml
-      - .github/workflows/engine-wasm.yml
+      - papers/packages/pdftex-wasm/**
+      - .github/workflows/papers-pdftex-wasm.yml
+      - .github/workflows/papers-engine-wasm.yml
   workflow_dispatch:
     inputs:
       years:
@@ -34,7 +34,7 @@ permissions:
 jobs:
   engine:
     name: Engine
-    uses: ./.github/workflows/engine-wasm.yml
+    uses: ./.github/workflows/papers-engine-wasm.yml
     permissions:
       contents: write
     with:

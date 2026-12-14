@@ -6,19 +6,19 @@
 # must give the same archive, and nothing is published.
 # By hand on main with `release`: the same, and then each year's archive becomes the release
 # `xetex-wasm-<XeTeX version>-yb.<build>` (engine-wasm.yml).
-name: XeTeX engine
+name: Papers XeTeX engine
 
 on:
   pull_request:
     paths:
-      - packages/xetex-wasm/**
-      - packages/pdftex-wasm/patches/0002-kpathsea-asks-the-host.patch
-      - packages/pdftex-wasm/sources.sh
-      - packages/pdftex-wasm/src/host.c
-      - packages/pdftex-wasm/src/inc.h
-      - packages/pdftex-wasm/src/dirty.mjs
-      - .github/workflows/xetex-wasm.yml
-      - .github/workflows/engine-wasm.yml
+      - papers/packages/xetex-wasm/**
+      - papers/packages/pdftex-wasm/patches/0002-kpathsea-asks-the-host.patch
+      - papers/packages/pdftex-wasm/sources.sh
+      - papers/packages/pdftex-wasm/src/host.c
+      - papers/packages/pdftex-wasm/src/inc.h
+      - papers/packages/pdftex-wasm/src/dirty.mjs
+      - .github/workflows/papers-xetex-wasm.yml
+      - .github/workflows/papers-engine-wasm.yml
   workflow_dispatch:
     inputs:
       years:
@@ -40,7 +40,7 @@ permissions:
 jobs:
   engine:
     name: Engine
-    uses: ./.github/workflows/engine-wasm.yml
+    uses: ./.github/workflows/papers-engine-wasm.yml
     permissions:
       contents: write
     with:

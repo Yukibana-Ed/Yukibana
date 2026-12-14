@@ -9,8 +9,8 @@
 # Daily, and on a push to main that changes how they are made; by hand too (Actions, Templates, Run workflow). Without
 # them the Typst Universe tab makes its list itself, slowly, and the TeX Live tab is empty.
 #
-# Secrets, on the `production` environment (as Deploy): CLOUDFLARE_API_TOKEN (R2 Storage: Edit) and CLOUDFLARE_ACCOUNT_ID.
-name: Templates
+# Secrets, on the `papers-production` environment (as Deploy): CLOUDFLARE_API_TOKEN (R2 Storage: Edit) and CLOUDFLARE_ACCOUNT_ID.
+name: Papers templates
 
 on:
   schedule:
@@ -19,14 +19,14 @@ on:
   push:
     branches: [main]
     paths:
-      - packages/templates/src/universe.ts
-      - packages/templates/src/latex.ts
-      - packages/templates/src/plan.ts
-      - packages/templates/scripts/**
-      - .github/workflows/templates.yml
+      - papers/packages/templates/src/universe.ts
+      - papers/packages/templates/src/latex.ts
+      - papers/packages/templates/src/plan.ts
+      - papers/packages/templates/scripts/**
+      - .github/workflows/papers-templates.yml
 
 concurrency:
-  group: templates
+  group: papers-templates
   cancel-in-progress: false
 
 permissions:
@@ -35,10 +35,13 @@ permissions:
 jobs:
   universe:
     name: Typst Universe
-    if: github.repository == 'Yukibana-Ed/papers' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: production
+    environment: papers-production
+    defaults:
+      run:
+        working-directory: papers
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,17 +49,17 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --fetch-timeout 100000
 
       - name: Make the catalog
-        working-directory: packages/templates
+        working-directory: papers/packages/templates
         run: node scripts/universe-catalog.ts "$RUNNER_TEMP/universe.json"
 
       - name: Upload it
-        working-directory: apps/web
+        working-directory: papers/apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -66,10 +69,13 @@ jobs:
 
   latex:
     name: TeX Live classes
-    if: github.repository == 'Yukibana-Ed/papers' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    environment: production
+    environment: papers-production
+    defaults:
+      run:
+        working-directory: papers
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,18 +83,18 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --fetch-timeout 100000
 
       - name: Make the catalog
-        working-directory: packages/templates
+        working-directory: papers/packages/templates
         run: node scripts/latex-catalog.ts "$RUNNER_TEMP/catalog"
 
       # The archives first, then the catalog that names them: a page never gets a catalog whose archives are not there.
       - name: Upload it
-        working-directory: apps/web
+        working-directory: papers/apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

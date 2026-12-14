@@ -8,13 +8,13 @@
 # replaced: a new build is a new `build` number in upstream.json.
 #
 # No secrets. Only the release job can write, and only releases.
-name: Typst compiler
+name: Papers Typst compiler
 
 on:
   pull_request:
     paths:
-      - packages/typst-wasm/**
-      - .github/workflows/typst-wasm.yml
+      - papers/packages/typst-wasm/**
+      - .github/workflows/papers-typst-wasm.yml
   workflow_dispatch:
     inputs:
       release:
@@ -38,6 +38,9 @@ jobs:
       fail-fast: false
       matrix:
         copy: [first, second]
+    defaults:
+      run:
+        working-directory: papers
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +48,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       # What the check of the built package runs with (typst.ts's wrapper, a font).
       - name: Install dependencies
@@ -84,7 +87,7 @@ jobs:
   release:
     name: Release
     needs: same
-    if: github.event_name == 'workflow_dispatch' && inputs.release && github.repository == 'Yukibana-Ed/papers' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

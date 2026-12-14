@@ -5,7 +5,7 @@
 # format), not something this workflow does.
 #
 # No secrets. Writes only issues.
-name: TeX engine updates
+name: Papers TeX engine updates
 
 on:
   schedule:
@@ -21,12 +21,15 @@ permissions:
 jobs:
   check:
     name: ${{ matrix.package }}
-    if: github.repository == 'Yukibana-Ed/papers'
+    if: github.repository == 'Yukibana-Ed/Yukibana'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
       issues: write
+    defaults:
+      run:
+        working-directory: papers
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +47,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install dependencies
         env:

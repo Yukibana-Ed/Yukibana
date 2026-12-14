@@ -1,9 +1,11 @@
-# Uploads a pull request's Workers, which CI's check job built and bundled without any secret, as preview versions, and
-# comments their URLs on the pull request. It runs main's copy of this file (workflow_run), never the pull request's,
-# and only after a maintainer approves the `preview` environment: a Cloudflare token cannot be limited to uploads.
+# Uploads a pull request's Papers Workers, which CI's Papers check job (papers-ci.yml, called by ci.yml) built and
+# bundled without any secret, as preview versions, and comments their URLs on the pull request. It runs main's copy of
+# this file (workflow_run), never the pull request's, and only after a maintainer approves the `papers-preview`
+# environment: a Cloudflare token cannot be limited to uploads. Its secrets there: CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID.
 #
 # Each preview pair is self-contained: the app's preview embeds the content origin's preview of the same pull request.
-name: Preview
+name: Papers preview
 
 on:
   workflow_run:
@@ -12,7 +14,7 @@ on:
 
 # A newer push to the same branch replaces a preview still waiting for approval.
 concurrency:
-  group: preview-${{ github.event.workflow_run.head_branch }}
+  group: papers-preview-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 permissions: {}
@@ -36,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
         run: |
-          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name == "preview" and (.expired | not))] | length')
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name == "papers-preview" and (.expired | not))] | length')
           echo "found=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   upload:
@@ -46,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
-      name: preview
+      name: papers-preview
       url: ${{ steps.upload.outputs.web }}
     permissions:
       actions: read
@@ -63,15 +65,16 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install wrangler
+        working-directory: papers
         run: pnpm --filter @yukibana/papers-web install --frozen-lockfile --fetch-timeout 100000
 
       - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: preview
+          name: papers-preview
           path: ${{ runner.temp }}/preview
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
@@ -87,9 +90,9 @@ jobs:
           for app in web content; do
             for dir in cloudflare preview-worker; do
               test -d "$FROM/$app/.svelte-kit/$dir" || { echo "::error::the build has no $app/.svelte-kit/$dir"; exit 1; }
-              mkdir -p "apps/$app/.svelte-kit"
-              rm -rf "apps/$app/.svelte-kit/$dir"
-              cp -R "$FROM/$app/.svelte-kit/$dir" "apps/$app/.svelte-kit/$dir"
+              mkdir -p "papers/apps/$app/.svelte-kit"
+              rm -rf "papers/apps/$app/.svelte-kit/$dir"
+              cp -R "$FROM/$app/.svelte-kit/$dir" "papers/apps/$app/.svelte-kit/$dir"
             done
           done
           rm -rf "$FROM"
@@ -106,10 +109,10 @@ jobs:
           sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r .result.subdomain)
           web="https://pr-$PR-yukibana-papers.$sub.workers.dev"
           content="https://pr-$PR-yukibana-papers-content.$sub.workers.dev"
-          wrangler="$PWD/apps/web/node_modules/.bin/wrangler"
+          wrangler="$PWD/papers/apps/web/node_modules/.bin/wrangler"
           upload() { # app, var
             out="$RUNNER_TEMP/wrangler-$1.ndjson"
-            (cd "apps/$1" && WRANGLER_OUTPUT_FILE_PATH="$out" "$wrangler" versions upload .svelte-kit/preview-worker/_worker.js --no-bundle --preview-alias "pr-$PR" --tag "pr-$PR" --message "Preview of #$PR at $HEAD_SHA" --var "$2")
+            (cd "papers/apps/$1" && WRANGLER_OUTPUT_FILE_PATH="$out" "$wrangler" versions upload .svelte-kit/preview-worker/_worker.js --no-bundle --preview-alias "pr-$PR" --tag "pr-$PR" --message "Preview of #$PR at $HEAD_SHA" --var "$2")
             url=$(jq -r 'select(.type == "version-upload") | .preview_alias_url // empty' "$out" | tail -n 1)
             if [ "$url" != "$3" ]; then
               echo "::error::wrangler reported '$url' for $1, not $3: preview URLs must be enabled for the Worker (preview_urls in wrangler.jsonc)"
@@ -121,12 +124,22 @@ jobs:
           echo "web=$web" >> "$GITHUB_OUTPUT"
           echo "content=$content" >> "$GITHUB_OUTPUT"
 
+      # Its own comment, found by its first line: the cloud's Preview workflow comments on the same pull requests.
       - name: Comment the URLs
         env:
           GH_TOKEN: ${{ github.token }}
           WEB: ${{ steps.upload.outputs.web }}
           CONTENT: ${{ steps.upload.outputs.content }}
         run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "Preview of $HEAD_SHA: $WEB
+          marker='<!-- papers-preview -->'
+          body="$marker
+          Preview of Papers at $HEAD_SHA: $WEB
 
           Its content origin: $CONTENT"
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi
