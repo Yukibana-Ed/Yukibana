@@ -21,7 +21,7 @@ import { signIn } from './browser.js';
 // HTTP, where the app would fetch GitHub's real keys, only tokens refused
 // before any key is needed are sent.
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 const bucket = s3Bucket(config.s3);
 const ctx: Context = { config, sql, bucket };
 let app: App | undefined;

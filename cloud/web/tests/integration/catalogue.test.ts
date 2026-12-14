@@ -11,7 +11,7 @@ import type { Context } from '../../src/lib/server/context.js';
 import type { Bucket } from '../../src/lib/server/storage.js';
 import { ALICE, ASSISTANT, BOB, TEACHER, claimsOf, config, uid } from './env.js';
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 const ctx: Context = { config, sql, bucket: s3Bucket(config.s3) };
 afterAll(() => sql.end({ timeout: 5 }));
 

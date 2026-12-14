@@ -3,6 +3,7 @@
  */
 import { OS, Path, URI } from '@theia/core';
 import type { Project } from '@yukibana/client';
+import { CONFIG_FILE, SRC_CONFIG_FILE } from '@yukibana/config';
 
 /*
  * Words, since the registry and the IDE disagree on them: the registry's "project" is what the
@@ -189,7 +190,7 @@ export function recentProject(uri: URI, home?: URI, format = OS.backend.isWindow
 }
 
 /** Name of the file at a project's root that says how the IDE treats it; the same one `@yukibana/ide-ext` reads. */
-export const CONFIG_FILENAME = 'yukibana.json';
+export const CONFIG_FILENAMES = [CONFIG_FILE, SRC_CONFIG_FILE];
 
 /**
  * Returns the registry project `configText`, a `yukibana.json`, names, or undefined if it names none or is not JSON.

@@ -2,7 +2,9 @@
  * SPDX-License-Identifier: MIT
  */
 // @vitest-environment jsdom
-import { Disposable, Emitter, Event, URI } from '@theia/core';
+import { ContributionProvider, Disposable, Emitter, Event, URI } from '@theia/core';
+import { StatusBar } from '@theia/core/lib/browser';
+import { ContextKey, ContextKeyService, ContextKeyValue } from '@theia/core/lib/browser/context-key-service';
 import { Deferred } from '@theia/core/lib/common/promise-util';
 import { MockLogger } from '@theia/core/lib/common/test/mock-logger';
 import { FileService, ReadTextFileOptions, TextFileContent } from '@theia/filesystem/lib/browser/file-service';
@@ -11,8 +13,11 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { expect } from 'chai';
 import { describe, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../../common/yukibana-config';
+import { WorkspaceModeResolver } from '../../common/yukibana-workspace-mode-resolver';
+import { DefaultWorkspaceModeResolver, YukibanaWorkspaceModeService } from '../yukibana-workspace-mode-service';
 import { ConfigProvider } from './config-provider';
 import { ReadOnlyPolicy } from './read-only-policy';
+import { WorkspaceConfigSource } from './workspace-config-source';
 
 // FileChangeType is an ambient const enum (declared only in a .d.ts), which
 // Vitest's per-file transpilation cannot inline, so spell out its values.
@@ -122,6 +127,52 @@ function createMockWorkspaceService(initialRoot?: URI): MockWorkspaceService {
     };
 }
 
+interface MockContributionProvider<T extends object> extends ContributionProvider<T> {
+    getContributions(): T[];
+}
+
+function createMockContributionProvider<T extends object>(contributions: T[]): MockContributionProvider<T> {
+    return {
+        getContributions: () => contributions,
+    };
+}
+
+interface MockContextKeyService extends Pick<ContextKeyService, 'createKey'> {}
+
+function createMockContextKeyService(): MockContextKeyService {
+    const keys = new Map<string, ContextKey>();
+    return {
+        createKey<T extends ContextKeyValue>(key: string, defaultValue: T | undefined): ContextKey<T> {
+            if (keys.has(key)) {
+                return keys.get(key)! as ContextKey<T>;
+            }
+            let keyValue = defaultValue;
+            const contextKey = {
+                set(value: T | undefined) {
+                    keyValue = value;
+                },
+                get() {
+                    return keyValue;
+                },
+                reset() {
+                    keyValue = defaultValue;
+                },
+            };
+            keys.set(key, contextKey);
+            return contextKey;
+        },
+    };
+}
+
+interface MockStatusBar extends Pick<StatusBar, 'setElement' | 'removeElement'> {}
+
+function createMockStatusBar(): MockStatusBar {
+    return {
+        async setElement(_id, _entry) {},
+        async removeElement(_id) {},
+    };
+}
+
 interface MockServices {
     readOnlyPolicy: ReadOnlyPolicy;
     fileService: MockFileService;
@@ -135,11 +186,39 @@ function setup(initialRoot?: URI): MockServices {
     const fileService = createMockFileService({});
     const workspaceService = createMockWorkspaceService();
     const logger = new MockLogger();
-    const provider = new ConfigProvider(fileService as unknown as FileService, workspaceService as unknown as WorkspaceService, readOnlyPolicy, logger);
+    const workspaceModeResolvers = createMockContributionProvider<WorkspaceModeResolver>([new DefaultWorkspaceModeResolver()]);
+    const contextKeyService = createMockContextKeyService();
+    const statusBar = createMockStatusBar();
+
+    const workspaceConfigSource = new WorkspaceConfigSource();
+    Object.assign(workspaceConfigSource, {
+        workspaceService: workspaceService,
+        files: fileService,
+        logger: logger,
+    });
+    const workspaceModeService = new YukibanaWorkspaceModeService();
+    Object.assign(workspaceModeService, {
+        resolvers: workspaceModeResolvers,
+        workspaceConfigSource: workspaceConfigSource,
+        workspace: workspaceService,
+        contextKeyService: contextKeyService,
+        statusBar: statusBar,
+    });
+    workspaceModeService.initialize();
+
+    const provider = new ConfigProvider();
+    Object.assign(provider, {
+        workspaceConfigSource,
+        workspaceModeService,
+        readOnlyPolicy,
+    });
     if (initialRoot !== undefined) {
         workspaceService.setRoot(initialRoot);
     }
     workspaceService.markReady();
+    workspaceConfigSource.initialize();
+    workspaceModeService.initialize();
+
     return {
         readOnlyPolicy,
         fileService,
@@ -158,7 +237,7 @@ describe('ConfigProvider', () => {
 
     it('should apply defaults if no workspace root is defined', async () => {
         const { provider } = setup();
-        await provider.onStart();
+        provider.initialize();
 
         const config = await provider.ready;
         const defaultConfig = DEFAULT_CONFIG;
@@ -167,7 +246,7 @@ describe('ConfigProvider', () => {
 
     it('should apply defaults if not config file can be found', async () => {
         const { provider } = setup(root);
-        await provider.onStart();
+        provider.initialize();
 
         const config = await provider.ready;
         const defaultConfig = DEFAULT_CONFIG;
@@ -177,7 +256,7 @@ describe('ConfigProvider', () => {
     it('should apply defaults if the config is invalid', async () => {
         const { provider, fileService } = setup(root);
         fileService.write(root.resolve('yukibana.json'), 'invalid JSON');
-        await provider.onStart();
+        provider.initialize();
 
         const config = await provider.ready;
         const defaultConfig = DEFAULT_CONFIG;
@@ -187,7 +266,7 @@ describe('ConfigProvider', () => {
     it('should load a valid config file', async () => {
         const { provider, fileService } = setup(root);
         fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
-        await provider.onStart();
+        provider.initialize();
 
         const config = await provider.ready;
         const defaultConfig = DEFAULT_CONFIG;
@@ -198,7 +277,7 @@ describe('ConfigProvider', () => {
     it('should reload if the config has changed', async () => {
         const { provider, fileService } = setup(root);
         fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
-        await provider.onStart();
+        provider.initialize();
 
         await provider.ready;
         const configChanged = Event.toPromise(provider.onConfigChanged);
@@ -214,7 +293,7 @@ describe('ConfigProvider', () => {
         const { provider, fileService, workspaceService } = setup(root);
         fileService.write(root.resolve('yukibana.json'), simpleConfig(PROJECT_ID));
         fileService.write(root2.resolve('yukibana.json'), simpleConfig(NEW_PROJECT_ID));
-        await provider.onStart();
+        provider.initialize();
 
         await provider.ready;
         const configChanged = Event.toPromise(provider.onConfigChanged);

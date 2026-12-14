@@ -8,12 +8,14 @@
     // same key here, and keys only here still apply. The database's local
     // override is `localConnectionString` below.
     "name": "yukibana-cloud",
-    // Paths are from cloud/web, where this file lives beside the app it
-    // deploys: `wrangler deploy` runs from there.
-    "main": ".svelte-kit/cloudflare/_worker.js",
+    // No `main`: the Cloudflare adapter builds the Worker and writes the
+    // configuration `wrangler deploy` uploads it with
+    // (.svelte-kit/cloudflare/worker/wrangler.json, from this file), which
+    // wrangler finds by way of .wrangler/deploy/config.json. Run wrangler
+    // from cloud/web, after `pnpm build`.
     "compatibility_date": "2026-09-01",
     "compatibility_flags": ["nodejs_compat"],
-    "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
+    "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare/client" },
     "observability": { "enabled": true },
     // Versions uploaded with `wrangler versions upload --preview-alias pr-<n>`
     // (.github/workflows/preview.yml) are served at

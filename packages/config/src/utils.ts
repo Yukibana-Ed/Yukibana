@@ -1,7 +1,9 @@
 import { projectIdSchema } from './assignment.js';
-import type { TeacherConfig } from './common.js';
+import type { StudentConfig, TeacherConfig } from './common.js';
 import { starterConfig } from './derive.js';
 import { parseStudentSettings } from './parsing.js';
+
+const IGNORED_PROPERTIES = ['releaseId', '$schema'] as const satisfies readonly (keyof StudentConfig)[];
 
 export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** JSON with object keys sorted, so two files that say the same thing in a
@@ -17,6 +19,14 @@ export function canonical(v: unknown): string {
     return JSON.stringify(v);
 }
 
+function withoutIgnoredProperties(config: StudentConfig): Omit<StudentConfig, (typeof IGNORED_PROPERTIES)[number]> {
+    const result = { ...config };
+    for (const prop of IGNORED_PROPERTIES) {
+        delete result[prop];
+    }
+    return result;
+}
+
 /** Whether a student's copy of the file says what the starter's copy said,
  *  `projectId`, `releaseId` and formatting aside. The release id differs
  *  from one release to the next by design, so it is not a change the
@@ -29,8 +39,8 @@ export function sameStudentConfig(teacher: TeacherConfig, studentText: string, r
     if (!student.ok) {
         return false;
     }
-    const { releaseId: _, ...actualConfig } = student.settings;
-    const { releaseId: __, ...expectedConfig } = starterConfig(teacher, releaseId);
+    const actualConfig = withoutIgnoredProperties(student.settings);
+    const expectedConfig = withoutIgnoredProperties(starterConfig(teacher, releaseId));
 
     return canonical(actualConfig) === canonical(expectedConfig);
 }

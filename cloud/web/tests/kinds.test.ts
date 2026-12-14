@@ -1,4 +1,4 @@
-import { KINDS as CLIENT_KINDS } from '@yukibana/config/lib/assignment';
+import { KINDS as CLIENT_KINDS } from '@yukibana/config/assignment';
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { KINDS } from '../src/lib/kinds.js';

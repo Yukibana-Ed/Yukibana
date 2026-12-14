@@ -65,7 +65,8 @@ jobs:
       PR: ${{ github.event.workflow_run.pull_requests[0].number }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      # Main: wrangler.jsonc and wrangler come from here; the bundle, and every dependency in it, from the pull request.
+      # Main: wrangler comes from here; the Worker, every dependency in it, and the wrangler.json the Cloudflare adapter
+      # made from the pull request's wrangler.jsonc, from the pull request.
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -81,7 +82,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: cloud-web-preview
-          path: cloud/web/.svelte-kit
+          path: cloud/web/.svelte-kit/cloudflare
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
@@ -94,7 +95,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
         run: |
-          pnpm exec wrangler versions upload .svelte-kit/preview-worker/_worker.js --no-bundle --preview-alias "pr-$PR" --tag "pr-$PR" --message "Preview of #$PR at $HEAD_SHA"
+          if [ ! -f .svelte-kit/cloudflare/worker/wrangler.json ]; then
+            echo "::error::the build has no worker/wrangler.json: it predates the Cloudflare adapter 9; push to the pull request to build it again"
+            exit 1
+          fi
+          pnpm exec wrangler versions upload -c .svelte-kit/cloudflare/worker/wrangler.json --preview-alias "pr-$PR" --tag "pr-$PR" --message "Preview of #$PR at $HEAD_SHA"
           url=$(jq -r 'select(.type == "version-upload") | .preview_alias_url // .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
           if [ -z "$url" ]; then
             echo "::error::wrangler reported no preview URL: preview URLs must be enabled for the Worker (preview_urls in wrangler.jsonc)"

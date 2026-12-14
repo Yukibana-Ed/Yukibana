@@ -8,7 +8,7 @@ import { startApp, type App } from './app.js';
 // is read in the zone their page wrote it in, not in the Worker's (UTC),
 // and saving the form leaves alone every time nobody changed.
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 let app: App;
 let teacher = '';
 let page = '';

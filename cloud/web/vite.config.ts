@@ -3,7 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { execSync } from 'node:child_process';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { UserConfig } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 
 /** The commit this build is, for `version` in `$app/env`, which every
  *  incident report names (#lib/incident): Cloudflare's build says it in
@@ -43,6 +43,21 @@ const design = dirname(fileURLToPath(import.meta.resolve('@yukibana/design/packa
  *  for: its SITE_URL, and the suite's GitHub App was off. */
 const envFiles = process.env['YUKIBANA_VARS_FROM_PROCESS'] === 'true' ? { envFiles: ['.env.none-yukibana-vars-from-process'] } : {};
 
+/** postgres.js in the dev server: its Node build. The package has a build
+ *  for Workers (its `workerd` export), which imports `cloudflare:sockets`.
+ *  The Cloudflare adapter resolves the dev server's modules with workerd's
+ *  conditions but runs them in Node, which cannot load that scheme, so every
+ *  request that reached the database failed there. The built Worker keeps
+ *  the Workers build. */
+const postgresInNode: Plugin = {
+    name: 'yukibana:postgres-in-node',
+    apply: 'serve',
+    enforce: 'pre',
+    resolveId(id) {
+        return id === 'postgres' ? fileURLToPath(import.meta.resolve('postgres')) : null;
+    },
+};
+
 /** One Worker serves the pages and the API. In development the adapter
  *  emulates the Worker's bindings (Hyperdrive, vars, secrets from .dev.vars)
  *  from wrangler.jsonc behind `cloudflare:workers`, so the env is the same
@@ -50,6 +65,7 @@ const envFiles = process.env['YUKIBANA_VARS_FROM_PROCESS'] === 'true' ? { envFil
  *  here, in the plugin; there is no svelte.config.js. */
 export default {
     plugins: [
+        postgresInNode,
         sveltekit({
             ...(name === undefined ? {} : { version: { name } }),
             adapter: adapter({

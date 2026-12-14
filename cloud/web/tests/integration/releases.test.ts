@@ -10,7 +10,7 @@ import { trustId, type ProjectId, type ReleaseId } from '../../src/lib/ids.js';
 import type { Context } from '../../src/lib/server/context.js';
 import { ALICE, ASSISTANT, TEACHER, claimsOf, config } from './env.js';
 
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 const bucket = s3Bucket(config.s3);
 const ctx: Context = { config, sql, bucket };
 afterAll(() => sql.end({ timeout: 5 }));

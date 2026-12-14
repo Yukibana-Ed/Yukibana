@@ -85,8 +85,9 @@ list (`cloud/db/supabase/config.toml`, `additional_redirect_urls`, local and
 production); a browser Theia's callback address has to be added there, and
 reaches production with the next deploy (`supabase config push`).
 
-`logout(store)` ends only this session (`scope=local`): the website and the
-person's other machines stay signed in. It renews an expired session first,
+`logout(store)` ends only this session, at the registry (`POST
+/api/auth/logout`, since Auth's own `/logout` refuses the tokens it issues to
+an OAuth client): the website and the person's other machines stay signed in. It renews an expired session first,
 so it has a live token to end it with; when the server did not end it,
 `revoked` is false and `why` says why, for the IDE to tell the person.
 

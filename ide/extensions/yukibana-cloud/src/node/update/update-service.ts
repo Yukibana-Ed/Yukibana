@@ -7,7 +7,7 @@ import { FileUri } from '@theia/core/lib/node';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
 import { Change, Entry, Folder, FolderEntry, isText, matcher, onlyTheStamp, planUpdate, readArchive, submissionRoot, UpdatePlan, Version, wantedPaths } from '@yukibana/client';
 import { CONFIG_FILE, parseStudentSettings, StudentConfig } from '@yukibana/config';
-import { buildOutput, NEVER_SUBMITTED } from '@yukibana/config/lib/derive';
+import { buildOutput, NEVER_SUBMITTED } from '@yukibana/config/derive';
 import * as fs from 'fs';
 import * as path from 'path';
 import { messageOf } from '../../common/errors';

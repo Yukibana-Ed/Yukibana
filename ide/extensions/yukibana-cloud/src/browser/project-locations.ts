@@ -7,7 +7,7 @@ import { inject, injectable } from '@theia/core/shared/inversify';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import type { Project } from '@yukibana/client';
-import { CONFIG_FILENAME, projectIdOf } from './welcome/welcome-model';
+import { CONFIG_FILENAMES, projectIdOf } from './welcome/welcome-model';
 
 /**
  * What a folder is, for putting a project there: `free`, missing or empty, so a starter can be unpacked into it;
@@ -56,15 +56,19 @@ export class ProjectLocations {
     @inject(EnvVariablesServer) protected readonly env!: EnvVariablesServer;
 
     /**
-     * Returns the id of the registry project the `yukibana.json` of `folder` names, or `undefined` when there is no such
-     * file, it cannot be read, or it names none. Never rejects.
+     * Returns the id of the registry project the `yukibana.json` (or `yukibana.source.json`) of `folder` names,
+     * or `undefined` when there is no such file, it cannot be read, or it names none. Never rejects.
      */
     async projectIdAt(folder: URI): Promise<string | undefined> {
-        try {
-            return projectIdOf((await this.files.read(folder.resolve(CONFIG_FILENAME))).value);
-        } catch {
-            return undefined;
+        for (const filename of CONFIG_FILENAMES) {
+            const uri = folder.resolve(filename);
+            if (await this.files.exists(uri)) {
+                try {
+                    return projectIdOf((await this.files.read(uri)).value);
+                } catch {}
+            }
         }
+        return undefined;
     }
 
     /**

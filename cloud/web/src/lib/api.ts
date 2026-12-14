@@ -175,6 +175,12 @@ export interface MemberJson {
     readonly githubLogin: string | null;
 }
 
+/** What `POST /api/auth/logout` answers. */
+export interface LogoutJson {
+    /** True iff the bearer's session was ended now; false when it had already ended. */
+    readonly ended: boolean;
+}
+
 /** What a terminal or an IDE needs to log in: the Auth server and its
  *  publishable key. Neither is secret; both are in every page already. */
 export interface AuthConfigJson {

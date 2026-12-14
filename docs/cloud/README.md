@@ -28,16 +28,17 @@ Every command below runs from the repository's root.
 
 ## Start
 
-The devcontainer has everything. It is in `cloud/dev/.devcontainer/`, not
-where editors look for one, so start it with the
-[devcontainer CLI](https://github.com/devcontainers/cli):
+The devcontainer with the local cloud (`.devcontainer/cloud`) has everything:
+open the repository in it as
+[CONTRIBUTING.md](../../CONTRIBUTING.md#option-1-devcontainer-recommended)
+says, or start it with the [devcontainer CLI](https://github.com/devcontainers/cli):
 
 ```bash
-devcontainer up --workspace-folder . --config cloud/dev/.devcontainer/devcontainer.json
-devcontainer exec --workspace-folder . --config cloud/dev/.devcontainer/devcontainer.json pnpm --filter @yukibana/cloud-dev smoke
+devcontainer up --workspace-folder . --config .devcontainer/cloud/devcontainer.json
+devcontainer exec --workspace-folder . --config .devcontainer/cloud/devcontainer.json pnpm --filter @yukibana/cloud-dev smoke
 ```
 
-It installs the cloud and the CLI, and on every start (re)starts the
+It installs the workspace, and on every start (re)starts the
 Supabase stack and the bucket and writes `cloud/web/.dev.vars`. They run as
 sibling containers on the host's Docker daemon (docker-outside-of-docker).
 The first start pulls a few gigabytes of images; after that it is seconds.
@@ -124,7 +125,7 @@ yukibana publish . --project <id> --url <registry> --token <token>
 
 To run the CLI from this checkout instead (after changing it), `pnpm setup:cli`
 compiles it (later `pnpm --filter @yukibana/cli prepare`), and
-`alias yukibana="node $PWD/packages/cli/lib/index.js"` gives it its name.
+`alias yukibana="node $PWD/packages/cli/dist/index.js"` gives it its name.
 
 After `yukibana login`, `publish` works without a token for a project you
 are staff of. The project id is on the project page, and so is a publishing

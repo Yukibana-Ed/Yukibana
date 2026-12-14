@@ -45,6 +45,7 @@
     "@theia/test": "catalog:",
     "@theia/toolbar": "catalog:",
     "@theia/workspace": "catalog:",
+    "@yukibana/ide-authoring-ext": "catalog:",
     "@yukibana/ide-cloud-ext": "catalog:",
     "@yukibana/ide-ext": "catalog:",
     "@yukibana/ide-i18n-ext": "catalog:",
@@ -61,7 +62,7 @@
     "@theia/bundle-plugin": "catalog:",
     "@theia/cli": "catalog:",
     "@yukibana/ide": "catalog:",
-    "electron": "42.8.1",
+    "electron": "44.9.1",
     "electron-builder": "catalog:",
     "esbuild": "catalog:",
     "typescript": "catalog:"

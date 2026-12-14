@@ -20,7 +20,7 @@ yukibana --help
 `npx @yukibana/cli <command>` runs it without installing. The website's
 `reference/cli.mdx` is the install guide users see, with an npm and a pnpm
 tab. To run the CLI from this checkout, `pnpm setup:cli` builds it into
-`packages/cli/lib/index.js`.
+`packages/cli/dist/index.js`.
 
 ## Logging in
 
@@ -179,6 +179,7 @@ for reads). The shapes are `cloud/web/src/lib/api.ts`.
 | | |
 | --- | --- |
 | `GET /api/auth/config` | the Auth server and its publishable key, for a login |
+| `POST /api/auth/logout` | ends the bearer's session; `{ "ended" }`, bearer only |
 | `GET /api/me` | |
 | `GET /api/editions` | |
 | `GET /api/editions/{id}/members` | |

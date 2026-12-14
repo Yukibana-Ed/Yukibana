@@ -20,7 +20,7 @@ import { GITHUB_APP, startApp, type App } from './app.js';
 // the app's rule (#lib/server/forgery) and the routes, not the framework.
 
 const LIGHT = 'https://light.yukibana.dev';
-const sql = connect(config.databaseUrl);
+const sql = await connect(config.databaseUrl);
 let app: App;
 /** The teacher's session as their browser holds it: a Cookie header. */
 let teacher = '';

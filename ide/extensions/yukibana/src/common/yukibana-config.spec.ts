@@ -3,7 +3,7 @@
  */
 import { expect } from 'chai';
 import { describe, it } from 'vitest';
-import { DEFAULT_CONFIG, loadConfig } from './yukibana-config';
+import { DEFAULT_CONFIG, loadStarterConfig } from './yukibana-config';
 
 interface ConfigError {
     key: string[];
@@ -12,9 +12,9 @@ interface ConfigError {
 }
 
 /* eslint-disable no-null/no-null */
-describe('loadConfig', () => {
+describe('loadStarterConfig', () => {
     it('should provide defaults for an empty config', () => {
-        const config = loadConfig('{"version":1}');
+        const config = loadStarterConfig('{"version":1}');
         expect(config).to.be.deep.equal(DEFAULT_CONFIG);
         expect(config).to.be.deep.equal({
             version: 1,
@@ -91,12 +91,12 @@ describe('loadConfig', () => {
             [...key].reverse().forEach(part => {
                 config = { [part]: config };
             });
-            expect(() => loadConfig(JSON.stringify(config))).to.throw(`"${key.join('.')}"`);
+            expect(() => loadStarterConfig(JSON.stringify(config))).to.throw(`"${key.join('.')}"`);
         });
     });
 
     it('should accept extra parameters', () => {
-        expect(() => loadConfig('{"version":1,"extraParameter": "value"}')).to.not.throw();
+        expect(() => loadStarterConfig('{"version":1,"extraParameter": "value"}')).to.not.throw();
     });
 
     it('should accept a well-formed config', () => {
@@ -142,6 +142,6 @@ describe('loadConfig', () => {
             projectId: '01a11653-0353-7389-81f4-01837a3ed666',
         };
         const toLoad = { ...config, extraParameter: 'value' };
-        expect(loadConfig(JSON.stringify(toLoad))).to.deep.equal(config);
+        expect(loadStarterConfig(JSON.stringify(toLoad))).to.deep.equal(config);
     });
 });

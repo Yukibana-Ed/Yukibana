@@ -14,20 +14,20 @@
   },
   "type": "module",
   "files": [
-    "lib"
+    "dist"
   ],
   "exports": {
     "./package.json": "./package.json"
   },
   "bin": {
-    "yukibana": "lib/index.js"
+    "yukibana": "dist/index.js"
   },
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "prepare": "rimraf lib && esbuild src/index.ts --bundle --platform=node --format=esm --target=node24 --outfile=lib/index.js --external:ignore --external:modern-tar --external:zod --external:uuid",
-    "clean": "rimraf lib",
+    "prepare": "pnpm run clean && esbuild src/index.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/index.js --external:ignore --external:modern-tar --external:zod --external:uuid",
+    "clean": "rimraf dist",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --type-aware --deny-warnings"

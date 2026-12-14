@@ -124,27 +124,19 @@ jobs:
           read -ra filters <<<"$FILTERS"
           pnpm "${filters[@]}" --filter='!@yukibana/ide' run --if-present build
 
-      # A pull request's Worker, for the Preview workflow to upload once a maintainer approves: bundled here, with the
-      # pull request's dependencies, since SvelteKit's output imports them by name and an upload that bundles would take
-      # them from main's checkout. Only for branches of this repository. A pull request with a migration gets one too: it
-      # runs against production's database without that migration, which is enough to look at a page.
-      - name: Bundle the preview
-        id: preview
+      # A pull request's Worker, for the Preview workflow to upload once a maintainer approves. The Cloudflare adapter
+      # has already bundled it, with the pull request's dependencies: `.svelte-kit/cloudflare/worker` holds the Worker's
+      # modules and the wrangler.json made from this pull request's wrangler.jsonc, `client` the static assets. Only for
+      # branches of this repository. A pull request with a migration gets one too: it runs against production's database
+      # without that migration, which is enough to look at a page.
+      - name: Upload the preview
         if: >-
           needs.plan.outputs.preview == 'true' && github.event_name == 'pull_request'
           && github.event.pull_request.head.repo.full_name == github.repository
-        working-directory: cloud/web
-        run: pnpm exec wrangler versions upload --dry-run --outdir .svelte-kit/preview-worker
-
-      # The bundle, and the static assets beside it that wrangler.jsonc's `assets` names.
-      - name: Upload the preview
-        if: steps.preview.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: cloud-web-preview
-          path: |
-            cloud/web/.svelte-kit/cloudflare/
-            cloud/web/.svelte-kit/preview-worker/
+          path: cloud/web/.svelte-kit/cloudflare/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 5
@@ -155,7 +147,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/fixture"
           tar -xzf packages/fixtures/repo.tar.gz -C "$RUNNER_TEMP/fixture" --strip-components=1
-          node packages/cli/lib/index.js check "$RUNNER_TEMP/fixture" --folder calc
+          node packages/cli/dist/index.js check "$RUNNER_TEMP/fixture" --folder calc
 
   # The database and the Worker together: the real Supabase image and a real S3 server on the runner, every migration
   # applied from empty, the pgTAP suite, and the integration suite driving the server modules through the app's own
@@ -319,14 +311,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
-  # The cloud's devcontainer builds, and the stack it starts answers, so a broken devcontainer.json fails a pull
-  # request rather than a teammate's morning.
+  # Both devcontainers build and install the workspace, the IDE builds in the one without the stack, and the stack the
+  # other one starts answers, so a broken devcontainer.json fails a pull request rather than a teammate's morning.
   devcontainer:
-    name: Devcontainer
+    name: Devcontainer (${{ matrix.config }})
     needs: plan
     if: needs.plan.outputs.devcontainer == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - config: ide
+            run: pnpm -C ide build browser --dev
+          - config: cloud
+            run: |
+              cloud/dev/scripts/preflight.sh
+              pnpm --filter @yukibana/cloud-dev run smoke
     steps:
       # As in the cloud stack job.
       - name: Keep the stack's ports out of the ephemeral range
@@ -337,13 +339,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the devcontainer and run the smoke test inside it
+      - name: Build the devcontainer and check it inside
         uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3
         with:
-          configFile: cloud/dev/.devcontainer/devcontainer.json
-          runCmd: |
-            cloud/dev/scripts/preflight.sh
-            pnpm --filter @yukibana/cloud-dev run smoke
+          configFile: .devcontainer/${{ matrix.config }}/devcontainer.json
+          runCmd: ${{ matrix.run }}
 
   # Every npm package's license, and every plugin the IDE bundles, against the rules in .github/scripts/licenses.mts.
   licenses:

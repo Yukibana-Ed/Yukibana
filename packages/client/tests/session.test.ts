@@ -187,7 +187,7 @@ test("logging out ends this session only, not the website or the person's other 
     };
     const store = memoryStore(session(5000));
     assert.deepEqual(await logout(store, fetchFn, () => 1000), { revoked: true, why: null });
-    assert.equal(seen[0]?.url, 'https://auth.example/auth/v1/logout?scope=local');
+    assert.equal(seen[0]?.url, 'https://cloud.example/api/auth/logout');
     assert.equal(seen[0]?.headers.get('authorization'), 'Bearer at-5000');
     assert.ok(seen[0]?.signal, 'the call can be abandoned');
     assert.equal(await store.load(), null);
@@ -204,15 +204,15 @@ test('a session idle past its hour is renewed first, so the logout has a live to
     assert.deepEqual(await logout(memoryStore(session(900)), fetchFn, () => 1000), { revoked: true, why: null });
     assert.deepEqual(
         seen.map(r => new URL(r.url).pathname),
-        ['/auth/v1/token', '/auth/v1/logout'],
+        ['/auth/v1/token', '/api/auth/logout'],
     );
     assert.equal(seen[1]?.headers.get('authorization'), 'Bearer fresh');
 });
 
-test('a logout the Auth server did not carry out says why, and still forgets the session here', async () => {
+test('a logout the registry did not carry out says why, and still forgets the session here', async () => {
     const refused: typeof fetch = async () => new Response(null, { status: 401 });
     const store = memoryStore(session(5000));
-    assert.deepEqual(await logout(store, refused, () => 1000), { revoked: false, why: 'the Auth server answered 401' });
+    assert.deepEqual(await logout(store, refused, () => 1000), { revoked: false, why: 'the registry answered 401' });
     assert.equal(await store.load(), null);
     const unreachable: typeof fetch = async () => {
         throw new Error('timed out');
