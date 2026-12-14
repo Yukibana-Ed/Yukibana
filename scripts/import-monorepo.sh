@@ -5,7 +5,8 @@
 #
 #   scripts/import-monorepo.sh <papers-commit> <light-commit> [--base <rev>] [--branch <name>] [--edits-from <rev>]
 #
-# From a clean checkout of this repository, with git-filter-repo installed (`pip install git-filter-repo`):
+# From a clean checkout of this repository, with git-filter-repo installed (`pip install git-filter-repo`) and Node 22.18
+# or newer (step 5):
 #
 # 1. Papers (Yukibana-Ed/papers) at <papers-commit>, its whole history rewritten under papers/
 #    (`git filter-repo --to-subdirectory-filter papers`), is merged into <base> with --allow-unrelated-histories. Its
@@ -21,6 +22,11 @@
 # 4. The hand edits: every commit after the last one this script made (step 3's, found by its `Imported-by:` trailer)
 #    on the first-parent line of --edits-from (default: HEAD, the branch as it was), cherry-picked in order. A commit
 #    that no longer applies stops the script with git's conflict: resolve it, `git cherry-pick --continue`, and push.
+# 5. The check (.github/scripts/import-check.mts, which ci.yml runs too): it fails on a line of Papers' workflows that
+#    still names the old repository's arrangement (its repository guard, the root's setup action, the environments
+#    production and preview, a working directory outside papers/), which newer upstream commits can bring in past the
+#    hand edits; fix it in a new hand edit on top. It also prints what Light's .gitignore and .github/dependabot.yml
+#    have that ours, kept in step 2, lack.
 #
 # <papers-commit> and <light-commit> are full 40-hex commit ids, which the pull request records. Each is fetched from
 # PAPERS_URL (default https://github.com/Yukibana-Ed/papers.git) and LIGHT_URL (default
@@ -79,8 +85,10 @@ if ! git diff --quiet || ! git diff --cached --quiet; then die "the working tree
 base_id="$(git rev-parse --verify "$base^{commit}")" || die "no base $base (git fetch origin main?)"
 from="$(git rev-parse --verify "$edits_from^{commit}")" || die "no commit $edits_from to take the hand edits from"
 
-# The hand edits, before anything moves: the commits after this script's last one on the branch's first-parent line.
-marker="$(git log --first-parent --format=%H --fixed-strings --grep="$TRAILER" -n 1 "$from")"
+# The hand edits, before anything moves: the commits after this script's last one on the branch's first-parent line,
+# the newest whose trailers hold $TRAILER exactly (a message that only mentions it is not one).
+marker="$(git log --first-parent --format='%H%x09%(trailers:key=Imported-by,valueonly,separator=%x09)' "$from" |
+    awk -F '\t' -v want="${TRAILER#Imported-by: }" '!found { for (i = 2; i <= NF; i++) if ($i == want) { print $1; found = 1; break } }')"
 edits=()
 if [ -n "$marker" ]; then
     mapfile -t edits < <(git rev-list --reverse --first-parent --no-merges "$marker..$from")
@@ -154,4 +162,8 @@ if [ "${#edits[@]}" -gt 0 ]; then
     echo "import-monorepo.sh: re-applying ${#edits[@]} hand edits"
     git cherry-pick "${edits[@]}" || die "a hand edit no longer applies: resolve it, git cherry-pick --continue, then push"
 fi
+
+# 5. The check.
+node .github/scripts/import-check.mts --light "$light" ||
+    die "Papers' workflows still name the old repository's arrangement (above): fix them in a new hand edit, then push"
 echo "import-monorepo.sh: $branch is Papers $papers and Light $light on $base ($base_id), with ${#edits[@]} hand edits"

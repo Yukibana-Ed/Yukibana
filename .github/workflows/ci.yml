@@ -57,6 +57,11 @@ jobs:
           # The pull request's base; none by hand.
           BASE: ${{ github.event.pull_request.base.sha }}
 
+      # Papers' workflows came from Yukibana-Ed/papers (scripts/import-monorepo.sh): none of its repository guards,
+      # environments or paths may come back.
+      - name: Papers' workflows are this repository's
+        run: node .github/scripts/import-check.mts
+
   # Always, the formatting and the release-age exclusions; and every affected package's lint, typecheck, unit tests and
   # build.
   check:
