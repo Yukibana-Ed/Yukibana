@@ -135,6 +135,8 @@ type Signature =
   - The room also relays only a fixed presence schema (cursor, selection,
     idle) and drops every other field, so a client that still puts a login
     in presence (an old build, an offline copy) cannot reveal it.
+  - Only writers show a cursor: the room drops the cursor and selection of
+    every connection without write access (Ambrus, 2026-12-14).
 - **Who wrote which text** comes from Yjs 14's attribution, computed by the
   room from the connection and stored as an opaque id per repository. Only
   writers write text, and anonymous identities never have write access.
@@ -263,5 +265,5 @@ either.
 
 ## Open decisions
 
-1. Do readers appear on cursors and in the list of who is here, or stay
-   invisible?
+1. Do people without write access appear in the list of who is here? They
+   show no cursor (decided 2026-12-14).

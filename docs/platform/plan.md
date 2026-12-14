@@ -14,6 +14,11 @@ Revised again after three adversarial reviews (goals and correctness,
 security, performance and cost), and to build on Yjs 14, whose beta testers
 we become.
 
+Revised 2026-12-14 with Ambrus's answers: no language kind in the database,
+only writers show a cursor, Light deploys from the monorepo, and Light is not
+embedded in other sites. Also corrected: Papers' editor is Monaco, Yjs 14 is
+the `@y/y` package, and Papers already keys files by git blob id.
+
 ## Where we are
 
 | | Yukibana Cloud | Yukibana Light | Yukibana Papers | Desktop IDE |
@@ -184,7 +189,8 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   `hooks.server.ts`), so renaming or moving a repository on GitHub silently
   starts an empty room. Rooms are also created without
   `.jurisdiction('eu')` today; the renamed ones are created in the EU.
-- **Yjs 14,** pinned to an exact release candidate, behind one package
+- **Yjs 14,** published as `@y/y` (with `@y/protocols`; the `yjs` package
+  stays on 13), pinned to an exact release candidate, behind one package
   (`collab-protocol`), so a renamed class changes one place:
   - **Attribution** replaces the room's own `writers` and `deletions`
     tables. The room computes it from the connection, never from what a
@@ -201,6 +207,8 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   idle) and drops every other field. Papers puts the login in presence
   today, and an old build or a bug would otherwise broadcast an anonymous
   reviewer's account.
+  - Only writers show a cursor and selection: the room drops both from the
+    presence of a connection without write access.
 - **Sync:**
   - **Alone or together:** `batched` while one person is connected, `live`
     with two or more, coalescing updates for about 50 ms.
@@ -233,9 +241,10 @@ interface StorageBackend {
 ```
 
 - **Cloud:**
-  - Blobs are R2 objects named by sha256, so a commit stores only the files
-    it changed. A tree is a JSON listing in R2, and a commit a row in
-    Postgres.
+  - Blobs are R2 objects named by their git blob id, as Papers already keys
+    files since papers #145, so a commit stores only the files it changed,
+    and the shared merge and a move between backends use one id. A tree is
+    a JSON listing in R2, and a commit a row in Postgres.
   - There is one branch.
   - The room's 5-minute backup overwrites one object per room.
   - Files over 25 MiB, which Workers static assets refuse, are served from
@@ -250,7 +259,7 @@ interface StorageBackend {
     the pull request.
 - **Shared by both:**
   - one three-way merge of an outside change into the room, starting from
-    Papers' `merge.ts` and base-file code;
+    Papers' `lib/model/merge.ts`, its blob store and its merge window;
   - the outbox and "ahead N" display;
   - one conflict view.
 
@@ -272,7 +281,7 @@ education tables stay in `app`. That keeps today's migrations, policies and
 | Table | Fields | Notes |
 |---|---|---|
 | `core.account` | id (= `auth.users.id`), display name, avatar, platform admin flag | `app.app_user` keeps the teacher role and the GitHub login |
-| `core.repository` | id, title, kind (`light` language or `paper`), backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | "project" stays the course assignment (`app.project`), so the files are a repository; `kind` picks the product that opens it, and Light opens only what one of its packs handles |
+| `core.repository` | id, title, product (`light` \| `papers`), backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | "project" stays the course assignment (`app.project`), so the files are a repository; `product` picks the app that opens it. No language is stored: Light reads it from the files (below) |
 | `core.grant` | repository, account or link, role (`owner`, `write`, `comment`, `read`), expiry | Named grants only; core knows no teams or editions |
 | `core.anonymous_grant` | repository, account, role, pseudonym, link, expiry | Never selectable by an owner: security-definer functions return a label and a grant id |
 | `core.access(repository, account)` | function | The role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine for course staff and teams; Papers alone leaves it empty |
@@ -298,12 +307,13 @@ both sets for our deployment, only core for Papers alone.
   - **Files:** a `Y.Doc` kept in Light's IndexedDB and synced with the room,
     with `Y.Text` for text files and binary files stored by hash, over the
     one socket per device.
-  - **Editor:** our own Monaco binding for Yjs 14, since y-monaco has no
-    version for it, offered upstream.
+  - **Editor:** the Monaco binding Papers already has
+    (`apps/web/src/lib/editor/y-binding.ts`), moved to `collab-client` and
+    ported to Yjs 14 in phase 2. y-monaco has no version for Yjs 14.
   - **Undo:** Yjs undo, which only undoes your own changes, replaces the
     multi-file undo in `workspace-edits.ts`.
-  - **Language pack:** from `repository.kind`; a repository no pack handles
-    (LaTeX, Typst) opens in Papers.
+  - **Language pack:** read from the files, never stored: the `kind` in
+    `yukibana.json` where there is one, otherwise the files' extensions.
 - **Execution frame** (prototype: `light/prototypes/execution-frame/` on
   `tothambrus11/yukibana-cloud`, branch `claude/confident-goldberg-r7mviz`):
   - **Workers shaped like `Worker`.** `WorkerFrame.spawn` returns a
@@ -320,8 +330,8 @@ both sets for our deployment, only core for Papers alone.
   - **Project files travel by message,** never in a URL. The URL-encoded
     project remains for scratch sharing only.
   - **One mode:** the app always uses the frame; the run site is a build
-    setting, never a page parameter. Embeds without a login (a docs
-    site's snippets) keep the in-page `workerTransport`.
+    setting, never a page parameter. Light is not embedded in other sites,
+    so the in-page `workerTransport` remains only for tests, if at all.
   - **Opened with the page**, in parallel with Monaco, so its load is hidden.
   - **A warm runner** for the open repository's language only, started once
     its language server is idle and within a memory budget, and started
@@ -403,7 +413,7 @@ both sets for our deployment, only core for Papers alone.
   an existing GitHub repository stays available, and GitHub can be linked
   later.
 - **The project home** lists recent projects from `core.member_activity`.
-- **Editor:** `@y/codemirror` on Yjs 14.
+- **Editor:** Monaco, with the shared Yjs 14 binding from `collab-client`.
 - **Comments** live in the room. GitHub pull-request comments are shown
   alongside, and people with GitHub can reply.
 - **Alone:** `apps/core` (sign-in, accounts, repositories, the GitHub
@@ -483,11 +493,14 @@ Each phase ships on its own and leaves every product working.
     main has rebuilt every toolchain unit. The C++ and Swift units take hours,
     so schedule that.
   - `setup.sh` and the release workflow then read from the monorepo.
+- **Before:** merge or close the open pull requests of the three
+  repositories, and close the November plan's issues it replaces
+  (Yukibana #92 and #94).
 - **Then:** move open issues (GitHub's transfer), archive the old
   repositories with a link, and drop the commit pin of `@yukibana/design` for
   a workspace link.
-- **Exit:** all three products deploy from `main` of the monorepo, and the old
-  repositories are read-only.
+- **Exit:** all three products deploy from `main` of the monorepo, Light
+  included, and the old repositories are read-only.
 
 ### 2. Shared packages
 
@@ -496,20 +509,23 @@ Each phase ships on its own and leaves every product working.
   - `apps/room` becomes `apps/rooms` on `collab-room`;
   - `lib/room` becomes `collab-client`;
   - `lib/comments`, `lib/review` and the thread model become `review-model`
-    and `review-ui`, with a CodeMirror adapter now and a Monaco one later.
+    and `review-ui`, for Monaco, which Papers and Light both use;
+  - `lib/editor/y-binding.ts` becomes `collab-client`'s Monaco binding.
 - **Add the boundary test.**
 - **Yjs 14:** the collab packages, Papers and the rooms move to one exact
-  release candidate, with `@y/codemirror` in Papers.
+  release candidate of `@y/y`, and the Monaco binding is ported to it.
   - Copies of stored Yjs 13 rooms are loaded and synced by Yjs 14 clients
     before any real room is touched.
   - A CI job builds against each new release candidate, and we report what
     breaks upstream.
-  - `minimumReleaseAge` exempts `yjs` and `@y/*` only, so a fix we asked for
+  - `minimumReleaseAge` exempts `@y/*` only, so a fix we asked for
     can be taken the day it ships.
 - **Exit:** Papers works as before, built from shared packages, on Yjs 14.
 
 ### 3. Accounts
 
+- **Before:** release the IDE and CLI with the logout through
+  `POST /api/auth/logout` (Yukibana #188), so released clients can sign out.
 - **Core routes:** `apps/core`, mounted by the cloud.
 - **Papers signs in through the cloud** as an OAuth client.
 - **Sessions:** existing Papers sessions end once, and people sign in again
@@ -555,7 +571,9 @@ Can start right after phase 1; it touches nothing but Light, and must ship
 before Light holds a login.
 
 - **First, today's bug:** the page decides runner reuse (above). This ships
-  before anything else, in-page too.
+  before anything else, in-page too, and need not wait for phase 1.
+- **Before the phase:** test the frame's isolation and storage in Firefox and
+  Safari (see Risks).
 - **Runtime:** `WorkerFrame`, `RemoteWorker` and `frameTransport` in
   `@yukibana/runtime`, the frame's messages in `@yukibana/protocol`, and
   `light/frame/`, from the prototype.
@@ -580,10 +598,10 @@ before Light holds a login.
 - **Login and sync** in Light's own origin: the OAuth client, the token in
   IndexedDB, the outbox and the room socket (one per device, which Papers
   then adopts).
-- **Editor:** the Yjs workspace, our Monaco binding for Yjs 14, Yjs undo,
+- **Editor:** the Yjs workspace, the shared Monaco binding, Yjs undo,
   binary files, `/r/<id>`, and Save to cloud from scratch.
-- **Review:** the Monaco review adapter, so Light gets the same comments and
-  suggestions as Papers.
+- **Review:** `review-ui`, as in Papers, so Light gets the same comments and
+  suggestions.
 - **Offline:** the "Make available offline" control.
 - **Exit:** a Light project can be created, co-edited, reviewed, run and
   committed online and offline, and scratch is unchanged.
@@ -656,13 +674,18 @@ from R2 and cached by Cloudflare.
 | A second process per tab for the frame (memory on low-end laptops) | 6 | Measure; one frame per tab, kept for the tab's life |
 | A project's content reaching Light's origin through what a server or runner sends (hover markdown, terminal links) | 6 | Untrusted rendering everywhere, a strict CSP, and a test with hostile server output |
 
+## Decisions
+
+- `Yukibana-Ed/Yukibana` is the monorepo's home, and Light deploys from it
+  after phase 1 (Ambrus, 2026-12-14).
+- No language kind is stored for a repository; it is read from its files
+  (Ambrus, 2026-12-14).
+- Only people with write access show a cursor (Ambrus, 2026-12-14).
+- Light is not embedded in other sites (Ambrus, 2026-12-11).
+
 ## Open decisions
 
-1. Is `Yukibana-Ed/Yukibana` the monorepo's home? This plan assumes so.
-2. Interface wording: "project" everywhere, or "repository" for GitHub ones?
+1. Interface wording: "project" everywhere, or "repository" for GitHub ones?
    The tables say repository, because `app.project` is the course
    assignment.
-3. Do Papers repositories have a language (`latex`, `typst`) in `kind`, or is
-   it read from the files?
-4. Do readers appear on cursors and in the list of who is here (from the
-   review plan)?
+2. Do people without write access appear in the list of who is here?
