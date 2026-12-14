@@ -848,17 +848,21 @@ from R2 and cached by Cloudflare.
 - No quotas or abuse handling yet, as long as they are easy to add later
   (Ambrus, 2026-12-14).
 
-## Open decisions
+## Decided by Claude, for Ambrus to revise
 
-1. Do people without write access appear in the list of who is here?
-2. **What exam mode restricts.** Proposed: students of an exam-mode
-   assignment cannot add people, make share links or go live on their
-   repository, and a new release reaches them only if the teacher pushes it.
-   Is that all, and do practice assignments restrict anything?
-3. **Released clients through the rename:** the IDE and CLI that say
-   project (`yukibana publish`, the routes) keep working, or need a release
-   first.
-4. **Deleting an account.** Submissions and exam records must outlive a
-   student's account for as long as the school keeps grades, and a teacher's
-   sources must be transferred. What is kept, for how long, and who can
-   export it?
+Ambrus asked on 2026-12-14 for reasonable choices so the work can start.
+Each can be changed later without redoing a phase.
+
+1. **Who is here** lists everyone in the room, readers included (anonymous
+   ones by pseudonym); only writers show a cursor.
+2. **Exam mode** (per assignment): students cannot add people, make share
+   links or go live on their repository, and a new release reaches them only
+   when the teacher sends it. Practice assignments restrict nothing.
+3. **Released clients through the rename:** the database says assignment
+   from phase 8, but the API keeps its project routes and the CLI its
+   `project` words as aliases until an IDE and CLI release uses the new
+   ones; the aliases go only after that release.
+4. **Deleting an account:** its own repositories follow the 30-day purge.
+   Its student repositories and submissions stay with their course edition,
+   shown under "deleted account", until staff delete the edition. A source
+   an assignment uses passes to that course edition's owners.
