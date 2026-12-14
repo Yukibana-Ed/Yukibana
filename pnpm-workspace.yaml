@@ -10,8 +10,17 @@ nodeLinker: hoisted # Needed for Theia's version check
 verifyDepsBeforeRun: warn
 # What CI's plan (.github/scripts/plan.mts) leaves out of a package being changed, in `--filter "...[<base>]"`: a change to
 # Markdown changes nothing, and a change to tests only affects the package they test, not the packages depending on it.
+# Papers and Light are workspaces of their own, which no package here reads: a change to them, or to their workflows and
+# actions, is theirs alone, and the plan decides from its paths whether their CI runs.
 changedFilesIgnorePattern:
   - '**/*.md'
+  - papers/**
+  - light/**
+  - .github/workflows/papers-*.yml
+  - .github/workflows/light-*.yml
+  - .github/actions/papers-setup/**
+  - .github/actions/once/**
+  - .github/actions/light-swift-toolchain/**
 testPattern:
   - '**/tests/**'
   - '**/*.spec.ts'
