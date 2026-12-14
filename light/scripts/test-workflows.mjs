@@ -645,13 +645,28 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     assert.match(String(deploy.if), /github\.ref == 'refs\/heads\/main'/);
     assert.match(String(deploy.if), /github\.event_name == 'push'/, 'a run by hand deploys nothing');
     assert.match(String(deploy.if), /github\.event\.workflow_run\.conclusion == 'success'/, 'a failed packs run deploys nothing');
+    // A packs run of a pull request, from a fork whose branch is named main
+    // say, deploys nothing either.
+    const ofAPush = /github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository/;
+    assert.match(String(deploy.if), ofAPush);
+    // A tag goes live only when main has its commit.
+    const ancestor = stepsOf(deploy).find((s) => s.name === 'A tag deploys only a commit of main');
+    assert.ok(ancestor, 'the deploy job checks a tag is on main');
+    assert.equal(ancestor.if, "startsWith(github.ref, 'refs/tags/')");
+    assert.match(String(ancestor.run), /git fetch [^\n]*--unshallow origin \+refs\/heads\/main:refs\/remotes\/origin\/main/);
+    assert.match(String(ancestor.run), /if ! git merge-base --is-ancestor HEAD origin\/main; then[^]*exit 1/);
+    const steps = stepsOf(deploy).map((s) => s.name);
+    assert.ok(steps.indexOf('A tag deploys only a commit of main') < steps.indexOf('Deploy'), 'checked before the deploy');
     assert.deepEqual(deploy.concurrency, { group: 'light-deploy', 'cancel-in-progress': false });
     assert.equal(deploy.environment?.name, 'light');
     // A deploy's packs run takes stored builds; a tag's does not.
     const packs = /** @type {Job} */ (releaseWorkflow.jobs.packs);
     assert.equal(packs.with?.upload, true);
     assert.equal(packs.with?.stored, "${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_run' }}");
-    assert.equal(packs.if, "${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}");
+    assert.equal(
+        packs.if,
+        "${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository) }}",
+    );
     // With `stored`, a pack the store lacks is its newest stored build, and
     // nothing in the pack job builds.
     const pack = stepsOf(/** @type {Job} */ (jobs.pack));
