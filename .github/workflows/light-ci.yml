@@ -1,5 +1,8 @@
 # Checks Yukibana Light (light) on every push to a pull
-# request and to main, in a few minutes:
+# request and to main, in a few minutes. On a pull request ci.yml calls it,
+# when its plan finds a change to the paths listed under on.push here
+# (LIGHT_INPUTS in .github/scripts/plan.mts), so that ci-ok, the one
+# required check, covers it; on main it runs on its own:
 #
 # - app: type-check (svelte-check, the service worker, the shared modules),
 #   the unit tests (the modules' import boundaries among them, and their
@@ -47,17 +50,13 @@ on:
       - .github/workflows/light-packs.yml
       - .github/workflows/light-toolchain-unit.yml
       - .github/actions/once/**
-  pull_request:
-    paths:
-      - light/**
-      - .github/workflows/light-ci.yml
-      - .github/workflows/light-packs.yml
-      - .github/workflows/light-toolchain-unit.yml
-      - .github/actions/once/**
+  workflow_call:
   workflow_dispatch:
 
+# Named, not ${{ github.workflow }}: called from ci.yml, that is ci.yml's
+# name, and the same group as the caller's would cancel or wait on it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: light-ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

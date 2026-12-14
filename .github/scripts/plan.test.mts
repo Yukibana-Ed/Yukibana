@@ -26,6 +26,8 @@ describe('what runs', () => {
             licenses: true,
             preview: false,
             deploy: true,
+            papers: true,
+            light: true,
         });
     });
 
@@ -36,7 +38,17 @@ describe('what runs', () => {
 
     test('a change to the CLI alone starts neither the cloud stack nor the IDE end-to-end tests', () => {
         const plan = decide({ kind: 'packages', affected: ['@yukibana/cli'], files: ['packages/cli/src/index.ts'] }, names);
-        expect(plan).toEqual({ packages: ['@yukibana/cli'], cloud: false, ide: false, devcontainer: false, licenses: false, preview: false, deploy: false });
+        expect(plan).toEqual({
+            packages: ['@yukibana/cli'],
+            cloud: false,
+            ide: false,
+            devcontainer: false,
+            licenses: false,
+            preview: false,
+            deploy: false,
+            papers: false,
+            light: false,
+        });
     });
 
     test("a change to the client library tests the IDE that uses it, and not the cloud, which doesn't", () => {
@@ -97,12 +109,32 @@ describe('what runs', () => {
 
     test("a change to the cloud's local scripts runs the cloud stack, which runs them, and neither the IDE's tests nor a deploy", () => {
         const plan = decide({ kind: 'packages', affected: ['@yukibana/cloud-dev'], files: ['cloud/dev/scripts/smoke.mjs'] }, names);
-        expect(plan).toEqual({ packages: ['@yukibana/cloud-dev'], cloud: true, ide: false, devcontainer: true, licenses: false, preview: false, deploy: false });
+        expect(plan).toEqual({
+            packages: ['@yukibana/cloud-dev'],
+            cloud: true,
+            ide: false,
+            devcontainer: true,
+            licenses: false,
+            preview: false,
+            deploy: false,
+            papers: false,
+            light: false,
+        });
     });
 
     test("a change to CI's scripts checks them alone", () => {
         const plan = decide({ kind: 'packages', affected: ['@yukibana/ci-scripts'], files: ['.github/scripts/plan.mts'] }, names);
-        expect(plan).toEqual({ packages: ['@yukibana/ci-scripts'], cloud: false, ide: false, devcontainer: false, licenses: false, preview: false, deploy: false });
+        expect(plan).toEqual({
+            packages: ['@yukibana/ci-scripts'],
+            cloud: false,
+            ide: false,
+            devcontainer: false,
+            licenses: false,
+            preview: false,
+            deploy: false,
+            papers: false,
+            light: false,
+        });
     });
 
     test('a change to the Supabase stack the devcontainer starts, or to any manifest its install reads, builds it', () => {
@@ -130,7 +162,36 @@ describe('what runs', () => {
             licenses: false,
             preview: false,
             deploy: false,
+            papers: false,
+            light: false,
         });
+    });
+
+    test('a change to Papers alone runs its CI and nothing of this workspace', () => {
+        const plan = decide({ kind: 'packages', affected: [], files: ['papers/apps/web/src/app.ts', 'papers/apps/web/package.json'] }, names);
+        expect(plan).toEqual({ packages: [], cloud: false, ide: false, devcontainer: false, licenses: false, preview: false, deploy: false, papers: true, light: false });
+    });
+
+    test("a change to Light, or to a workflow or action its CI reads, runs Light's CI alone", () => {
+        for (const file of ['light/app/src/lib/languages.ts', 'light/package.json', '.github/workflows/light-packs.yml', '.github/actions/once/action.yml']) {
+            expect(decide({ kind: 'packages', affected: [], files: [file] }, names)).toMatchObject({ packages: [], devcontainer: false, papers: false, light: true });
+        }
+    });
+
+    test("a change to a Light workflow its CI does not read, or to Papers' deploy, runs neither product's CI", () => {
+        for (const file of ['.github/workflows/light-release.yml', '.github/workflows/papers-deploy.yml']) {
+            expect(decide({ kind: 'packages', affected: [], files: [file] }, names)).toMatchObject({ papers: false, light: false });
+        }
+    });
+
+    test("a change to Papers' CI workflow or setup action runs Papers' CI", () => {
+        for (const file of ['.github/workflows/papers-ci.yml', '.github/actions/papers-setup/action.yml']) {
+            expect(decide({ kind: 'packages', affected: [], files: [file] }, names)).toMatchObject({ papers: true, light: false });
+        }
+    });
+
+    test('a change to the workflow that calls the products runs them both', () => {
+        expect(decide({ kind: 'shared', affected: [], files: ['.github/workflows/ci.yml'] }, names)).toMatchObject({ papers: true, light: true });
     });
 
     test('an affected package outside the workspace is a bug in the plan, not an empty run', () => {
@@ -139,6 +200,16 @@ describe('what runs', () => {
 });
 
 test('the plan reaches the workflow as one output per line, the packages as JSON', () => {
-    const lines = outputLines({ packages: ['@yukibana/cli'], cloud: false, ide: true, devcontainer: false, licenses: false, preview: false, deploy: false });
-    expect(lines).toBe('packages=["@yukibana/cli"]\ncloud=false\nide=true\ndevcontainer=false\nlicenses=false\npreview=false\ndeploy=false\n');
+    const lines = outputLines({
+        packages: ['@yukibana/cli'],
+        cloud: false,
+        ide: true,
+        devcontainer: false,
+        licenses: false,
+        preview: false,
+        deploy: false,
+        papers: true,
+        light: false,
+    });
+    expect(lines).toBe('packages=["@yukibana/cli"]\ncloud=false\nide=true\ndevcontainer=false\nlicenses=false\npreview=false\ndeploy=false\npapers=true\nlight=false\n');
 });

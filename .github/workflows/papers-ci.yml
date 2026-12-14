@@ -1,19 +1,16 @@
-# Every check, for pull requests. ci-ok is the one required check: it always reports, so the triggers have no paths
-# filters. Not on pushes to main: a pull request merges only up to date with main (the ruleset), and its run tests it
-# merged onto main, so the merge lands the tree its run tested.
-name: CI
+# Papers' checks, in papers/. Called by ci.yml when its plan finds a change to what Papers reads (papers/, this file, the
+# papers-setup action), and on a run of ci.yml by hand; ci-ok there is the one required check. Its concurrency is ci.yml's.
+name: Papers CI
 
 on:
-  pull_request:
-  # By hand: everything runs.
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  workflow_call:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: papers
 
 jobs:
   check:
@@ -27,7 +24,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --fetch-timeout 100000
@@ -52,7 +49,7 @@ jobs:
       - name: Check the built Workers read their vars
         run: node .github/scripts/check-workers.mjs --preview
 
-      # Each Worker of a pull request, for the Preview workflow to upload once a maintainer approves: bundled here, with
+      # Each Worker of a pull request, for the Papers preview workflow to upload once a maintainer approves: bundled here, with
       # the pull request's dependencies, since SvelteKit's output imports them by name and an upload that bundles would
       # take them from main's checkout. Only for branches of this repository.
       - name: Bundle the previews
@@ -68,10 +65,10 @@ jobs:
         if: steps.preview.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preview
+          name: papers-preview
           path: |
-            apps/*/.svelte-kit/cloudflare/
-            apps/*/.svelte-kit/preview-worker/
+            papers/apps/*/.svelte-kit/cloudflare/
+            papers/apps/*/.svelte-kit/preview-worker/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 5
@@ -95,7 +92,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --fetch-timeout 100000
@@ -147,12 +144,12 @@ jobs:
           persist-credentials: false
 
       - name: Install Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
         with:
           cache: 'false'
 
       - name: Install Rust
-        working-directory: packages/latex-lsp
+        working-directory: papers/packages/latex-lsp
         run: rustup toolchain install && cargo --version
 
       - name: Cache Cargo
@@ -161,11 +158,11 @@ jobs:
           path: |
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
-            packages/latex-lsp/target/
-          key: latex-lsp-${{ hashFiles('packages/latex-lsp/Cargo.lock', 'packages/latex-lsp/rust-toolchain.toml') }}
+            papers/packages/latex-lsp/target/
+          key: papers-latex-lsp-${{ hashFiles('papers/packages/latex-lsp/Cargo.lock', 'papers/packages/latex-lsp/rust-toolchain.toml') }}
 
       - name: Tests
-        working-directory: packages/latex-lsp
+        working-directory: papers/packages/latex-lsp
         run: cargo test --locked --release --lib
 
       - name: Build
@@ -177,8 +174,8 @@ jobs:
       - name: Upload the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: latex-lsp
-          path: apps/content/.engine/latex-lsp/
+          name: papers-latex-lsp
+          path: papers/apps/content/.engine/latex-lsp/
           if-no-files-found: error
           retention-days: 5
 
@@ -196,7 +193,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm and Node.js
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/papers-setup
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --fetch-timeout 100000
@@ -207,11 +204,11 @@ jobs:
       - name: Download the LaTeX language server
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: latex-lsp
-          path: apps/content/.engine/latex-lsp/
+          name: papers-latex-lsp
+          path: papers/apps/content/.engine/latex-lsp/
 
       - name: Install Chromium and Firefox
-        working-directory: apps/web
+        working-directory: papers/apps/web
         run: pnpm exec playwright install --with-deps chromium firefox
 
       # The engine and TeX Live come from the deployed content origin (ASSETS_FALLBACK in playwright.config.ts) into the
@@ -219,11 +216,11 @@ jobs:
       - name: Cache the engine and TeX Live
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: apps/content/.wrangler/state
-          key: engine-cache-${{ hashFiles('apps/content/wrangler.jsonc') }}
+          path: papers/apps/content/.wrangler/state
+          key: papers-engine-cache-${{ hashFiles('papers/apps/content/wrangler.jsonc') }}
 
       - name: Browser tests
-        working-directory: apps/web
+        working-directory: papers/apps/web
         env:
           E2E_ENGINE: '1'
         run: pnpm exec playwright test --trace off
@@ -232,27 +229,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-report
+          name: papers-e2e-report
           path: |
-            apps/web/playwright-report/
-            apps/web/test-results/
+            papers/apps/web/playwright-report/
+            papers/apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 5
-
-  # The one required check. A job that was not needed is skipped, which passes; one that failed or was cancelled fails
-  # this.
-  ci-ok:
-    name: ci-ok
-    if: always()
-    needs: [check, toolchain, latex-lsp, e2e]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Every job passed or was not needed
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
-          if jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' <<<"$NEEDS" >/dev/null; then
-            exit 1
-          fi

@@ -11,6 +11,10 @@
 // or (deploy-cloud.yml) the last commit deployed. Without one (a run by hand, a new branch), everything runs.
 // ci.yml reads every output but `deploy`; deploy-cloud.yml reads only `deploy`.
 //
+// Papers (papers/) and Light (light/) are workspaces of their own, outside this one's package graph: whether their CI
+// runs is decided from the paths that changed (PAPERS_INPUTS, LIGHT_INPUTS), and pnpm-workspace.yaml's
+// changedFilesIgnorePattern keeps their files from counting as a change to this workspace's root.
+//
 // A test-only dependency counts like any other: packages/fixtures is a devDependency of the client, the CLI and the
 // Worker, so a change to the fixture repository affects those and everything depending on them, and deploys and runs
 // the IDE's end-to-end tests. Accepted: the fixture rarely changes, and telling the graph's edges apart is machinery.
@@ -31,7 +35,8 @@ interface WorkspacePackage {
  *
  * - `unknown`: there is no base to compare with, so everything is affected.
  * - `shared`: a file other than Markdown that belongs to no package but the workspace root changed (the lockfile, a
- *   root config, a workflow, ...), which any package may read, so every package is checked.
+ *   root config, a workflow, ...), which any package may read, so every package is checked. Papers' and Light's files,
+ *   workflows and actions are not among them (changedFilesIgnorePattern in pnpm-workspace.yaml).
  * - `packages`: otherwise. Markdown is left out of the decision (changedFilesIgnorePattern in pnpm-workspace.yaml), so
  *   a change only to Markdown outside the packages (the root README.md, docs/...) is `packages` with `affected` empty.
  *
@@ -91,6 +96,10 @@ export interface Plan {
      * or one of `DEPLOY_INPUTS` changed. A change to CI or a root config alone does not deploy.
      */
     readonly deploy: boolean;
+    /** `true` iff Papers' CI runs (papers-ci.yml): a file it reads changed (`PAPERS_INPUTS`), or ci.yml, which calls it. */
+    readonly papers: boolean;
+    /** `true` iff Light's CI runs (light-ci.yml): a file it reads changed (`LIGHT_INPUTS`), or ci.yml, which calls it. */
+    readonly light: boolean;
 }
 
 /** The packages whose being affected deploys. */
@@ -117,6 +126,34 @@ const DEVCONTAINER_INPUTS: ReadonlySet<string> = new Set([...INSTALL_INPUTS, 'cl
  */
 const IDE_PACKAGES: ReadonlySet<string> = new Set(['@yukibana/ide', '@yukibana/ide-browser', '@yukibana/ide-electron', '@yukibana/ide-e2e']);
 
+/** The workflow that calls the products' CI: a change to it runs every product's. */
+const CI_WORKFLOW = '.github/workflows/ci.yml';
+
+/** The paths whose change runs Papers' CI: its workspace, its CI workflow and its setup action. A directory ends with `/`. */
+const PAPERS_INPUTS: readonly string[] = ['papers/', '.github/workflows/papers-ci.yml', '.github/actions/papers-setup/'];
+
+/**
+ * The paths whose change runs Light's CI: what light-ci.yml listed as its own pull request paths before the import (its
+ * workspace, the workflows its jobs read and its `once` action). A directory ends with `/`.
+ */
+const LIGHT_INPUTS: readonly string[] = [
+    'light/',
+    '.github/workflows/light-ci.yml',
+    '.github/workflows/light-packs.yml',
+    '.github/workflows/light-toolchain-unit.yml',
+    '.github/actions/once/',
+];
+
+/** Returns `true` iff `file` is one of `inputs` or lies in a directory of them (an input ending with `/`). */
+function among(file: string, inputs: readonly string[]): boolean {
+    return inputs.some(i => (i.endsWith('/') ? file.startsWith(i) : file === i));
+}
+
+/** Returns `true` iff `file` belongs to Papers' or Light's workspace, which no package of this workspace reads. */
+function inProduct(file: string): boolean {
+    return file.startsWith('papers/') || file.startsWith('light/');
+}
+
 /** The files whose change runs the license check: what it checks, and its rules. */
 const LICENSE_INPUTS: ReadonlySet<string> = new Set(['pnpm-lock.yaml', 'ide/package.json', '.github/scripts/licenses.mts']);
 
@@ -128,7 +165,7 @@ const LICENSE_INPUTS: ReadonlySet<string> = new Set(['pnpm-lock.yaml', 'ide/pack
  */
 export function decide(change: Change, all: readonly string[]): Plan {
     if (change.kind === 'unknown') {
-        return { packages: all.toSorted(), cloud: true, ide: true, devcontainer: true, licenses: true, preview: false, deploy: true };
+        return { packages: all.toSorted(), cloud: true, ide: true, devcontainer: true, licenses: true, preview: false, deploy: true, papers: true, light: true };
     }
     const packages = change.kind === 'shared' ? all : change.affected;
     const unknown = change.affected.filter(p => !all.includes(p));
@@ -136,17 +173,22 @@ export function decide(change: Change, all: readonly string[]): Plan {
         throw new Error(`decide: not workspace packages: ${unknown.join(', ')}`);
     }
     const { files } = change;
+    // This workspace's own files: a manifest in papers/ or light/ is not one the devcontainer installs.
+    const own = files.filter(f => !inProduct(f));
+    const products = files.includes(CI_WORKFLOW);
     return {
         packages: packages.toSorted(),
         cloud: packages.some(p => CLOUD_STACK_PACKAGES.has(p)),
         ide: packages.some(p => IDE_PACKAGES.has(p)),
         // What the container is built from, the scripts and compose file its start runs, and what it installs from.
-        devcontainer: files.some(f => f.startsWith('.devcontainer/') || f.startsWith('cloud/dev/') || f.endsWith('/package.json') || DEVCONTAINER_INPUTS.has(f)),
+        devcontainer: own.some(f => f.startsWith('.devcontainer/') || f.startsWith('cloud/dev/') || f.endsWith('/package.json') || DEVCONTAINER_INPUTS.has(f)),
         // The npm dependencies are in the lockfile, the plugins are listed in ide/package.json, and the rules are checked
         // against the real tree when they change.
         licenses: files.some(f => LICENSE_INPUTS.has(f)),
         preview: change.affected.includes('@yukibana/cloud-web'),
         deploy: change.affected.some(p => CLOUD_PACKAGES.has(p)) || files.some(f => DEPLOY_INPUTS.has(f)),
+        papers: products || files.some(f => among(f, PAPERS_INPUTS)),
+        light: products || files.some(f => among(f, LIGHT_INPUTS)),
     };
 }
 
@@ -160,6 +202,8 @@ export function outputLines(plan: Plan): string {
         `licenses=${plan.licenses}`,
         `preview=${plan.preview}`,
         `deploy=${plan.deploy}`,
+        `papers=${plan.papers}`,
+        `light=${plan.light}`,
         '',
     ].join('\n');
 }
@@ -234,6 +278,7 @@ if (import.meta.main) {
         '',
         `Packages: ${plan.packages.length === 0 ? 'none' : plan.packages.join(', ')}`,
         `Cloud stack: ${plan.cloud}, IDE e2e: ${plan.ide}, devcontainer: ${plan.devcontainer}, licenses: ${plan.licenses}, preview: ${plan.preview}, deploy: ${plan.deploy}`,
+        `Papers: ${plan.papers}, Light: ${plan.light}`,
         '',
     ].join('\n');
     process.stdout.write(summary);

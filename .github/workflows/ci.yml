@@ -1,6 +1,8 @@
 # Every check, for pull requests. The plan job decides from pnpm's package graph what a change
 # affects (.github/scripts/plan.mts), and every other job runs only when its package is affected. So the triggers have
 # no paths filters: the workflow always runs, and ci-ok, the one required check, always reports.
+# Papers (papers/) and Light (light/) are workspaces of their own, whose CI is papers-ci.yml and light-ci.yml, called
+# here when the plan finds a change to what they read, so that ci-ok covers them too.
 # .github/actions/setup's `node@24.x` runs pnpm and the plan; every script pnpm runs uses the exact release of devEngines.
 #
 # Not on pushes to main, and there is no merge queue. A pull request merges only up to date with main (the ruleset),
@@ -32,6 +34,8 @@ jobs:
       devcontainer: ${{ steps.plan.outputs.devcontainer }}
       licenses: ${{ steps.plan.outputs.licenses }}
       preview: ${{ steps.plan.outputs.preview }}
+      papers: ${{ steps.plan.outputs.papers }}
+      light: ${{ steps.plan.outputs.light }}
     steps:
       # The whole history, since the base is compared with.
       - name: Checkout
@@ -388,12 +392,27 @@ jobs:
       - name: Check licenses
         run: pnpm run check:licenses
 
+  # Papers' checks, in papers/ (papers-ci.yml).
+  papers:
+    name: Papers
+    needs: plan
+    if: needs.plan.outputs.papers == 'true'
+    uses: ./.github/workflows/papers-ci.yml
+
+  # Light's checks, in light/ (light-ci.yml). Its packs and toolchains are light-packs.yml's, which runs on its own paths
+  # and is not part of ci-ok: a change to a toolchain builds for hours.
+  light:
+    name: Light
+    needs: plan
+    if: needs.plan.outputs.light == 'true'
+    uses: ./.github/workflows/light-ci.yml
+
   # The one required check. A job that was not needed is skipped, which passes; one that failed or was cancelled fails
   # this.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [plan, check, cloud, e2e, devcontainer, licenses]
+    needs: [plan, check, cloud, e2e, devcontainer, licenses, papers, light]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
