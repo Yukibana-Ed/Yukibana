@@ -620,7 +620,8 @@ test('every third-party action is pinned by commit', () => {
 test('a light-v release is published only once every asset is attached', () => {
     const publish = /** @type {Job} */ (releaseWorkflow.jobs.publish);
     const run = String(stepsOf(publish).find((s) => /gh release create/.test(String(s.run ?? '')))?.run);
-    assert.match(run, /gh release create [^\n]*--draft/);
+    assert.match(run, /gh release create [^\n]*--draft --latest=false/);
+    assert.match(run, /gh release edit [^\n]*--draft=false --latest=false/);
     assert.ok(run.indexOf('--draft=false') > run.indexOf('gh release create'), 'published after the draft is made');
     assert.match(String(publish.if), ON_TAG);
     assert.doesNotMatch(String(publish.if), /refs\/heads\//, 'a branch push publishes no release');
@@ -673,8 +674,9 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
 });
 
 test("the modules' tarballs are released only from a light-modules-v tag, tested first, whole, and never as the latest release", () => {
-    // Light's own release (light-v*) stays the repository's latest; the
-    // modules' tarballs are what a docs site installs by URL (step MP1).
+    // The repository's latest release is the IDE's (no Light release is,
+    // below); the modules' tarballs are what a docs site installs by URL
+    // (step MP1).
     const ON_MODULES_TAG = /^startsWith\(github\.ref, 'refs\/tags\/light-modules-v'\)$/;
     assert.deepEqual(modulesWorkflow.on.push, { tags: ['light-modules-v*'] });
     assert.deepEqual(modulesWorkflow.permissions, { contents: 'read' });
@@ -694,6 +696,60 @@ test("the modules' tarballs are released only from a light-modules-v tag, tested
     assert.match(run, /gh release edit [^\n]*--draft=false --latest=false/);
     assert.ok(run.indexOf('--draft=false') > run.indexOf('gh release create'), 'published after the draft is made');
     for (const name of ['protocol', 'runtime']) assert.match(run, new RegExp(`modules/yukibana-${name}-\\$version\\.tgz`), name);
+});
+
+test("no Light workflow or script makes a release the repository's latest, which is the IDE's", () => {
+    // The desktop IDE's updater and electron-builder read releases/latest of
+    // this repository: a Light release marked latest would be offered to
+    // every installed IDE as its update. GitHub marks a published release
+    // latest unless it is told not to, so every command that creates or
+    // publishes one says --latest=false, and every action-gh-release step
+    // make_latest: false.
+    const files = [
+        ...fs.readdirSync(path.join(ROOT, WORKFLOWS)).filter((f) => f.startsWith('light-')).map((f) => `${WORKFLOWS}/${f}`),
+        ...fs.readdirSync(path.join(ROOT, 'light/scripts')).filter((f) => f.endsWith('.sh')).map((f) => `light/scripts/${f}`),
+    ];
+    let commands = 0;
+    let steps = 0;
+    for (const file of files) {
+        const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+        // A command continued over several lines is one line here.
+        for (const command of text.replace(/\\\n/g, ' ').split('\n')) {
+            if (/^\s*#/.test(command)) continue;
+            const publishes = /gh release create\b/.test(command) || (/gh release edit\b/.test(command) && /--draft=false|--latest\b/.test(command));
+            if (!publishes) continue;
+            commands++;
+            assert.match(command, /--latest=false\b/, `${file}: ${command.trim()}`);
+        }
+        const lines = text.split('\n');
+        for (const [i, line] of lines.entries()) {
+            if (/^\s*make_latest:/.test(line)) assert.match(line, /^\s*make_latest:\s*false\s*$/, `${file}:${i + 1}`);
+            if (!/^\s*(?:-\s+)?uses:\s*softprops\/action-gh-release@/.test(line)) continue;
+            steps++;
+            // The step: back to its `- `, on to the next line as little indented.
+            let start = i;
+            while (start > 0 && !/^\s*-\s/.test(String(lines[start]))) start--;
+            const indent = String(lines[start]).search(/\S/);
+            let end = i + 1;
+            while (end < lines.length && (String(lines[end]).trim() === '' || String(lines[end]).search(/\S/) > indent)) end++;
+            assert.match(lines.slice(start, end).join('\n'), /^\s*make_latest:\s*false\s*$/m, `${file}:${i + 1}: the step says make_latest: false`);
+        }
+    }
+    assert.ok(commands >= 4, `found ${commands} commands that create or publish a release`);
+    assert.ok(steps >= 2, `found ${steps} action-gh-release steps`);
+});
+
+test("the Kotlin pack's GraalVM is built on a push to main only, and not when either repository has its release", () => {
+    // A merge into main pushes every file of the import: a GraalVM the old
+    // repository released already must not be built and released again.
+    const graalvm = readWorkflow(`${WORKFLOWS}/light-kotlin-graalvm.yml`);
+    const push = /** @type {{ branches?: string[], tags?: string[] }} */ (graalvm.on.push);
+    assert.deepEqual(push.branches, ['main']);
+    assert.deepEqual(push.tags, ['kotlin-graalvm-*']);
+    const steps = stepsOf(/** @type {Job} */ (graalvm.jobs.release));
+    const exists = stepById(steps, 'exists');
+    assert.match(String(exists.run), /pack-store\.sh legacy-repo/);
+    for (const step of steps.filter((s) => s.name === 'Build' || s.name === 'Release')) assert.equal(step.if, "steps.exists.outputs.skip != 'true'", `step ${step.name}`);
 });
 
 // What a runner sets in every job without a workflow saying so.

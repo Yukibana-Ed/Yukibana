@@ -102,6 +102,9 @@
 #   pack-store.sh ensure-stores           creates the light-packs and
 #       light-toolchains prereleases unless they exist (protect-releases.sh,
 #       before release immutability is turned on).
+#   pack-store.sh legacy-repo             the old repository whose stores
+#       reads fall back to (The old repository, below), or nothing; for
+#       light-kotlin-graalvm.yml, which looks there for a release too.
 #
 # Provenance. A toolchain is trusted for where it was built, never for which
 # release holds it: a same-repository pull request runs its own copy of the
@@ -138,7 +141,8 @@
 # attestation says either repository's light-toolchain-unit.yml built it on
 # its refs/heads/main. Writes, pruning and a pull request's own artifacts
 # are this repository's alone. LIGHT_PACKS_LEGACY_REPO names another old
-# repository, or none when empty.
+# repository, or none when empty. Repository names are compared ignoring
+# case, as GitHub does.
 #
 # Environment: LIGHT_PACKS_REPO (default: the origin's GitHub repository, else
 # Yukibana-Ed/Yukibana), LIGHT_PACKS_LEGACY_REPO (above), LIGHT_PACKS_TAG (light-packs), KEEP (8),
@@ -198,13 +202,14 @@ repo() {
 }
 
 # The old repository whose stores are read after this one's, and whose
-# attestations of main are accepted too (above), or nothing.
+# attestations of main are accepted too (above), or nothing. Never this
+# repository itself, however its name is cased.
 legacy_repo() {
   local r
   r="$(repo)"
   if [ -n "${LIGHT_PACKS_LEGACY_REPO+set}" ]; then
-    [ "$LIGHT_PACKS_LEGACY_REPO" = "$r" ] || echo "$LIGHT_PACKS_LEGACY_REPO"
-  elif [ "$r" = Yukibana-Ed/Yukibana ]; then
+    [ -z "$LIGHT_PACKS_LEGACY_REPO" ] || [ "${LIGHT_PACKS_LEGACY_REPO,,}" = "${r,,}" ] || echo "$LIGHT_PACKS_LEGACY_REPO"
+  elif [ "${r,,}" = yukibana-ed/yukibana ]; then
     echo tothambrus11/yukibana-cloud
   fi
 }
@@ -987,5 +992,6 @@ case "${1:-}" in
   toolchain-publish) toolchain_publish "${2:?unit}" "${3:?toolchain archive}" ;;
   toolchain-artifact) toolchain_artifact "${2:?unit}" "${3:?output directory}" "${@:4}" ;;
   ensure-stores) ensure_stores ;;
+  legacy-repo) legacy_repo ;;
   *) sed -n '3,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2 ;;
 esac

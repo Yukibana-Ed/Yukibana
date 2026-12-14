@@ -12,7 +12,9 @@
 # person's decision. With "draft" (the default) the release is made as a
 # draft, which nobody else sees and build.sh cannot download from yet;
 # publishing it is one click on its page. A release of that name that
-# exists already is left alone, and the run fails saying so.
+# exists already is left alone, and the run fails saying so. It is never
+# this repository's latest release, which stays the IDE's (its updater reads
+# releases/latest).
 #
 # Pushing the tag that build.sh's INPUTS_RELEASE names, on the commit whose
 # build.sh holds the pins, publishes the release (not a draft). This is the
@@ -127,5 +129,5 @@ jobs:
           if [ "$DRAFT" = true ]; then as_draft=(--draft); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Haskell pack inputs (runs $ROOTFS_RUN, $TOOLS_RUN)" --notes-file notes.md \
-            "${as_draft[@]}" \
+            "${as_draft[@]}" --latest=false \
             haskell-ghc-rootfs.zip haskell-ghc-tools.zip

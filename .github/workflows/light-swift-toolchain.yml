@@ -287,12 +287,14 @@ jobs:
           # A workflow_dispatch run has no tag of its own, and the action refuses to
           # publish without one ("GitHub Releases requires a tag"). By default, one
           # stable tag per Swift release: rebuilding replaces the artifacts in place,
-          # so consumers pointing at releases/latest/download keep working across
+          # so consumers pointing at releases/download/<tag> keep working across
           # rebuilds. That breaks consumers that pin an asset by SHA-256, so the
-          # release_tag input publishes under a new tag instead.
+          # release_tag input publishes under a new tag instead. Never the
+          # repository's latest release: that is the IDE's, which its updater
+          # and electron-builder read (releases/latest).
           tag_name: ${{ inputs.release_tag || format('swift-{0}-wasm', env.SWIFT_VERSION) }}
           name: Swift ${{ env.SWIFT_VERSION }} toolchain for WebAssembly hosts
-          make_latest: true
+          make_latest: false
           files: light/toolchains/swift/out/*
           fail_on_unmatched_files: true
           body: |

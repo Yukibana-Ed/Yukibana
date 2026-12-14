@@ -282,10 +282,12 @@ jobs:
           # A draft first, with every asset, then published: with release
           # immutability on (light/scripts/protect-releases.sh), publishing
           # is what locks the assets and the tag, so it comes last.
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+          # Never the repository's latest release: that is the IDE's, which
+          # its updater and electron-builder read (releases/latest).
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --latest=false \
             --title "Yukibana Light $GITHUB_REF_NAME" --notes-file notes.md \
             "yukibana-light-$GITHUB_REF_NAME.zip" packs.json toolchains.json
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
 
   # A light-v* tag or a deploy from main goes live at
   # https://light.yukibana.dev (light/deploy): the archive's build/ is the

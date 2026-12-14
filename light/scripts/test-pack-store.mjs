@@ -472,7 +472,22 @@ test("with an old repository, a pack is read from this repository's store, else 
     // The old repository named as this one is no second store.
     assets.delete(`demo-${tree}.tar.zst`);
     assert.equal((await storeWith({ LIGHT_PACKS_LEGACY_REPO: 'test/repo' }, 'has', 'demo')).code, 3);
+    assert.equal((await storeWith({ LIGHT_PACKS_LEGACY_REPO: 'Test/Repo' }, 'has', 'demo')).code, 3, 'however it is cased');
     oldAssets = new Map();
+});
+
+test('the old repository is tothambrus11/yukibana-cloud for Yukibana-Ed/Yukibana, however cased, and never this one', async () => {
+    const legacy = async (vars) => {
+        const r = await storeWith(vars, 'legacy-repo');
+        assert.equal(r.code, 0, r.err);
+        return r.out;
+    };
+    assert.equal(await legacy({ LIGHT_PACKS_REPO: 'Yukibana-Ed/Yukibana' }), 'tothambrus11/yukibana-cloud\n');
+    assert.equal(await legacy({ LIGHT_PACKS_REPO: 'yukibana-ed/yukibana' }), 'tothambrus11/yukibana-cloud\n');
+    assert.equal(await legacy({}), '', 'another repository has none');
+    assert.equal(await legacy({ LIGHT_PACKS_LEGACY_REPO: 'test/old' }), 'test/old\n');
+    assert.equal(await legacy({ LIGHT_PACKS_LEGACY_REPO: 'TEST/REPO' }), '');
+    assert.equal(await legacy({ LIGHT_PACKS_REPO: 'Yukibana-Ed/Yukibana', LIGHT_PACKS_LEGACY_REPO: '' }), '');
 });
 
 // ---- Toolchain units of split packs ------------------------------------
