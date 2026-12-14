@@ -346,15 +346,23 @@ Designed in
   compiled once, at Publish, with Papers' engines, and shown in Papers' PDF
   viewer. Revisit Typst when its HTML export is stable.
 - **Questions are files:** a question file in the source and an answers file
-  in the student repository, graded on the server. The question format (a
+  in the student repository. The question format (a
   visual editor, or code) is designed later; nothing in the model may assume
   an assignment is only code.
 - **Authoring is fully online, for every language.** The editor highlights
   far more languages than Light compiles; only language support, Run and
   Check need a pack. For a language without one, tests run in CI or with the
   CLI, as today.
-- **Exams** get no lockdown in the browser, which Light cannot enforce.
-  Proctoring is a separate tool.
+- **Grading happens once, after the deadline,** started by the teacher.
+  Students run the visible tests themselves while they work. When a new
+  release reaches the assignment, or only its hidden tests change, results
+  from before it are marked as possibly outdated.
+- **Submitting needs a connection.** Editing works offline; Submit does not,
+  so the server's time decides every deadline.
+- **Exam mode is a setting of the assignment,** never of a repository: the
+  same source can be an exam in one assignment and practice in another. It
+  gets no lockdown in the browser, which Light cannot enforce; proctoring is a
+  separate tool.
 
 ### Data model
 
@@ -652,6 +660,8 @@ Each phase ships on its own and leaves every product working.
 
 - **Commits:** `core.commit`, commits in R2, the storage interface, and the
   shared merge and outbox.
+- **Usage counted** in bytes per repository and per account, for quotas
+  later.
 - **Papers:** New paper creates a cloud repository by default; linking to
   GitHub and unlinking both work.
 - **Backups:** the 5-minute backup goes to R2 for cloud repositories.
@@ -720,17 +730,20 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 
 - **Data:** `app.project` renamed `app.assignment`, releases moved to the
   source repository, `app.assignment_pin`, `core.extra_access` for course
-  staff, and today's assignments and archives migrated.
+  staff. Today's assignments, releases and submissions in Cloud and Papers
+  may be discarded; they are migrated only where that is little work and not
+  hacky (releases map one to one; submission archives become commits).
 - **Teachers:** New assignment creates a source repository (cloud or GitHub)
   from a template, a form for `yukibana.source.json`, Check, Publish from
   Light (Typst and LaTeX descriptions compiled there), Preview as student,
-  and assigning one release to several assignments. Grading runs each
-  student's project in a frame of its own.
+  and assigning one release to several assignments. Grade after the
+  deadline, once, with each student's project in a frame of its own; exam
+  mode per assignment.
 - **Rooms of student repositories** refuse students' changes to protected
   paths.
-- **Students:** repositories from starters, Submit from Light, offline
-  submissions waiting in the outbox, and pulling in a new starter through the
-  merge.
+- **Students:** repositories from starters, Submit from Light (online only),
+  pulling in a new starter through the merge, and test results marked as
+  possibly outdated after a new release.
 - **Teams** for group assignments.
 - **Exit:** a whole assignment runs from creation to grading without GitHub
   and without the desktop IDE.
@@ -743,6 +756,11 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 
 ### Later
 
+- **Grading on the server,** so grading never needs a teacher's browser or
+  laptop.
+- **Quotas and abuse reports** for free repositories and links. Storage
+  counts bytes per repository and per account from phase 5, so caps can be
+  added later without touching stored data.
 - **Questions:** the question file's format, its editor, and grading of
   answers files.
 - **Structured peer review of snapshots:** rounds, allocation, release, staff
@@ -821,35 +839,26 @@ from R2 and cached by Cloudflare.
   2026-12-14).
 - No exam lockdown in Light; proctoring is separate (Ambrus, 2026-12-14).
 - Light and Papers become one workbench, as Ambrus suggested (2026-12-14).
+- Grading waits; when it comes, the teacher grades once after the deadline.
+  Results from before a new release or a change to hidden tests are marked
+  as possibly outdated. Submitting needs a connection. Exam mode is set per
+  assignment (Ambrus, 2026-12-14).
+- Today's data in Cloud and Papers may be discarded; migrate only where it is
+  little work and not hacky (Ambrus, 2026-12-14).
+- No quotas or abuse handling yet, as long as they are easy to add later
+  (Ambrus, 2026-12-14).
 
 ## Open decisions
 
 1. Do people without write access appear in the list of who is here?
-2. **Where grading runs on the server.** Grading must not depend on a
-   teacher's laptop, but phase 8 grades in a browser frame. Light's packs are
-   wasm, so a server could run them in a headless browser or a JavaScript
-   runtime; languages only the desktop IDE builds need native containers.
-   Which host, its sandbox, and its cost per submission?
-3. **Deadlines when submitting offline.** A commit made offline carries the
-   device's time, which anyone can set. Does the server's arrival time decide,
-   with a grace period, and how is "submitted before the deadline, uploaded
-   after" shown to staff?
-4. **A new release during an assignment.** Which release grades a
-   submission: the one it was based on, or the newest? Is a release
-   during an exam held back from students until it ends, and does a fix to
-   hidden tests regrade earlier submissions?
-5. **Students sharing their work.** Can a student add grants, make share
-   links or go live on a student repository of an individual assignment, or
-   copy it into live scratch? Refusing it in the room is easy; deciding what
-   is allowed for practice and for exams is not.
-6. **Moving today's data and clients.** Existing assignments, archives and
-   submissions become repositories and commits, and the released IDE and CLI
-   (`yukibana publish`, the routes that say project) must keep working
-   through the rename.
-7. **Deleting an account.** Submissions and exam records must outlive a
+2. **What exam mode restricts.** Proposed: students of an exam-mode
+   assignment cannot add people, make share links or go live on their
+   repository, and a new release reaches them only if the teacher pushes it.
+   Is that all, and do practice assignments restrict anything?
+3. **Released clients through the rename:** the IDE and CLI that say
+   project (`yukibana publish`, the routes) keep working, or need a release
+   first.
+4. **Deleting an account.** Submissions and exam records must outlive a
    student's account for as long as the school keeps grades, and a teacher's
    sources must be transferred. What is kept, for how long, and who can
    export it?
-8. **Abuse and quotas.** Free cloud repositories and link rooms can host
-   anything: storage caps per account, file size limits, and a way to report
-   and take down a link.
