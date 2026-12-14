@@ -23,14 +23,15 @@ pnpm --filter @yukibana/papers-content dev   # http://localhost:5185
 pnpm --filter @yukibana/papers-web dev       # http://localhost:5180
 ```
 
-Before a pull request: `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. CI runs the same, and
-`ci-ok` is the one required check.
+Papers lives in `papers/` of Yukibana-Ed/Yukibana, as a workspace of its own: run these in `papers/`. Before a pull
+request: `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`. CI runs the same
+(`.github/workflows/papers-ci.yml`, at the repository's root), and the repository's `ci-ok` is the one required check.
 
 ## Deploying
 
-Only from CI: every merge to `main` deploys both Workers (`.github/workflows/deploy.yml`), and every pull request from
-this repository gets a preview pair once a maintainer approves the `preview` environment
-(`.github/workflows/preview.yml`).
+Only from CI: every merge to `main` that changes `papers/` deploys the Workers (`.github/workflows/papers-deploy.yml`),
+and every pull request from this repository gets a preview pair once a maintainer approves the `papers-preview`
+environment (`.github/workflows/papers-preview.yml`).
 
 ## Licence
 
