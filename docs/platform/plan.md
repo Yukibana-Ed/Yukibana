@@ -19,6 +19,12 @@ only writers show a cursor, Light deploys from the monorepo, and Light is not
 embedded in other sites. Also corrected: Papers' editor is Monaco, Yjs 14 is
 the `@y/y` package, and Papers already keys files by git blob id.
 
+Revised again 2026-12-14 with the design of projects and assignments
+([Projects and assignments](https://claude.ai/artifact/XoUATbUw2Pyf4qAo2ZxCnd)):
+an assignment points at a release of a source repository, course staff reach
+repositories through assignments, Light and Papers become one workbench, and
+live scratch has separate edit and view links.
+
 ## Where we are
 
 | | Yukibana Cloud | Yukibana Light | Yukibana Papers | Desktop IDE |
@@ -39,6 +45,10 @@ the `@y/y` package, and Papers already keys files by git blob id.
   - **the desktop IDE**;
   - **Cloud**, the course registry: courses, editions, assignments, releases
     and submissions. It is also the home that lists your projects.
+- **One workbench** for code and papers: Light and Papers share the
+  repository home, the file tree, the editor, review and the merge window.
+  Languages and document engines are packs. Papers alone is the workbench
+  with document packs and no education code.
 - **One account**, used by every product.
 - **One GitHub App, "Yukibana"**, connected to an account separately from
   signing in.
@@ -290,6 +300,62 @@ interface StorageBackend {
   Rooms are keyed by repository id, so a change of backend keeps everyone's
   working copy: GitHub → cloud keeps the default branch's room.
 
+### Courses and assignments
+
+Designed in
+[Projects and assignments](https://claude.ai/artifact/XoUATbUw2Pyf4qAo2ZxCnd).
+
+- **A repository is what anyone makes:** a paper, a scratch or personal
+  project, a teacher's source, a student's copy. Most repositories have no
+  assignment.
+- **An assignment points at a release of a source repository.** Releases
+  belong to the repository, so one source serves a practice assignment, an
+  exam and next year's course without publishing twice. An assignment follows
+  the newest release; pinning one release is an advanced setting, for
+  freezing it.
+- **An assignment keeps only course facts:** course edition, title, position,
+  `available_after`, `deadline`, `closes_at`, feedback setting, team or
+  individual. Copying it to a new course edition points at the same source.
+- **Course staff reach repositories through assignments.** A course never
+  owns a repository. Staff of a course edition, owners and assistants alike,
+  get write on the sources of its assignments (drafts included) and on its
+  student repositories. This is computed by `core.extra_access` when access is
+  checked, never copied into grants, so a staff change applies at once and
+  deleting the assignment ends it. A co-author outside the course gets an
+  ordinary grant.
+- **Naming a source in an assignment takes the right to add people to it:**
+  owner of the repository (admin on GitHub) and staff of the course edition.
+  Nobody can pull another person's repository into a course to read it.
+- **No registry of sources:** a source is shared only through its own grants
+  and course staff.
+- **A repository that an assignment uses** cannot be deleted, only
+  transferred, so a teacher leaving does not break a course.
+- **A student repository takes its rules from the release,** never from its
+  own files:
+  - the room, Submit and grading read `yukibana.json` from the release it is
+    based on;
+  - the room refuses a student's updates that create, edit or delete
+    `yukibana.json`, `yukibana.source.json` or a path the release marks
+    read-only;
+  - grading runs the teacher archive's config and tests against the
+    student's other files;
+  - staff can edit anything in it.
+- **The description is one file,** named in `yukibana.source.json`:
+  `README.md` by default, or a `.typ` or `.tex` file, and every client shows
+  that file first. Markdown renders with KaTeX math. Typst and LaTeX are
+  compiled once, at Publish, with Papers' engines, and shown in Papers' PDF
+  viewer. Revisit Typst when its HTML export is stable.
+- **Questions are files:** a question file in the source and an answers file
+  in the student repository, graded on the server. The question format (a
+  visual editor, or code) is designed later; nothing in the model may assume
+  an assignment is only code.
+- **Authoring is fully online, for every language.** The editor highlights
+  far more languages than Light compiles; only language support, Run and
+  Check need a pack. For a language without one, tests run in CI or with the
+  CLI, as today.
+- **Exams** get no lockdown in the browser, which Light cannot enforce.
+  Proctoring is a separate tool.
+
 ### Data model
 
 New tables go in a `core` schema that Papers alone can deploy. The existing
@@ -299,18 +365,20 @@ education tables stay in `app`. That keeps today's migrations, policies and
 | Table | Fields | Notes |
 |---|---|---|
 | `core.account` | id (= `auth.users.id`), display name, avatar, platform admin flag | `app.app_user` keeps the teacher role and the GitHub login |
-| `core.repository` | id, title, product (`light` \| `papers`), backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | "project" stays the course assignment (`app.project`), so the files are a repository; `product` picks the app that opens it. No language is stored: Light reads it from the files (below) |
+| `core.repository` | id, title, backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | The interface calls it a project. No product and no language is stored: the workbench reads both from the files (below) |
 | `core.grant` | repository, account or link, role (`owner`, `write`, `comment`, `read`), expiry | Named grants only; core knows no teams or editions |
 | `core.anonymous_grant` | repository, account, role, pseudonym, link, expiry | Never selectable by an owner: security-definer functions return a label and a grant id |
-| `core.access(repository, account)` | function | The role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine for course staff and teams; Papers alone leaves it empty |
+| `core.access(repository, account)` | function | The highest role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine: course staff get write on their assignments' sources and student repositories, team members on their team's; Papers alone leaves it empty |
 | `core.member_activity` | repository, account, last_opened_at | The home page's recent projects, across products; readable by its own account only, and not written for anonymous identities |
 | `core.share_link`, `core.pseudonym` | as in the review plan | |
 | `core.commit` | id, repository, parent, author, message, created_at, tree key | Cloud backend only |
 | `core.github_connection` | account, encrypted user and refresh tokens, verified installations | |
-| `app.project` (existing) | + `source_repository`, + `team_based` | The teacher's source: cloud or GitHub |
-| `app.project_release` (existing) | + `commit` | Published from Light, or from the tag Action as today |
+| `app.assignment` (renamed from `app.project`) | + `source_repository`, + `team_based`, − `kind` | The teacher's source: cloud or GitHub. Follows the source's newest release |
+| `app.assignment_pin` | assignment (unique), release | Only for a pinned assignment, so no column is nullable |
+| `app.release` (from `app.project_release`) | repository, commit, label, starter and teacher archives, compiled description | Belongs to the source repository, so every assignment using it sees it. Published from Light, or from the tag Action as today |
+| `app.repository_link` (existing) | binds a GitHub repository to a source repository | Its CI publishes releases for every assignment using that source |
 | `app.team`, `app.team_member` | | Group assignments |
-| `app.student_repository` | project, owner (account or team), repository, template release | Unique per (project, owner): the first member to open it creates it |
+| `app.student_repository` | assignment, owner (account or team), repository, template release | Unique per (assignment, owner): the first member to open it creates it |
 | `app.submission` (existing) | + `commit`, + `team` | Still append-only, still timed by the server |
 
 **Migrations:** core migrations in `db/core/`, education migrations in
@@ -406,8 +474,10 @@ both sets for our deployment, only core for Papers alone.
   - **Preview as student:** editable, kept only on the device or not at all,
     with Start over.
   - **Students:** they get a repository made from the newest starter, and
-    `readOnly` and `hidden` from `yukibana.json` are enforced. Submitting
-    packs with the same code as the CLI.
+    `readOnly` and `hidden` from the release's `yukibana.json` are enforced
+    by the room. Submitting packs with the same code as the CLI.
+  - **Descriptions:** the file `yukibana.source.json` names, as Markdown or
+    as the PDF compiled at Publish.
 - **Security:**
   - The execution frame trusts only an allowlisted embedder (its
     `frame-ancestors`, and the same list in its script), starts only `.js`
@@ -432,6 +502,9 @@ both sets for our deployment, only core for Papers alone.
   later.
 - **The project home** lists recent projects from `core.member_activity`.
 - **Editor:** Monaco, with the shared Yjs 14 binding from `collab-client`.
+- **One workbench with Light** from phase 7: its engines, language server and
+  PDF preview become packs run in the execution frame, and its content frame
+  goes away.
 - **Comments** live in the room. GitHub pull-request comments are shown
   alongside, and people with GitHub can reply.
 - **Alone:** `apps/core` (sign-in, accounts, repositories, the GitHub
@@ -528,7 +601,9 @@ Each phase ships on its own and leaves every product working.
   - `lib/room` becomes `collab-client`;
   - `lib/comments`, `lib/review` and the thread model become `review-model`
     and `review-ui`, for Monaco, which Papers and Light both use;
-  - `lib/editor/y-binding.ts` becomes `collab-client`'s Monaco binding.
+  - `lib/editor/y-binding.ts` becomes `collab-client`'s Monaco binding;
+  - the repository home, file tree, merge window and upstream changes become
+    `workbench`, which Light adopts in phase 7.
 - **Add the boundary test.**
 - **Yjs 14:** the collab packages, Papers and the rooms move to one exact
   release candidate of `@y/y`, and the Monaco binding is ported to it.
@@ -624,13 +699,17 @@ Right after the execution frame, before accounts: it needs no `core` tables.
   workerd delivered to 300 sockets at 28 ms p95 and to 1,000 at 91 ms).
 - **Exit:** a link opened in a meeting is co-edited, and each person runs it.
 
-### 7. Light repository mode
+### 7. Repository mode in one workbench
 
 - **Login and sync** in Light's own origin: the OAuth client, the token in
   IndexedDB, the outbox and the room socket (one per device, which Papers
   then adopts).
-- **Editor:** the repository home for the Yjs workspace from 6b, binary
-  files, `/r/<id>`, and Save to cloud from scratch and live scratch.
+- **Editor:** Light on `workbench` from phase 2, with the Yjs workspace from
+  6b, binary files, `/r/<id>`, syntax highlighting for languages without a
+  pack, and Save to cloud from scratch and live scratch.
+- **Papers' engines as packs:** LaTeX, Typst, the LaTeX language server and
+  the PDF preview run in the execution frame, so one run site serves both,
+  and Papers alone is the workbench with document packs.
 - **Review:** `review-ui`, as in Papers, so Light gets the same comments and
   suggestions.
 - **Offline:** the "Make available offline" control.
@@ -639,9 +718,16 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 
 ### 8. Courses in Light
 
-- **Teachers:** source repositories for assignments (cloud or GitHub),
-  Publish from Light, and Preview as student. Grading runs each student's
-  project in a frame of its own.
+- **Data:** `app.project` renamed `app.assignment`, releases moved to the
+  source repository, `app.assignment_pin`, `core.extra_access` for course
+  staff, and today's assignments and archives migrated.
+- **Teachers:** New assignment creates a source repository (cloud or GitHub)
+  from a template, a form for `yukibana.source.json`, Check, Publish from
+  Light (Typst and LaTeX descriptions compiled there), Preview as student,
+  and assigning one release to several assignments. Grading runs each
+  student's project in a frame of its own.
+- **Rooms of student repositories** refuse students' changes to protected
+  paths.
 - **Students:** repositories from starters, Submit from Light, offline
   submissions waiting in the outbox, and pulling in a new starter through the
   merge.
@@ -657,6 +743,8 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 
 ### Later
 
+- **Questions:** the question file's format, its editor, and grading of
+  answers files.
 - **Structured peer review of snapshots:** rounds, allocation, release, staff
   feedback, self-assessment. See
   [../review/peer-review-research.md](../review/peer-review-research.md).
@@ -713,12 +801,55 @@ from R2 and cached by Cloudflare.
 - Only people with write access show a cursor (Ambrus, 2026-12-14).
 - Light is not embedded in other sites (Ambrus, 2026-12-11).
 - Live scratch: no sign-in to share live, 7 days without edits, no snapshots
-  stored by the server, rooms checkpoint instead of logging every update
-  (Ambrus, 2026-12-14).
+  stored by the server, rooms checkpoint instead of logging every update,
+  separate edit and view links (Ambrus, 2026-12-14).
+- Assignments point at releases of a source repository, newest by default,
+  pinned only to freeze one; one source serves many assignments (Ambrus,
+  2026-12-14).
+- `app.project` becomes `app.assignment`; the interface says project for
+  repositories and assignment for course work (Ambrus, 2026-12-14).
+- Course staff, owners and assistants alike, can edit course content; a
+  source joins a course only by someone who could add people to it; no
+  registry of sources (Ambrus, 2026-12-14).
+- Students gain nothing from config files in their repository (Ambrus,
+  2026-12-14).
+- A description is one file in Markdown, Typst or LaTeX, shown the same way
+  whichever it is (Ambrus, 2026-12-14).
+- Questions are a file in the source and answers a file in the student
+  repository, in a format designed later (Ambrus, 2026-12-14).
+- Online editing covers every language, with or without a pack (Ambrus,
+  2026-12-14).
+- No exam lockdown in Light; proctoring is separate (Ambrus, 2026-12-14).
+- Light and Papers become one workbench, as Ambrus suggested (2026-12-14).
 
 ## Open decisions
 
-1. Interface wording: "project" everywhere, or "repository" for GitHub ones?
-   The tables say repository, because `app.project` is the course
-   assignment.
-2. Do people without write access appear in the list of who is here?
+1. Do people without write access appear in the list of who is here?
+2. **Where grading runs on the server.** Grading must not depend on a
+   teacher's laptop, but phase 8 grades in a browser frame. Light's packs are
+   wasm, so a server could run them in a headless browser or a JavaScript
+   runtime; languages only the desktop IDE builds need native containers.
+   Which host, its sandbox, and its cost per submission?
+3. **Deadlines when submitting offline.** A commit made offline carries the
+   device's time, which anyone can set. Does the server's arrival time decide,
+   with a grace period, and how is "submitted before the deadline, uploaded
+   after" shown to staff?
+4. **A new release during an assignment.** Which release grades a
+   submission: the one it was based on, or the newest? Is a release
+   during an exam held back from students until it ends, and does a fix to
+   hidden tests regrade earlier submissions?
+5. **Students sharing their work.** Can a student add grants, make share
+   links or go live on a student repository of an individual assignment, or
+   copy it into live scratch? Refusing it in the room is easy; deciding what
+   is allowed for practice and for exams is not.
+6. **Moving today's data and clients.** Existing assignments, archives and
+   submissions become repositories and commits, and the released IDE and CLI
+   (`yukibana publish`, the routes that say project) must keep working
+   through the rename.
+7. **Deleting an account.** Submissions and exam records must outlive a
+   student's account for as long as the school keeps grades, and a teacher's
+   sources must be transferred. What is kept, for how long, and who can
+   export it?
+8. **Abuse and quotas.** Free cloud repositories and link rooms can host
+   anything: storage caps per account, file size limits, and a way to report
+   and take down a link.
