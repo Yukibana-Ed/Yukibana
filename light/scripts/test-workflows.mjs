@@ -711,7 +711,9 @@ test("a workflow's own environment cannot change what the script tests it runs c
     const scripts = fs.readdirSync(scriptsDir).filter((f) => /\.(sh|mjs)$/.test(f) && !f.startsWith('test-'));
     const reads = (file, name) => new RegExp(`\\b${name}\\b`).test(fs.readFileSync(path.join(scriptsDir, file), 'utf8'));
     let checked = 0;
-    for (const file of fs.readdirSync(path.join(ROOT, WORKFLOWS)).filter((f) => f.endsWith('.yml'))) {
+    // Light's workflows: the others in the repository (the cloud's, the IDE's, Papers') run no script of light/scripts,
+    // and are written in YAML this reader does not read.
+    for (const file of fs.readdirSync(path.join(ROOT, WORKFLOWS)).filter((f) => f.startsWith('light-') && f.endsWith('.yml'))) {
         if (!fs.readFileSync(path.join(ROOT, WORKFLOWS, file), 'utf8').includes('test-')) continue;
         const wf = readWorkflow(`${WORKFLOWS}/${file}`);
         for (const [jobName, job] of Object.entries(wf.jobs)) {

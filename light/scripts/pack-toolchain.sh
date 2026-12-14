@@ -192,9 +192,9 @@
 #
 # Environment: TOOLCHAIN_CACHE (~/.cache/yukibana-toolchains), passed on to
 # pack-store.sh; ALLOW_OTHER_TOOLCHAIN; and whatever toolchain_env_args
-# passes to a build. pack-store.sh's own (LIGHT_PACKS_REPO, LIGHT_PACKS_API,
-# LIGHT_TOOLCHAINS_TAG, LIGHT_TOOLCHAIN_PROVENANCE, GH_TOKEN) reach it
-# unchanged.
+# passes to a build. pack-store.sh's own (LIGHT_PACKS_REPO,
+# LIGHT_PACKS_LEGACY_REPO, LIGHT_PACKS_API, LIGHT_TOOLCHAINS_TAG,
+# LIGHT_TOOLCHAIN_PROVENANCE, GH_TOKEN) reach it unchanged.
 set -euo pipefail
 shopt -s inherit_errexit
 

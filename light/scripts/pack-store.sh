@@ -128,8 +128,20 @@
 # a later run tells an untouched copy without hashing it. A store toolchain
 # names the 40-hex commit it was built at.
 #
+# The old repository. Light moved from tothambrus11/yukibana-cloud into
+# Yukibana-Ed/Yukibana (docs/platform/plan.md, "One repository"), and its
+# stores, with the attestations of what they hold, stay there until the
+# monorepo's main has rebuilt every toolchain unit. So when the repository
+# is Yukibana-Ed/Yukibana, every read (has, fetch, toolchain-plan --missing,
+# toolchain-has, toolchain-fetch) looks in its stores first and then in the
+# old repository's, and a toolchain is accepted as built on main when an
+# attestation says either repository's light-toolchain-unit.yml built it on
+# its refs/heads/main. Writes, pruning and a pull request's own artifacts
+# are this repository's alone. LIGHT_PACKS_LEGACY_REPO names another old
+# repository, or none when empty.
+#
 # Environment: LIGHT_PACKS_REPO (default: the origin's GitHub repository, else
-# tothambrus11/yukibana-cloud), LIGHT_PACKS_TAG (light-packs), KEEP (8),
+# Yukibana-Ed/Yukibana), LIGHT_PACKS_LEGACY_REPO (above), LIGHT_PACKS_TAG (light-packs), KEEP (8),
 # LIGHT_TOOLCHAINS_TAG (light-toolchains), TOOLCHAIN_CACHE
 # (~/.cache/yukibana-toolchains), LIGHT_TOOLCHAIN_PROVENANCE (above),
 # and LIGHT_PACKS_API
@@ -181,8 +193,32 @@ repo() {
   url="$(git -C "$LIGHT" remote get-url origin 2>/dev/null || true)"
   case "$url" in
     *github.com[:/]*) url="${url#*github.com[:/]}"; echo "${url%.git}" ;;
-    *) echo tothambrus11/yukibana-cloud ;;
+    *) echo Yukibana-Ed/Yukibana ;;
   esac
+}
+
+# The old repository whose stores are read after this one's, and whose
+# attestations of main are accepted too (above), or nothing.
+legacy_repo() {
+  local r
+  r="$(repo)"
+  if [ -n "${LIGHT_PACKS_LEGACY_REPO+set}" ]; then
+    [ "$LIGHT_PACKS_LEGACY_REPO" = "$r" ] || echo "$LIGHT_PACKS_LEGACY_REPO"
+  elif [ "$r" = Yukibana-Ed/Yukibana ]; then
+    echo tothambrus11/yukibana-cloud
+  fi
+}
+
+# Whose stores a read looks in, for messages: "<repo>'s" or "<repo>'s or
+# <old repo>'s".
+stores_of() {
+  local legacy
+  legacy="$(legacy_repo)"
+  if [ -n "$legacy" ]; then
+    echo "$(repo)'s or $legacy's"
+  else
+    echo "$(repo)'s"
+  fi
 }
 
 # The id a pack's build is stored under: the git tree id of HEAD's
@@ -216,21 +252,22 @@ tree() {
   git hash-object --stdin <<<"$lines"
 }
 
-# Prints GitHub's answer to GET $API/repos/<repo>/$1, whatever its status
-# (an error is a JSON object naming it, which the reader then refuses). The
-# API is asked without credentials unless GH_TOKEN is set (60 requests an
-# hour per address).
+# Prints GitHub's answer to GET $API/repos/<repo>/$1, of repository $2
+# (default: repo), whatever its status (an error is a JSON object naming
+# it, which the reader then refuses). The API is asked without credentials
+# unless GH_TOKEN is set (60 requests an hour per address).
 api_get() {
   local auth=()
   [ -z "${GH_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $GH_TOKEN")
-  curl -sSL "${auth[@]}" -H 'Accept: application/vnd.github+json' "$API/repos/$(repo)/$1"
+  curl -sSL "${auth[@]}" -H 'Accept: application/vnd.github+json' "$API/repos/${2:-$(repo)}/$1"
 }
 
 # Assets per page asked of GitHub: its maximum. A page holding fewer is the
 # last.
 ASSETS_PER_PAGE=100
 
-# The assets of release $1 (default: the pack store's) as lines
+# The assets of release $1 (default: the pack store's) of repository $2
+# (default: repo) as lines
 # "<name> <sha256 or -> <created_at> <url>", every one of them, or nothing
 # when the release does not exist; returns 1 naming the request when GitHub
 # answers anything else. The release is looked up by tag only for its id,
@@ -241,25 +278,25 @@ ASSETS_PER_PAGE=100
 # Each step returns explicitly, as callers may run this where `set -e` is
 # off; a caller keeps the list in a variable (asset_listed), never pipes it.
 assets() {
-  local tag="${1:-$TAG}" out id page=1 n
-  out="$(api_get "releases/tags/$tag")" || return 1
+  local tag="${1:-$TAG}" r="${2:-$(repo)}" out id page=1 n
+  out="$(api_get "releases/tags/$tag" "$r")" || return 1
   id="$(node -e '
     const [where, s] = process.argv.slice(1);
     let r;
     try { r = JSON.parse(s); } catch { console.error("pack-store.sh: " + where + ": not JSON: " + s.slice(0, 200)); process.exit(1); }
     if (Number.isSafeInteger(r?.id)) console.log(r.id);
     else if (r?.status !== "404" && r?.message !== "Not Found") { console.error("pack-store.sh: " + where + ": " + (r?.message ?? s.slice(0, 200))); process.exit(1); }
-  ' "release $tag of $(repo)" "$out")" || return 1
+  ' "release $tag of $r" "$out")" || return 1
   [ -n "$id" ] || return 0
   while :; do
-    out="$(api_get "releases/$id/assets?per_page=$ASSETS_PER_PAGE&page=$page")" || return 1
+    out="$(api_get "releases/$id/assets?per_page=$ASSETS_PER_PAGE&page=$page" "$r")" || return 1
     out="$(node -e '
       const [where, s] = process.argv.slice(1);
       let r;
       try { r = JSON.parse(s); } catch { console.error("pack-store.sh: " + where + ": not JSON: " + s.slice(0, 200)); process.exit(1); }
       if (!Array.isArray(r)) { console.error("pack-store.sh: " + where + ": " + (r?.message ?? s.slice(0, 200))); process.exit(1); }
       for (const a of r) console.log(a.name, (a.digest ?? "-").replace(/^sha256:/, ""), a.created_at, a.browser_download_url);
-    ' "page $page of the assets of release $tag of $(repo)" "$out")" || return 1
+    ' "page $page of the assets of release $tag of $r" "$out")" || return 1
     [ -n "$out" ] || return 0
     printf '%s\n' "$out"
     n="$(grep -c . <<<"$out")"
@@ -268,10 +305,22 @@ assets() {
     # GitHub holds at most 1000 assets a release: 11 pages. A server that
     # ignored `page` would otherwise be read forever.
     if [ "$page" -gt 50 ]; then
-      echo "pack-store.sh: release $tag of $(repo) lists more than 50 pages of assets; the API is not paging" >&2
+      echo "pack-store.sh: release $tag of $r lists more than 50 pages of assets; the API is not paging" >&2
       return 1
     fi
   done
+}
+
+# The assets of release $1 (default: the pack store's) that a read may
+# take: this repository's, then the old repository's (legacy_repo), as
+# assets prints them. A reader takes a name's first line, so this
+# repository's copy of an asset wins. Returns 1 when either list cannot be
+# read, as assets does.
+store_assets() {
+  local tag="${1:-$TAG}" legacy
+  assets "$tag" || return 1
+  legacy="$(legacy_repo)"
+  [ -z "$legacy" ] || assets "$tag" "$legacy" || return 1
 }
 
 # The lines of asset list $2 whose asset is a build of prefix $1 (`<pack>-`
@@ -316,17 +365,36 @@ release_upload() {
 }
 
 # Returns 0 when an attestation says $SIGNER_WORKFLOW of this repository
-# built file $1 on ref $2 on a GitHub-hosted runner, and 1 otherwise, with
-# gh's own words on stderr. Needs gh.
+# built file $1 on ref $2 on a GitHub-hosted runner, or, for main's ref,
+# the old repository's (legacy_repo) built it on its main; and 1 otherwise,
+# with gh's own words on stderr. Needs gh.
 attested() {
-  local file="$1" ref="$2" r out
-  r="$(repo)"
-  if out="$(gh attestation verify "$file" --repo "$r" --signer-workflow "$r/$SIGNER_WORKFLOW" \
-    --source-ref "$ref" --deny-self-hosted-runners 2>&1)"; then
-    return 0
-  fi
-  printf '%s\n' "$out" | sed 's/^/  gh: /' >&2
+  local file="$1" ref="$2" r out all="" legacy
+  local -a repos
+  repos=("$(repo)")
+  legacy="$(legacy_repo)"
+  [ "$ref" != "$MAIN_REF" ] || [ -z "$legacy" ] || repos+=("$legacy")
+  for r in "${repos[@]}"; do
+    if out="$(gh attestation verify "$file" --repo "$r" --signer-workflow "$r/$SIGNER_WORKFLOW" \
+      --source-ref "$ref" --deny-self-hosted-runners 2>&1)"; then
+      return 0
+    fi
+    all+="$out"$'\n'
+  done
+  printf '%s' "$all" | sed 's/^/  gh: /' >&2
   return 1
+}
+
+# The repositories whose attestations of ref $1 attested accepts, for
+# messages: "<repo>", or "<repo> or <old repo>" for main's ref.
+signers_of() {
+  local legacy
+  legacy="$(legacy_repo)"
+  if [ "$1" = "$MAIN_REF" ] && [ -n "$legacy" ]; then
+    echo "$(repo) or $legacy"
+  else
+    repo
+  fi
 }
 
 # Exits 1 naming $3 (what is checked) unless file $1 was built by
@@ -347,7 +415,7 @@ verify_provenance() {
     *) die "LIGHT_TOOLCHAIN_PROVENANCE is '$mode'; it is 'required' or unset" ;;
   esac
   attested "$file" "$ref" ||
-    die "$what: refused: no attestation says $SIGNER_WORKFLOW of $(repo) built it on $ref"
+    die "$what: refused: no attestation says $SIGNER_WORKFLOW of $(signers_of "$ref") built it on $ref"
   echo "pack-store.sh: $what: built by $SIGNER_WORKFLOW on $ref, as its attestation says" >&2
 }
 
@@ -365,11 +433,11 @@ has() {
   local want list
   not_split "$1"
   want="$1-$(tree "$1").tar.zst"
-  list="$(assets)"
+  list="$(store_assets)"
   if asset_listed "$want" "$list"; then
-    echo "pack-store.sh: $1: $want is in $(repo)'s $TAG release" >&2
+    echo "pack-store.sh: $1: $want is in $(stores_of) $TAG release" >&2
   else
-    echo "pack-store.sh: $1: no $want in $(repo)'s $TAG release" >&2
+    echo "pack-store.sh: $1: no $want in $(stores_of) $TAG release" >&2
     exit 3
   fi
 }
@@ -385,13 +453,13 @@ fetch() {
     want="$pack-$(tree "$pack").tar.zst"
   fi
   local list
-  list="$(assets)"
+  list="$(store_assets)"
   read -r name sha _ url < <(asset_line "$want" "$list") || true
   if [ -z "${name:-}" ] && [ "$any" = --any ]; then
     read -r name sha _ url < <(newest_build "$pack-" "$list") || true
     [ -n "${name:-}" ] && echo "pack-store.sh: $pack: no build of these sources yet, taking the newest, $name" >&2
   fi
-  if [ -z "${name:-}" ]; then echo "pack-store.sh: $pack: no $want in $(repo)'s $TAG release" >&2; exit 3; fi
+  if [ -z "${name:-}" ]; then echo "pack-store.sh: $pack: no $want in $(stores_of) $TAG release" >&2; exit 3; fi
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/pack-store.XXXXXX")"
   echo "pack-store.sh: $pack: downloading $name" >&2
   curl -sSfL --retry 3 -o "$tmp/$name" "$url"
@@ -598,7 +666,7 @@ toolchain_plan() {
   # that order already, and a unit of another pack it needs comes first.
   out="$(toolchain_order "${units[@]}")"
   mapfile -t units <<<"$out"
-  [ -z "$missing" ] || list="$(assets "$TOOLCHAINS_TAG")"
+  [ -z "$missing" ] || list="$(store_assets "$TOOLCHAINS_TAG")"
   for u in "${units[@]}"; do
     out="$(toolchain_needs "$u")"
     deps=()
@@ -672,11 +740,11 @@ toolchain_has() {
   split_unit "$id"
   want="$(toolchain_key "$id")"
   want="$(asset_of "$id" "$want")"
-  list="$(assets "$TOOLCHAINS_TAG")"
+  list="$(store_assets "$TOOLCHAINS_TAG")"
   if asset_listed "$want" "$list"; then
-    echo "pack-store.sh: $id: $want is in $(repo)'s $TOOLCHAINS_TAG release" >&2
+    echo "pack-store.sh: $id: $want is in $(stores_of) $TOOLCHAINS_TAG release" >&2
   else
-    echo "pack-store.sh: $id: no $want in $(repo)'s $TOOLCHAINS_TAG release" >&2
+    echo "pack-store.sh: $id: no $want in $(stores_of) $TOOLCHAINS_TAG release" >&2
     exit 3
   fi
 }
@@ -709,10 +777,10 @@ toolchain_fetch() {
   split_unit "$id"
   if [ "${1:-}" = --any ]; then any=1; shift; fi
   dir="${1:-}"
-  list="$(assets "$TOOLCHAINS_TAG")"
+  list="$(store_assets "$TOOLCHAINS_TAG")"
   if [ -n "$any" ]; then
     read -r name sha _ url < <(newest_build "toolchain-${id%%/*}-${id#*/}-" "$list") || true
-    if [ -z "${name:-}" ]; then echo "pack-store.sh: $id: no $(asset_of "$id" '*') in $(repo)'s $TOOLCHAINS_TAG release" >&2; exit 3; fi
+    if [ -z "${name:-}" ]; then echo "pack-store.sh: $id: no $(asset_of "$id" '*') in $(stores_of) $TOOLCHAINS_TAG release" >&2; exit 3; fi
     key="${name#"toolchain-${id%%/*}-${id#*/}-"}"
     key="${key%.tar.zst}"
     echo "pack-store.sh: $id: taking the newest toolchain, $key (not necessarily of these inputs)" >&2
@@ -720,7 +788,7 @@ toolchain_fetch() {
     key="$(toolchain_key "$id")"
     want="$(asset_of "$id" "$key")"
     read -r name sha _ url < <(asset_line "$want" "$list") || true
-    if [ -z "${name:-}" ]; then echo "pack-store.sh: $id: no $want in $(repo)'s $TOOLCHAINS_TAG release" >&2; exit 3; fi
+    if [ -z "${name:-}" ]; then echo "pack-store.sh: $id: no $want in $(stores_of) $TOOLCHAINS_TAG release" >&2; exit 3; fi
   fi
   dir="${dir:-$(cache_dir_of "$id" "$key")}"
   [ "$sha" != - ] || die "$name: GitHub records no sha256 for it; refusing an unchecked toolchain"

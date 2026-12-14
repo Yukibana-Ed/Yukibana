@@ -149,9 +149,19 @@ never linked into the pack. Its header has the glossary and the pin rule.
   caches, and `light-caches.yml` prunes pull requests' daily
   (`scripts/cache-prune.mjs`, always with `--ref`). Third-party actions are
   pinned by commit. `scripts/test-workflows.mjs` keeps these rules.
+* Light moved from tothambrus11/yukibana-cloud into Yukibana-Ed/Yukibana
+  (`docs/platform/plan.md`, "One repository"). Its stores there, and the
+  attestations of what they hold, stay in use until main here has rebuilt
+  every toolchain unit: a read looks in this repository's stores first and
+  then in the old one's, and a toolchain is accepted when its attestation
+  names either repository's `light-toolchain-unit.yml` on its main
+  (`scripts/pack-store.sh`, "The old repository"). Writes go to this
+  repository's stores only.
 * `.github/workflows/light-ci.yml` checks the app (types, unit tests, the
   JavaScript pack end to end) when the app, or a pack file its tests read,
-  changed. Every job in the repository's CI runs only when the inputs its
+  changed: on a push to main by itself, on a pull request called by the
+  repository's `ci.yml`, so that `ci-ok`, its one required check, covers
+  it. Every job in the repository's CI runs only when the inputs its
   workflow lists for it changed since it last passed
   (`.github/actions/once`), so a check that starts reading a new file adds
   that file to its list.

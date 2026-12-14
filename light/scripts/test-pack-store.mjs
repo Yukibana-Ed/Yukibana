@@ -35,7 +35,7 @@ const COPIED = ['pack-store.sh', 'toolchain-key.sh', 'toolchain-build-env.sh', '
  * light-packs.yml's LIGHT_TOOLCHAIN_PROVENANCE=required failed every fetch
  * test in the very job that runs them, while they passed on every machine.
  */
-const OWN = ['LIGHT_TOOLCHAIN_PROVENANCE', 'OPT', 'MIRROR', 'UNDECLARED', 'STUB_LEVEL', 'LTO', 'PROXYLESS', 'LIGHT_TOOLCHAINS_TAG', 'GITHUB_ACTIONS', 'CI', 'JOBS', 'NICE', 'PACK_CACHE', 'TOOLCHAIN_CACHE', 'GH_TOKEN'];
+const OWN = ['LIGHT_TOOLCHAIN_PROVENANCE', 'LIGHT_PACKS_LEGACY_REPO', 'OPT', 'MIRROR', 'UNDECLARED', 'STUB_LEVEL', 'LTO', 'PROXYLESS', 'LIGHT_TOOLCHAINS_TAG', 'GITHUB_ACTIONS', 'CI', 'JOBS', 'NICE', 'PACK_CACHE', 'TOOLCHAIN_CACHE', 'GH_TOKEN'];
 /** The repository's stub pack, copied into the test repository as it is. */
 const STUB = path.resolve(SCRIPTS, '../packs/stub');
 
@@ -67,12 +67,26 @@ let assets = new Map();
 let releaseExists = true;
 let toolchains = new Map();
 let toolchainsExist = true;
+/**
+ * The stores of test/old, the old repository a test names in
+ * LIGHT_PACKS_LEGACY_REPO, as `assets` and `toolchains` are test/repo's:
+ * both releases exist there.
+ */
+let oldAssets = new Map();
+let oldToolchains = new Map();
 /** Every command the stand-in `gh` was run with, as its arguments. */
 const ghCalls = [];
-const release = (tag) =>
-    tag === 'light-packs' ? { exists: releaseExists, assets } : tag === 'light-toolchains' ? { exists: toolchainsExist, assets: toolchains } : { exists: false, assets: new Map() };
-/** The release ids the server answers with, by tag. */
+const release = (tag, repo = 'test/repo') =>
+    repo === 'test/old'
+        ? { exists: tag === 'light-packs' || tag === 'light-toolchains', assets: tag === 'light-packs' ? oldAssets : oldToolchains }
+        : tag === 'light-packs'
+          ? { exists: releaseExists, assets }
+          : tag === 'light-toolchains'
+            ? { exists: toolchainsExist, assets: toolchains }
+            : { exists: false, assets: new Map() };
+/** The release ids the server answers with, by repository and tag. */
 const RELEASE_IDS = { 'light-packs': 1, 'light-toolchains': 2 };
+const OLD_RELEASE_IDS = { 'light-packs': 11, 'light-toolchains': 12 };
 /**
  * How many assets the server embeds in a release looked up by tag. GitHub
  * documents no bound on that list, so the server shortens it, as GitHub may:
@@ -105,10 +119,15 @@ function attest(bytes, ref = 'refs/heads/main', signer = SIGNER) {
     const sha = createHash('sha256').update(bytes).digest('hex');
     attestations.set(sha, [...(attestations.get(sha) ?? []), { signer, ref }]);
 }
-/** What `gh attestation verify <file> --repo R --signer-workflow W --source-ref REF --deny-self-hosted-runners` answers. */
+/**
+ * What `gh attestation verify <file> --repo R --signer-workflow W --source-ref REF --deny-self-hosted-runners` answers,
+ * for R test/repo or test/old and a signer of R's.
+ */
 function verify(args) {
     const opt = (name) => args[args.indexOf(name) + 1];
-    if (!args.includes('--deny-self-hosted-runners') || opt('--repo') !== 'test/repo') return { code: 2, err: 'stand-in gh: verify asked without the expected flags\n' };
+    if (!args.includes('--deny-self-hosted-runners') || !['test/repo', 'test/old'].includes(opt('--repo')) || !opt('--signer-workflow').startsWith(`${opt('--repo')}/`)) {
+        return { code: 2, err: 'stand-in gh: verify asked without the expected flags\n' };
+    }
     const sha = createHash('sha256').update(fs.readFileSync(args[2])).digest('hex');
     const ok = (attestations.get(sha) ?? []).some((a) => a.signer === opt('--signer-workflow') && a.ref === opt('--source-ref'));
     return ok ? { code: 0, out: 'Verification succeeded!\n' } : { code: 1, err: 'Error: verifying with issuer "sigstore.dev": no matching attestation\n' };
@@ -142,17 +161,37 @@ function gh(args) {
 
 const server = createServer((req, res) => {
     const base = `http://127.0.0.1:${server.address().port}`;
-    const listOf = (tag) =>
-        [...release(tag).assets].map(([name, a]) => ({
+    const listOf = (tag, repo = 'test/repo') =>
+        [...release(tag, repo).assets].map(([name, a]) => ({
             name,
             created_at: a.created,
             digest: a.digest ?? `sha256:${createHash('sha256').update(a.bytes).digest('hex')}`,
-            browser_download_url: `${base}/download/${tag}/${name}`,
+            browser_download_url: `${base}/${repo === 'test/old' ? 'old-download' : 'download'}/${tag}/${name}`,
         }));
     const json = (body) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     // A repository whose every request is over the rate limit, as GitHub
     // answers an address that asked too often without credentials.
     if (req.url.startsWith('/repos/test/limited/')) return res.writeHead(403).end(JSON.stringify({ message: 'API rate limit exceeded for 127.0.0.1.' }));
+    // The old repository's stores, read only.
+    const oldTag = /^\/repos\/test\/old\/releases\/tags\/([^/]+)$/.exec(req.url)?.[1];
+    if (oldTag) {
+        if (!release(oldTag, 'test/old').exists) return res.writeHead(404).end(JSON.stringify({ message: 'Not Found', status: '404' }));
+        return json({ id: OLD_RELEASE_IDS[oldTag], tag_name: oldTag, assets: listOf(oldTag, 'test/old').slice(0, EMBEDDED) });
+    }
+    const oldPage = /^\/repos\/test\/old\/releases\/(\d+)\/assets\?(.*)$/.exec(req.url);
+    if (oldPage) {
+        const ptag = Object.keys(OLD_RELEASE_IDS).find((t) => OLD_RELEASE_IDS[t] === Number(oldPage[1]));
+        if (!ptag) return res.writeHead(404).end(JSON.stringify({ message: 'Not Found', status: '404' }));
+        const q = new URLSearchParams(oldPage[2]);
+        const per = Math.min(Number(q.get('per_page') ?? 30), 100);
+        const n = Number(q.get('page') ?? 1);
+        return json(listOf(ptag, 'test/old').slice((n - 1) * per, n * per));
+    }
+    const [, oldDtag, oldName] = /^\/old-download\/([^/]+)\/(.+)$/.exec(req.url) ?? [];
+    if (oldDtag) {
+        const asset = release(oldDtag, 'test/old').assets.get(oldName);
+        return asset ? res.writeHead(200).end(asset.bytes) : res.writeHead(404).end();
+    }
     const tag = /^\/repos\/test\/repo\/releases\/tags\/([^/]+)$/.exec(req.url)?.[1];
     if (tag) {
         if (!release(tag).exists) return res.writeHead(404).end(JSON.stringify({ message: 'Not Found', status: '404' }));
@@ -409,6 +448,31 @@ test('a store whose release does not exist yet has no build of anything: exit 3'
     const r = await store('fetch', 'demo');
     releaseExists = true;
     assert.equal(r.code, 3, r.err);
+});
+
+test("with an old repository, a pack is read from this repository's store, else from the old one's", async () => {
+    const tree = commitDemo('# moved\n');
+    const old = { LIGHT_PACKS_LEGACY_REPO: 'test/old' };
+    assets.delete(`demo-${tree}.tar.zst`);
+    oldAssets = new Map([[`demo-${tree}.tar.zst`, { bytes: archive('from the old repository'), created: '2026-11-01T00:00:00Z' }]]);
+    // Without one, the old repository's store is never asked.
+    assert.equal((await store('has', 'demo')).code, 3);
+    const has = await storeWith(old, 'has', 'demo');
+    assert.equal(has.code, 0, has.err);
+    assert.match(has.err, /is in test\/repo's or test\/old's light-packs release/);
+    const r = await storeWith(old, 'fetch', 'demo');
+    assert.equal(r.code, 0, r.err);
+    assert.equal(served(), '// from the old repository\n');
+    assert.equal(stamp(), tree);
+    // This repository's copy wins.
+    assets.set(`demo-${tree}.tar.zst`, { bytes: archive('from this repository'), created: '2026-10-01T00:00:00Z' });
+    const ours = await storeWith(old, 'fetch', 'demo');
+    assert.equal(ours.code, 0, ours.err);
+    assert.equal(served(), '// from this repository\n');
+    // The old repository named as this one is no second store.
+    assets.delete(`demo-${tree}.tar.zst`);
+    assert.equal((await storeWith({ LIGHT_PACKS_LEGACY_REPO: 'test/repo' }, 'has', 'demo')).code, 3);
+    oldAssets = new Map();
 });
 
 // ---- Toolchain units of split packs ------------------------------------
@@ -1391,6 +1455,45 @@ test('a toolchain from the store is used only when its attestation says main bui
     const bad = await storeWith({ LIGHT_TOOLCHAIN_PROVENANCE: 'off' }, 'toolchain-fetch', 'tool/cc', target);
     assert.equal(bad.code, 1);
     assert.match(bad.err, /LIGHT_TOOLCHAIN_PROVENANCE is 'off'; it is 'required' or unset/);
+});
+
+test("a toolchain of the old repository's store is used only when its attestation says the old repository's main built it", async () => {
+    const k = await key();
+    const bytes = toolchainArchive({ unit: 'tool/cc', key: k, commit: git('rev-parse', 'HEAD') });
+    const name = `toolchain-tool-cc-${k}.tar.zst`;
+    toolchains = new Map();
+    oldToolchains = new Map([[name, { bytes, created: '2026-10-01T00:00:00Z' }]]);
+    attestations = new Map();
+    const target = path.join(root, 'fetched-old');
+    const vars = { LIGHT_TOOLCHAIN_PROVENANCE: 'required', LIGHT_PACKS_LEGACY_REPO: 'test/old' };
+    assert.equal((await store('toolchain-has', 'tool/cc')).code, 3);
+    const has = await storeWith(vars, 'toolchain-has', 'tool/cc');
+    assert.equal(has.code, 0, has.err);
+    const plan = await storeWith(vars, 'toolchain-plan', '--missing');
+    assert.equal(plan.code, 0, plan.err);
+    assert.doesNotMatch(plan.out, / tool\/cc /, 'a unit the old store has is not built again');
+    // Signed by the old repository's workflow, but for a pull request; or
+    // by this repository's workflow name on the old repository's main.
+    for (const [ref, signer] of [
+        [null, null],
+        ['refs/pull/7/merge', 'test/old/.github/workflows/light-toolchain-unit.yml'],
+        ['refs/heads/main', 'test/old/.github/workflows/light-packs.yml'],
+    ]) {
+        if (ref) attest(bytes, ref, signer);
+        const r = await storeWith(vars, 'toolchain-fetch', 'tool/cc', target);
+        assert.equal(r.code, 1, r.err);
+        assert.match(r.err, /refused: no attestation says \.github\/workflows\/light-toolchain-unit\.yml of test\/repo or test\/old built it on refs\/heads\/main/);
+        assert.equal(fs.existsSync(target), false);
+    }
+    attest(bytes, 'refs/heads/main', 'test/old/.github/workflows/light-toolchain-unit.yml');
+    // Without the old repository, its attestation and its store are nothing.
+    assert.equal((await storeWith({ LIGHT_TOOLCHAIN_PROVENANCE: 'required' }, 'toolchain-fetch', 'tool/cc', target)).code, 3);
+    const ok = await storeWith(vars, 'toolchain-fetch', 'tool/cc', target);
+    assert.equal(ok.code, 0, ok.err);
+    assert.equal(fs.readFileSync(path.join(target, 'bin/cc'), 'utf8'), '#!/bin/sh\necho cc\n');
+    fs.rmSync(target, { recursive: true, force: true });
+    oldToolchains = new Map();
+    attestations = new Map();
 });
 
 test('on a machine, a toolchain is checked when gh is signed in, and said to be unchecked when it is not', async () => {
