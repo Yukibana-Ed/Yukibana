@@ -42,20 +42,31 @@ the `@y/y` package, and Papers already keys files by git blob id.
 - **One account**, used by every product.
 - **One GitHub App, "Yukibana"**, connected to an account separately from
   signing in.
-- **Three ways to keep a project:**
+- **Four ways to keep a project:**
 
 | Kind | Where its files are | Needs an account | Shared by | Products |
 |---|---|---|---|---|
 | **Scratch** | the browser: URL, sessionStorage, localStorage | no | copying the URL, which gives the receiver a copy of their own | Light |
+| **Live scratch** | every browser, plus a link room's checkpoint, deleted after 7 days without edits | no | an edit link and a view link | Light, Papers |
 | **Cloud** | a room (working copy) and commits in Yukibana cloud, plus a copy on each device | yes | members and links | Light, Papers, IDE |
 | **GitHub** | a room per branch (working copy) and the GitHub repository | yes, with GitHub connected | GitHub access, members and links | Light, Papers, IDE |
 
 Scratch stays exactly as Light works today (`project.ts`,
 `project-link.ts`). It gains one action, **Save to cloud**, which turns the
 scratch project into a cloud project after signing in. The scratch project
-and its links stay as they are. A scratch project is never co-edited live,
-and a project too large for a URL can only be shared by saving it to the
-cloud.
+and its links stay as they are. A project too large for a URL is shared
+live, downloaded as a bundle, or saved to the cloud.
+
+**Live scratch** is designed in
+[Live scratch projects](https://claude.ai/artifact/NPAME6mTY3C4zN4ZJU3u89):
+`/new/<language>` makes a scratch project in the browser with no server call,
+and **Share live** turns it into a link room (`scratch:<random id>`) that
+anyone with the link opens, with no account. Edit and view keys are HMACs of
+the room id, the role and a key version under the Worker's secret, carried in
+the URL fragment; the creator's device keeps the owner key, which makes new
+links, locks editing and hands the keyboard to a viewer. Share live is behind
+Turnstile and a rate limit. Each person runs their own copy, and Share output
+relays terminal text without storing it.
 
 ## Principles
 
@@ -209,6 +220,13 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   reviewer's account.
   - Only writers show a cursor and selection: the room drops both from the
     presence of a connection without write access.
+- **Storage:** rooms of every kind keep updates in memory and write one
+  checkpoint when the room goes quiet, at most every 10 seconds, and when the
+  last person leaves. On waking, a room asks every open socket for what it is
+  missing (sync step 1 from the room), so an eviction loses nothing a browser
+  still holds. This writes at most about 360 rows an hour instead of about
+  24,000 for a log of every update (Ambrus, 2026-12-14: no need to log every
+  update).
 - **Sync:**
   - **Alone or together:** `batched` while one person is connected, `live`
     with two or more, coalescing updates for about 50 ms.
@@ -593,13 +611,26 @@ before Light holds a login.
   and Safari, online and offline, and Run and the language servers are at
   least as fast as before.
 
+### 6b. Live scratch
+
+Right after the execution frame, before accounts: it needs no `core` tables.
+
+- **Light on Yjs:** the workspace, the shared Monaco binding, Yjs undo and
+  presence, first used with a link room.
+- **Link rooms:** `scratch:` rooms in the shared room service, the key check,
+  owner actions, 7-day expiry by alarm, size caps, Turnstile on Share live.
+- **Follow and Share output,** for lectures.
+- **Test on Cloudflare** that one room fans out to 300 viewers (locally,
+  workerd delivered to 300 sockets at 28 ms p95 and to 1,000 at 91 ms).
+- **Exit:** a link opened in a meeting is co-edited, and each person runs it.
+
 ### 7. Light repository mode
 
 - **Login and sync** in Light's own origin: the OAuth client, the token in
   IndexedDB, the outbox and the room socket (one per device, which Papers
   then adopts).
-- **Editor:** the Yjs workspace, the shared Monaco binding, Yjs undo,
-  binary files, `/r/<id>`, and Save to cloud from scratch.
+- **Editor:** the repository home for the Yjs workspace from 6b, binary
+  files, `/r/<id>`, and Save to cloud from scratch and live scratch.
 - **Review:** `review-ui`, as in Papers, so Light gets the same comments and
   suggestions.
 - **Offline:** the "Make available offline" control.
@@ -642,9 +673,8 @@ The target is under $100 a month for 1,000 students. The performance review
 estimates $31 to $52, and $60 to $80 with heavy co-editing:
 - Workers Paid ($5).
 - Durable Objects, which stay at a few dollars while rooms hibernate and
-  batch. What they bill is rows written: about 4 per update, so about 24,000
-  per hour of two people typing in a room, which coalescing and a `WITHOUT
-  ROWID` log table reduce.
+  batch. What they bill is rows written, and checkpointing keeps that to at
+  most about 360 an hour per active room.
 - R2 for commits, releases and submissions: a few dollars, since blobs are
   stored once by hash.
 - Supabase Pro ($25), plus SMTP for email codes.
@@ -682,6 +712,9 @@ from R2 and cached by Cloudflare.
   (Ambrus, 2026-12-14).
 - Only people with write access show a cursor (Ambrus, 2026-12-14).
 - Light is not embedded in other sites (Ambrus, 2026-12-11).
+- Live scratch: no sign-in to share live, 7 days without edits, no snapshots
+  stored by the server, rooms checkpoint instead of logging every update
+  (Ambrus, 2026-12-14).
 
 ## Open decisions
 
