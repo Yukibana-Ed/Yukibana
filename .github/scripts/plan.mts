@@ -133,10 +133,11 @@ const CI_WORKFLOW = '.github/workflows/ci.yml';
 const PAPERS_INPUTS: readonly string[] = ['papers/', '.github/workflows/papers-ci.yml', '.github/actions/papers-setup/'];
 
 /**
- * The paths whose change runs Light's CI: what light-ci.yml listed as its own pull request paths before the import (its
- * workspace, the workflows its jobs read and its `once` action). A directory ends with `/`.
+ * The paths whose change runs Light's CI: what light-ci.yml listed as its own pull request paths before the import, and
+ * still lists under `on.push.paths` (its workspace, the workflows its jobs read and its `once` action; plan.test.mts
+ * holds them equal). A directory ends with `/`.
  */
-const LIGHT_INPUTS: readonly string[] = [
+export const LIGHT_INPUTS: readonly string[] = [
     'light/',
     '.github/workflows/light-ci.yml',
     '.github/workflows/light-packs.yml',
@@ -247,15 +248,26 @@ function namesOf(packages: readonly WorkspacePackage[]): string[] {
     });
 }
 
+/**
+ * Returns the files that differ between `base` and `HEAD` in the git repository at `cwd`, relative to its root, with `/`
+ * separators. A renamed file is both of its paths, the old and the new: moving code out of `papers/` or `light/` changes
+ * that product as much as moving it in.
+ *
+ * - Requires: `base` names a commit of that repository. Enforced: git fails, and this throws.
+ */
+export function changedFiles(base: string, cwd: string = process.cwd()): string[] {
+    return execFileSync('git', ['diff', '--name-only', '--no-renames', base, 'HEAD'], { cwd, encoding: 'utf8' })
+        .split('\n')
+        .filter(f => f !== '');
+}
+
 /** Returns what changed since `base`, asking git and pnpm. */
 function changeSince(base: string): Change {
     const reason = unusableBase(base);
     if (reason !== undefined) {
         return { kind: 'unknown', reason };
     }
-    const files = execFileSync('git', ['diff', '--name-only', base, 'HEAD'], { encoding: 'utf8' })
-        .split('\n')
-        .filter(f => f !== '');
+    const files = changedFiles(base);
     // `...[base]` selects the root too when a file outside every package changed (no package depends on the root); it is
     // not a package to run.
     const selected = pnpmList([`...[${base}]`]);

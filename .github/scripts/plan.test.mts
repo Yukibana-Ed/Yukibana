@@ -1,8 +1,12 @@
 /**
  * SPDX-License-Identifier: MIT
  */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { decide, outputLines } from './plan.mts';
+import { changedFiles, decide, LIGHT_INPUTS, outputLines } from './plan.mts';
 
 const names = [
     '@yukibana/ci-scripts',
@@ -212,4 +216,67 @@ test('the plan reaches the workflow as one output per line, the packages as JSON
         light: false,
     });
     expect(lines).toBe('packages=["@yukibana/cli"]\ncloud=false\nide=true\ndevcontainer=false\nlicenses=false\npreview=false\ndeploy=false\npapers=true\nlight=false\n');
+});
+
+test('a file moved out of a product is a change to it too: the diff lists both paths of a rename', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'plan-'));
+    try {
+        const git = (...args: string[]) =>
+            execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'diff.renames=true', ...args], {
+                cwd: dir,
+                encoding: 'utf8',
+            }).trim();
+        git('init', '-q');
+        mkdirSync(path.join(dir, 'papers/apps'), { recursive: true });
+        writeFileSync(path.join(dir, 'papers/apps/a.ts'), 'export const a = 1;\n'.repeat(20));
+        git('add', '-A');
+        git('commit', '-q', '-m', 'base');
+        const base = git('rev-parse', 'HEAD');
+        mkdirSync(path.join(dir, 'packages/a'), { recursive: true });
+        git('mv', 'papers/apps/a.ts', 'packages/a/a.ts');
+        git('commit', '-q', '-m', 'move');
+        const files = changedFiles(base, dir);
+        expect(files.toSorted()).toEqual(['packages/a/a.ts', 'papers/apps/a.ts']);
+        expect(decide({ kind: 'packages', affected: [], files }, names).papers).toBe(true);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+/**
+ * Returns the plain items of the block sequence at `keys` (`['on', 'push', 'paths']`) of a workflow, read line by line:
+ * enough for a workflow's triggers, which are block mappings and sequences of plain or quoted scalars.
+ */
+function sequenceAt(text: string, keys: readonly string[]): string[] {
+    const stack: { key: string; indent: number }[] = [];
+    const items: string[] = [];
+    for (const line of text.split('\n')) {
+        if (line.trim() === '' || line.trimStart().startsWith('#')) {
+            continue;
+        }
+        const indent = line.search(/\S/);
+        while (stack.length > 0 && (stack.at(-1)?.indent ?? 0) >= indent) {
+            stack.pop();
+        }
+        const item = /^\s*- (.*)$/.exec(line);
+        if (item !== null) {
+            if (stack.map(s => s.key).join('.') === keys.join('.')) {
+                items.push((item[1] ?? '').replace(/\s+#.*$/, '').replace(/^(['"])(.*)\1$/, '$2'));
+            }
+            continue;
+        }
+        const key = /^\s*([\w.-]+):/.exec(line);
+        if (key !== null) {
+            stack.push({ key: key[1] ?? '', indent });
+        }
+    }
+    return items;
+}
+
+test("LIGHT_INPUTS are light-ci.yml's own push paths, which its comment says they are", () => {
+    const text = readFileSync(path.join(import.meta.dirname, '../workflows/light-ci.yml'), 'utf8');
+    const paths = sequenceAt(text, ['on', 'push', 'paths']);
+    expect(paths.length).toBeGreaterThan(0);
+    // A directory's `<dir>/**` is LIGHT_INPUTS' `<dir>/`.
+    expect(paths.map(p => p.replace(/\/\*\*$/, '/')).toSorted()).toEqual(LIGHT_INPUTS.toSorted());
 });
