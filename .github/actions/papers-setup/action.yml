@@ -1,6 +1,7 @@
 # pnpm, and the Node.js that runs it, for every job of every workflow, after its checkout (a local action exists only
-# once the repository is checked out). `node@24.x` runs pnpm; every script pnpm runs uses the exact release of the root's
-# devEngines, which pnpm downloads. Nothing is installed: each job installs what it needs.
+# once the repository is checked out). `node@24.x` runs pnpm; every script pnpm runs uses the exact release of Papers'
+# devEngines, which pnpm downloads. Nothing is installed: each job installs what it needs. In papers/: pnpm/setup reads
+# the pnpm version from papers/package.json and keys the store's cache on papers/pnpm-lock.yaml, not the root's.
 name: Set up pnpm
 description: Installs pnpm and Node.js 24, and restores and saves the pnpm store unless `cache` is false.
 inputs:
@@ -16,3 +17,4 @@ runs:
         runtime: node@24.x
         cache: ${{ inputs.cache }}
         install: false
+        working-directory: papers
