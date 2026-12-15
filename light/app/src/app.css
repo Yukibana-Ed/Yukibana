@@ -1,0 +1,1041 @@
+/*
+ * Light's colours, fonts and focus ring are the Yukibana design system's
+ * (the @yukibana/design package's tokens.css and base styles, +layout.svelte):
+ * cool blue-grey greys, one green accent for primary buttons, links and the
+ * current tab's line, and the ink focus ring. The tokens are `light-dark()`
+ * pairs, so they follow `color-scheme`, which `<html data-theme>` sets
+ * (theme.svelte.ts): one definition below serves both themes. Components
+ * use the `--yk-*` tokens directly; the few colours the design system has no
+ * token for (--label, --header-bg, the terminal's --ansi-*) are defined here.
+ */
+:root {
+	--hue-base: 260;
+	--font: var(--yk-font-family-body);
+	--font-mono: var(--yk-font-family-mono);
+	--nav-height: 3.5rem;
+	--tab-bar-height: 2.35rem;
+	/* The edge of a control that must be seen against its background (WCAG's 3:1 for components). */
+	--control-border: var(--yk-line-strong);
+	/* The ink ring (the package's core.css): 2px of the text colour, never green. */
+	--focus-ring: var(--yk-focus-width) solid var(--yk-ink);
+
+	/* Secondary text and the buttons' labels: between the ink and the soft grey. */
+	--label: color-mix(in oklch, var(--yk-ink) 55%, var(--yk-soft));
+	/* The top bar: the page colour, a little translucent under its blur. */
+	--header-bg: color-mix(in oklch, var(--yk-bg) 85%, transparent);
+	/*
+	 * The terminal's 16 ANSI colours (SGR 30–37, 90–97 and their
+	 * backgrounds; see lib/ansi.ts), tuned per theme so each reads on the
+	 * terminal's background: 0–7 normal, 8–15 bright. "Black" and "white"
+	 * are the dim and bright ends of the text greys, never the background.
+	 */
+	--ansi-0: oklch(48% 0.009 var(--hue-base));
+	--ansi-1: oklch(70% 0.15 22);
+	--ansi-2: oklch(74% 0.14 148);
+	--ansi-3: oklch(82% 0.13 88);
+	--ansi-4: oklch(70% 0.12 258);
+	--ansi-5: oklch(72% 0.13 330);
+	--ansi-6: oklch(76% 0.1 205);
+	--ansi-7: oklch(84% 0.008 var(--hue-base));
+	--ansi-8: oklch(62% 0.01 var(--hue-base));
+	--ansi-9: oklch(76% 0.15 22);
+	--ansi-10: oklch(82% 0.15 148);
+	--ansi-11: oklch(88% 0.13 95);
+	--ansi-12: oklch(78% 0.11 258);
+	--ansi-13: oklch(80% 0.12 330);
+	--ansi-14: oklch(84% 0.09 205);
+	--ansi-15: oklch(97% 0.004 var(--hue-base));
+	--ansi-default-fg: var(--yk-ink);
+	--ansi-default-bg: var(--yk-code-bg);
+}
+
+:root[data-theme='light'] {
+	--ansi-0: oklch(25% 0.01 var(--hue-base));
+	--ansi-1: oklch(52% 0.18 22);
+	--ansi-2: oklch(52% 0.14 148);
+	--ansi-3: oklch(58% 0.13 75);
+	--ansi-4: oklch(50% 0.15 260);
+	--ansi-5: oklch(52% 0.18 330);
+	--ansi-6: oklch(54% 0.1 210);
+	--ansi-7: oklch(62% 0.01 var(--hue-base));
+	--ansi-8: oklch(58% 0.01 var(--hue-base));
+	--ansi-9: oklch(58% 0.2 22);
+	--ansi-10: oklch(58% 0.15 148);
+	--ansi-11: oklch(64% 0.13 85);
+	--ansi-12: oklch(56% 0.16 260);
+	--ansi-13: oklch(58% 0.18 330);
+	--ansi-14: oklch(58% 0.1 205);
+	--ansi-15: oklch(72% 0.008 var(--hue-base));
+	color-scheme: light;
+}
+
+@media (width >= 50em) {
+	:root {
+		--nav-height: 4rem;
+	}
+}
+
+/* A landscape phone: every row of chrome costs the editor a line or two. */
+@media (height < 30em) {
+	:root {
+		--nav-height: 3rem;
+	}
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+	/*
+	 * clip, not hidden: nothing can make the document wider than the window,
+	 * and neither focus nor scrollIntoView can scroll it sideways, which
+	 * `hidden` still allows (a focused control off the right edge of the top
+	 * bar used to shift the whole app left, with no way back).
+	 */
+	overflow: clip;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	/* The visible area: viewport.ts sets --app-height from the visual viewport, for a phone's on-screen keyboard. */
+	height: var(--app-height, 100dvh);
+}
+/*
+ * The base gives <html> the body's 15px too; Light's sizes are in rem, so
+ * the root keeps the browser's default size (a larger default font makes
+ * the app larger, and nothing shrinks to 15/16).
+ */
+html.yk-root {
+	font-size: 100%;
+}
+/*
+ * The page colour, the ink and Atkinson Hyperlegible Next come from the
+ * design system's base (`.yk-root body`, on <html> in app.html); the size
+ * stays in rem, so a larger default font in the browser makes the app
+ * larger, and the line height stays Light's, so no panel's height moves.
+ */
+.yk-root body {
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+/*
+ * Shared controls. Their look is the design system's: every button is a
+ * `yk-btn` (the package's buttons.css: a 6px corner, a semibold label, a secondary's
+ * line, the primary's green) or a `yk-icon-btn`, and `.btn` and `.icon-btn`
+ * below say only how big they are, so they come after it and win for that.
+ * A control's text never wraps: a label that does not fit
+ * is shortened by a rule, or the control moves into a menu (the top bar's
+ * folding, +page.svelte), never squeezed onto two lines. Text that can be
+ * any length (a file name, a summary, a status) goes in a `.truncate`
+ * span, with its full text in the control's title and accessible name.
+ * Heights are minimums, so a larger font grows a control instead of
+ * spilling out of it.
+ */
+.btn {
+	flex: none;
+	gap: 0.4rem;
+	min-width: 0;
+	min-height: 2rem;
+	padding: 0 0.8rem;
+	font-size: 0.85rem;
+}
+.btn svg {
+	flex: none;
+	width: 0.85rem;
+	height: 0.85rem;
+}
+/*
+ * A toggle that is on: a fill and an ink edge, not only a colour, and no
+ * mark, so pressing it moves nothing. Not green: the accent is for the one
+ * primary action, links and the current tab's line.
+ */
+.btn[aria-pressed='true'],
+.chip[aria-pressed='true'] {
+	border-color: var(--yk-ink);
+	background: var(--yk-sunken);
+	color: var(--yk-ink);
+}
+/* At least 2rem square: the design's 28px is a minimum here, so the bar keeps its targets. */
+.icon-btn {
+	flex: none;
+	min-width: 2rem;
+	min-height: 2rem;
+	padding: 0;
+	font: inherit;
+}
+.icon-btn svg {
+	width: 1.1rem;
+	height: 1.1rem;
+	fill: none;
+	stroke: currentColor;
+	/* The design system's thin outline icons (1.5, Lucide's style). */
+	stroke-width: var(--yk-icon-stroke);
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.chip {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.3rem;
+	min-height: 1.5rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--control-border);
+	border-radius: 0.35rem;
+	background: var(--yk-sunken);
+	color: var(--yk-soft);
+	font: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.chip:hover {
+	color: var(--yk-ink);
+}
+.truncate {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+/* The design system's drawn checkbox (check.css) has no disabled look of its own; this is the buttons'. */
+.yk-check:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+/* `hidden` hides, whatever display a class gives the element (a hidden .chip stayed visible). */
+[hidden] {
+	display: none !important;
+}
+
+/* Read by screen readers, not shown. */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+/* The ink ring (the package's core.css, `:where(:focus-visible)`). */
+:where(button, select, input, a, [tabindex]):focus-visible {
+	outline: var(--focus-ring);
+	outline-offset: var(--yk-focus-offset);
+}
+/* Also for dockview's tabs, which turn their own outline off; drawn inside the tab, since the tab strip clips anything outside it. */
+.dv-tab:focus-visible {
+	outline: var(--focus-ring);
+	outline-offset: calc(-1 * var(--yk-focus-width));
+}
+
+/*
+ * Popovers (Popover.svelte, anchor.ts): in the top layer, beside their
+ * toggle, never larger than the window; a bottom sheet on a phone.
+ *
+ * A popover that wants a width sets `--popover-width`, never `width`: a
+ * `width` of its own came after these rules with the same specificity, so
+ * it beat the phone sheet's 100% and the sheet ran off the screen (Build
+ * settings was 480 px wide in a 390 px window, the view Options 384 px in
+ * a 360 px one). Read through the variable, the sheet's 100% always wins.
+ */
+.yk-popover {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	width: var(--popover-width, auto);
+	max-width: calc(100vw - 1rem);
+	max-height: calc(var(--app-height, 100dvh) - var(--nav-height) - 1rem);
+	overflow: auto;
+	padding: 0.4rem;
+	border: 1px solid var(--yk-line);
+	border-radius: 0.5rem;
+	background: var(--yk-sunken);
+	box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.3);
+	color: var(--yk-ink);
+	font-size: 0.85rem;
+}
+.yk-popover.anchored {
+	position-area: block-end span-inline-end;
+	position-try-fallbacks: flip-inline, flip-block;
+	margin-block: 4px;
+	max-height: min(calc(var(--app-height, 100dvh) - var(--nav-height) - 1rem), 100%);
+}
+@media (width < 40em) {
+	.yk-popover,
+	.yk-popover.anchored {
+		position-area: none;
+		inset: auto 0 0 0;
+		width: 100%;
+		max-width: 100%;
+		margin: 0;
+		border-radius: 0.75rem 0.75rem 0 0;
+		padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+	}
+}
+/* A menu (the ⋯ menu, a view's Options): rows of actions, dividers between sections. */
+.menu-item {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 2rem;
+	padding: 0 0.6rem;
+	border: 0;
+	border-radius: 0.3rem;
+	background: none;
+	color: var(--yk-ink);
+	font: inherit;
+	text-align: start;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+	background: var(--yk-line);
+	outline: none;
+}
+.menu-item .check {
+	flex: none;
+	width: 1rem;
+	color: var(--yk-ok);
+	text-align: center;
+}
+.menu-item .hint {
+	margin-left: auto;
+	padding-left: 1rem;
+	color: var(--yk-soft);
+	font-size: 0.75rem;
+}
+.menu-item.danger {
+	color: var(--yk-danger);
+}
+.menu-divider {
+	height: 1px;
+	margin: 0.3rem 0.2rem;
+	background: var(--yk-line);
+}
+.menu-heading {
+	padding: 0.3rem 0.6rem 0.1rem;
+	color: var(--yk-soft);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+/*
+ * The top bar's folding (+page.svelte, MoreMenu.svelte). The header is a
+ * container; below each tier, in rem of its own width, labels shorten and
+ * the controls marked `data-fold="<tier>"` leave the bar while their twins
+ * in the ⋯ menu appear:
+ *
+ *   < 70rem  Mutate into ⋯; LLVM IR and Assembly read IR and Asm; the Build
+ *            chip's summary is capped
+ *   < 56rem  the brand is its icon; the Build chip reads "Build"; Share is
+ *            its icon
+ *   < 44rem  LLVM IR, Assembly, Offline and Theme into ⋯; the language's
+ *            short name
+ *   < 30rem  the Build chip and Share into ⋯; the language capped at 6rem
+ *   < 22rem  no brand
+ *
+ * Every rule is written twice: once in a container query (`.cq`, set when
+ * the queries reach the menu in the top layer) and once for `data-tier`,
+ * which a ResizeObserver writes otherwise. Keep the two in step: the
+ * layout test's `fallback` scenario fails where they disagree.
+ */
+header.bar-host {
+	container: bar / inline-size;
+}
+.more-menu [data-fold] {
+	display: none;
+}
+.cq-probe {
+	opacity: 0;
+	pointer-events: none;
+}
+@container bar (width >= 0px) {
+	.cq-probe span {
+		--cq-probe: 1;
+	}
+}
+
+@container bar (width < 70rem) {
+	.bar-host.cq .bar [data-fold~='70']:not(.more-menu *) {
+		display: none;
+	}
+	.bar-host.cq .more-menu [data-fold~='70'] {
+		display: flex;
+	}
+	.bar-host.cq .view-group .long {
+		display: none;
+	}
+	.bar-host.cq .view-group .short {
+		display: inline;
+	}
+	.bar-host.cq .build-summary {
+		max-width: 11rem;
+	}
+}
+.bar-host:not(.cq)[data-tier~='70'] .bar [data-fold~='70']:not(.more-menu *) {
+	display: none;
+}
+.bar-host:not(.cq)[data-tier~='70'] .more-menu [data-fold~='70'] {
+	display: flex;
+}
+.bar-host:not(.cq)[data-tier~='70'] .view-group .long {
+	display: none;
+}
+.bar-host:not(.cq)[data-tier~='70'] .view-group .short {
+	display: inline;
+}
+.bar-host:not(.cq)[data-tier~='70'] .build-summary {
+	max-width: 11rem;
+}
+
+@container bar (width < 56rem) {
+	.bar-host.cq .brand .wordmark,
+	.bar-host.cq .share-word,
+	.bar-host.cq .build-summary {
+		display: none;
+	}
+	.bar-host.cq .build-word {
+		display: inline;
+	}
+}
+.bar-host:not(.cq)[data-tier~='56'] .brand .wordmark,
+.bar-host:not(.cq)[data-tier~='56'] .share-word,
+.bar-host:not(.cq)[data-tier~='56'] .build-summary {
+	display: none;
+}
+.bar-host:not(.cq)[data-tier~='56'] .build-word {
+	display: inline;
+}
+
+@container bar (width < 44rem) {
+	.bar-host.cq .bar [data-fold~='44']:not(.more-menu *) {
+		display: none;
+	}
+	.bar-host.cq .more-menu [data-fold~='44'] {
+		display: flex;
+	}
+	.bar-host.cq .lang-label .full {
+		display: none;
+	}
+	.bar-host.cq .lang-label .short {
+		display: inline;
+	}
+}
+.bar-host:not(.cq)[data-tier~='44'] .bar [data-fold~='44']:not(.more-menu *) {
+	display: none;
+}
+.bar-host:not(.cq)[data-tier~='44'] .more-menu [data-fold~='44'] {
+	display: flex;
+}
+.bar-host:not(.cq)[data-tier~='44'] .lang-label .full {
+	display: none;
+}
+.bar-host:not(.cq)[data-tier~='44'] .lang-label .short {
+	display: inline;
+}
+
+@container bar (width < 30rem) {
+	.bar-host.cq .bar [data-fold~='30']:not(.more-menu *) {
+		display: none;
+	}
+	.bar-host.cq .more-menu [data-fold~='30'] {
+		display: flex;
+	}
+	.bar-host.cq .lang {
+		max-width: 6rem;
+	}
+}
+.bar-host:not(.cq)[data-tier~='30'] .bar [data-fold~='30']:not(.more-menu *) {
+	display: none;
+}
+.bar-host:not(.cq)[data-tier~='30'] .more-menu [data-fold~='30'] {
+	display: flex;
+}
+.bar-host:not(.cq)[data-tier~='30'] .lang {
+	max-width: 6rem;
+}
+
+@container bar (width < 22rem) {
+	.bar-host.cq .brand {
+		display: none;
+	}
+}
+.bar-host:not(.cq)[data-tier~='22'] .brand {
+	display: none;
+}
+
+/* A finger needs a bigger target than a pointer: 44 px for controls, 32 px for a tab's close. */
+@media (pointer: coarse) {
+	.btn,
+	.icon-btn,
+	.menu-item {
+		min-height: 2.75rem;
+	}
+	.icon-btn {
+		min-width: 2.75rem;
+	}
+	.dock-tab-close {
+		width: 2rem !important;
+		height: 2rem !important;
+	}
+	:root {
+		--tab-bar-height: 2.75rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+.monaco-editor {
+	font-variant-ligatures: none;
+}
+
+/* dockview, themed like the playground's "dockview-theme-hylo". */
+.dockview-theme-yukibana {
+	--dv-overlay-z-index: 999;
+	--dv-tab-font-size: inherit;
+	--dv-border-radius: 0px;
+	--dv-tab-margin: 0;
+	--dv-spacing-padding: 0px;
+	--dv-tab-border-radius: 0px;
+	--dv-sash-border-radius: 0px;
+	--dv-dropdown-border-radius: 0.35rem;
+	--dv-tab-close-icon-size: inherit;
+	--dv-floating-group-border: none;
+	--dv-active-sash-transition-duration: 0.1s;
+	--dv-active-sash-transition-delay: 0.3s;
+	/* The editor's colour: the dock's groups and the current tab are filled with it (palette.ts EDITOR has it as hex). */
+	--dv-group-view-background-color: var(--yk-code-bg);
+	--dv-tabs-and-actions-container-background-color: var(--yk-code-bar);
+	--dv-tabs-and-actions-container-height: var(--tab-bar-height);
+	--dv-tabs-and-actions-container-font-size: 0.8rem;
+	--dv-activegroup-visiblepanel-tab-background-color: var(--yk-code-bg);
+	--dv-activegroup-hiddenpanel-tab-background-color: transparent;
+	--dv-inactivegroup-visiblepanel-tab-background-color: var(--yk-code-bg);
+	--dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+	--dv-activegroup-visiblepanel-tab-color: var(--yk-ink);
+	--dv-activegroup-hiddenpanel-tab-color: var(--yk-soft);
+	--dv-inactivegroup-visiblepanel-tab-color: var(--yk-ink);
+	--dv-inactivegroup-hiddenpanel-tab-color: var(--yk-soft);
+	--dv-tab-divider-color: transparent;
+	--dv-separator-border: var(--yk-line);
+	--dv-paneview-header-border-color: var(--yk-line);
+	--dv-sash-color: transparent;
+	--dv-active-sash-color: var(--yk-line-strong);
+	--dv-drag-over-background-color: color-mix(in srgb, var(--yk-info) 18%, transparent);
+	--dv-drag-over-border-color: var(--yk-info);
+	--dv-drag-over-border: 1px solid var(--yk-info);
+	--dv-icon-hover-background-color: var(--yk-line);
+	--dv-tabs-container-scrollbar-color: var(--yk-line-strong);
+	--dv-scrollbar-background-color: var(--yk-line-strong);
+	--dv-context-menu-background-color: var(--yk-sunken);
+	--dv-context-menu-color: var(--yk-ink);
+	--dv-dnd-compass-color: var(--yk-info);
+	--dv-edge-dock-indicator-color: var(--yk-info);
+	height: 100%;
+}
+
+/*
+ * dockview gives its shell its default theme's class, which sets
+ * `color-scheme: dark`; the tokens' `light-dark()` follows color-scheme, so
+ * the dock would stay dark in the light theme. It inherits the page's.
+ */
+.yk-root .dv-shell,
+.yk-root .dockview-theme-yukibana {
+	color-scheme: inherit;
+}
+
+/*
+ * The tab bar, as the design system's dock (the package's `.yk-dock`, css/base/dock.css;
+ * Light's tabs are dockview's, so the same rules are drawn here): a bar a
+ * little darker than the editor with a hairline along its foot, short
+ * dividers between tabs, the current tab of each group filled with the
+ * editor's colour (the variables above) over the hairline, and a full 2px
+ * line under it, green in the group you are typing in and grey in the
+ * others. The hairline is a shadow inside the bar, not a border, so the
+ * current tab's fill covers it and the bar is as tall as it was.
+ */
+.dockview-theme-yukibana .dv-tabs-and-actions-container {
+	box-shadow: inset 0 -1px 0 var(--yk-line);
+}
+
+.dockview-theme-yukibana .dv-tab {
+	padding-block: 0.25rem 0;
+}
+
+/* The short dividers: dockview's own are off (--dv-tab-divider-color), these are a third of the bar shorter at each end. */
+.dockview-theme-yukibana .dv-tabs-container .dv-tab:not(:first-child)::before {
+	content: '';
+	position: absolute;
+	top: 0.6rem;
+	bottom: 0.6rem;
+	left: 0;
+	width: 1px;
+	background-color: var(--yk-line);
+	pointer-events: none;
+}
+.dockview-theme-yukibana .dv-tabs-container .dv-tab.dv-active-tab::before,
+.dockview-theme-yukibana .dv-tabs-container .dv-tab.dv-active-tab + .dv-tab::before {
+	background-color: transparent;
+}
+
+.dockview-theme-yukibana .dv-tab.dv-active-tab {
+	box-shadow: inset 0 -2px 0 var(--yk-line-strong);
+}
+.dockview-theme-yukibana .dv-active-group .dv-tab.dv-active-tab {
+	box-shadow: inset 0 -2px 0 var(--yk-accent);
+}
+/* The phone's bottom group, shrunk to its tab strip while typing (dock.ts collapse): no tab is current there, so none has a line. */
+.dockview-theme-yukibana [data-collapsed] .dv-tab.dv-active-tab {
+	box-shadow: none;
+}
+
+.dockview-theme-yukibana .dv-groupview {
+	border-left: 1px solid var(--yk-line);
+}
+
+/*
+ * Tabs (dock.ts TabRenderer): an icon or a short name, the label (its end
+ * ellipsised past 16rem), a badge, and a close button.
+ */
+.dock-tab {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-width: 0;
+	max-width: 16rem;
+	height: 100%;
+	padding: 0 0.75rem;
+	/* Draws nothing (the current tab's line is the box shadow on `.dv-tab`), but takes the line's 2px off the bottom
+	   so the label is centred in the space above it; without it every label sits 1px lower. */
+	border-bottom: 2px solid transparent;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.dock-tab:has(.dock-tab-close) {
+	padding-right: 0.35rem;
+}
+
+/* Editor and view tabs name files and outputs: monospace, as the editors are. */
+.dock-tab:has(.dock-tab-close):not(:has(.dock-tab-icon)) {
+	font-family: var(--font-mono);
+	font-size: 0.78rem;
+}
+
+.dock-tab-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dock-tab-icon {
+	display: none;
+	flex: none;
+}
+
+.dock-tab-icon svg {
+	width: 1rem;
+	height: 1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.dock-tab-badge {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	min-width: 1.1rem;
+	height: 1.1rem;
+	padding: 0 0.3rem;
+	border-radius: 0.55rem;
+	background: var(--yk-line);
+	color: var(--yk-ink);
+	font-family: var(--font);
+	font-size: 0.68rem;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.dock-tab-badge::before {
+	content: attr(data-text);
+}
+
+/*
+ * Icon-only tabs. Each group is a container, and its element carries its
+ * tab count (dock.ts markGroups): when the group is narrower than the
+ * count × 6.5rem, the tabs that have an icon (or, for a view, a short name)
+ * show it instead of their label, which stays in the tab's title and its
+ * accessible name; only the tab in front keeps its close button. The phone's
+ * bottom group (data-bottom) is always icon-only below 40rem: it holds up
+ * to eight tabs and is the only way between the panes. Editor tabs keep
+ * their file names, ellipsised.
+ */
+.dockview-theme-yukibana .dv-groupview {
+	container: group / inline-size;
+}
+
+.dock-tab.has-icon[data-short]::before {
+	content: none;
+}
+@container group (width < 13rem) {
+	[data-tab-count='2'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='2'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='2'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='2'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 19.5rem) {
+	[data-tab-count='3'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='3'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='3'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='3'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 26rem) {
+	[data-tab-count='4'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='4'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='4'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='4'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 32.5rem) {
+	[data-tab-count='5'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='5'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='5'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='5'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 39rem) {
+	[data-tab-count='6'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='6'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='6'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='6'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 45.5rem) {
+	[data-tab-count='7'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='7'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='7'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='7'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 52rem) {
+	[data-tab-count='8'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='8'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='8'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='8'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 58.5rem) {
+	[data-tab-count='9'] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-tab-count='9'] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-tab-count='9'] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-tab-count='9'] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+}
+@container group (width < 40rem) {
+	[data-bottom] .dock-tab.has-icon .dock-tab-icon {
+		display: inline;
+	}
+	[data-bottom] .dock-tab.has-icon[data-short]::before {
+		content: attr(data-short);
+	}
+	[data-bottom] .dock-tab.has-icon .dock-tab-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-bottom] .dv-inactive-tab .dock-tab.has-icon .dock-tab-close {
+		display: none;
+	}
+	/* Room for eight tabs on a phone: closer icons. */
+	[data-bottom] .dock-tab.has-icon {
+		padding-inline: 0.6rem;
+	}
+}
+.dock-tab.has-icon[data-short]::before {
+	font-family: var(--font-mono);
+	font-size: 0.78rem;
+	font-weight: 600;
+}
+/* Icon-only tabs are narrow, so each takes no more than its icon and badge. */
+.dock-tab.has-icon {
+	padding-inline: 0.6rem;
+}
+.dock-tab-close {
+	display: inline-grid;
+	place-items: center;
+	width: 1.2rem;
+	height: 1.2rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0.25rem;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	opacity: 0.6;
+}
+
+.dock-tab-close:hover,
+.dock-tab-close:focus-visible {
+	background: var(--yk-line);
+	color: var(--yk-ink);
+	opacity: 1;
+}
+
+.dock-tab-close svg {
+	width: 0.75rem;
+	height: 0.75rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2px;
+	stroke-linecap: round;
+}
+
+.dock-panel,
+.dock-editor {
+	height: 100%;
+	overflow: hidden;
+}
+
+/* The Preview panel (preview.ts): the page on white, as a browser shows it. */
+.dock-preview {
+	display: flex;
+	flex-direction: column;
+}
+/*
+ * The page is shown as a browser tab would show it, whatever the app's
+ * theme: inside the frame, prefers-color-scheme is the system's, so a page
+ * with `color-scheme: light dark` (the sample's) picks the system's scheme,
+ * and the frame's background is that scheme's Canvas. A page without
+ * `color-scheme` is light, and the browser paints its canvas white itself.
+ * The frame used to be white: in the dark theme on a dark system, the
+ * sample's text was white on white.
+ */
+.preview-frame {
+	flex: 1;
+	width: 100%;
+	border: 0;
+	color-scheme: light dark;
+	background: Canvas;
+}
+/* Above the page: Auto reload, Reload, and why the page is not up to date. */
+.preview-bar {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 1.9rem;
+	padding: 0 0.5rem;
+	border-bottom: 1px solid var(--yk-line);
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+.preview-auto {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	cursor: pointer;
+}
+.preview-status {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--yk-soft);
+}
+.preview-empty {
+	margin: 1rem;
+	color: var(--yk-soft);
+	font-size: 0.85rem;
+}
+
+/*
+ * The dialog Monaco's services ask through (workspace-edits.ts), such as
+ * whether to undo a rename across all files; styled as the Offline dialog.
+ */
+.app-dialog {
+	width: min(30rem, calc(100vw - 2rem));
+	padding: 0;
+	border: 1px solid var(--yk-line);
+	border-radius: 0.5rem;
+	background: var(--yk-rail);
+	color: var(--yk-ink);
+	font-size: 0.9rem;
+}
+.app-dialog::backdrop {
+	background: rgb(0 0 0 / 0.45);
+}
+.app-dialog-body {
+	padding: 1rem;
+}
+.app-dialog-message {
+	margin: 0;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+.app-dialog-detail {
+	margin: 0.5rem 0 0;
+	color: var(--label);
+	line-height: 1.4;
+}
+.app-dialog footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	margin-top: 1rem;
+}
+/* A `yk-btn` (workspace-edits.ts), the first one the primary. */
+.app-dialog-button {
+	height: 1.9rem;
+	padding: 0 0.7rem;
+	font-size: 0.8rem;
+}
+
+/* The debugger in the editors (debug.svelte.ts, decorate): a breakpoint is a
+   red dot in the glyph margin; the line the program stopped at is a yellow
+   arrow, and the line of another frame of its call stack, selected in the
+   Debug panel, a green one, as in VS Code. Monaco gives each decoration its
+   own box in the margin, all the same size, so a breakpoint and an arrow on
+   one line would be drawn over each other: decorate gives that line one
+   decoration, debug-on-breakpoint, which draws the arrow inside the dot. */
+.monaco-editor .debug-breakpoint,
+.monaco-editor .debug-stopped,
+.monaco-editor .debug-frame {
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: 1rem 1rem;
+}
+.monaco-editor .debug-breakpoint {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23e5534b' stroke='%23b8322b' stroke-width='1'/%3E%3C/svg%3E");
+}
+.monaco-editor .debug-stopped {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 3.5h7L14 8l-4.5 4.5h-7z' fill='%23e2c541' stroke='%23a88a12' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.monaco-editor .debug-frame {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 3.5h7L14 8l-4.5 4.5h-7z' fill='%2357ab5a' stroke='%23347d38' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.monaco-editor .debug-stopped.debug-on-breakpoint {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%23e5534b' stroke='%23b8322b' stroke-width='1'/%3E%3Cpath d='M4 5h4.8L12 8l-3.2 3H4z' fill='%23ffe066' stroke='%237a5d00' stroke-width='0.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.monaco-editor .debug-frame.debug-on-breakpoint {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='%23e5534b' stroke='%23b8322b' stroke-width='1'/%3E%3Cpath d='M4 5h4.8L12 8l-3.2 3H4z' fill='%23a6e3a1' stroke='%23245c27' stroke-width='0.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.monaco-editor .debug-stopped-line {
+	background: rgb(226 197 65 / 0.18);
+}
+.monaco-editor .debug-frame-line {
+	background: rgb(87 171 90 / 0.16);
+}
