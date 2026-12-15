@@ -1,0 +1,2303 @@
+/* The editor's own layout on top of @yukibana/design: split panes, the branch chip, the tooltip with a shortcut, thread
+   cards, suggestion marks. Every colour, size and font comes from the design tokens. */
+
+html,
+body,
+body > div {
+    height: 100%;
+    margin: 0;
+}
+body {
+    overflow: hidden;
+}
+* {
+    box-sizing: border-box;
+}
+button {
+    font: inherit;
+}
+.grow {
+    flex: 1;
+}
+.mono {
+    font-family: var(--yk-font-family-mono);
+    font-variant-ligatures: none;
+    font-size: 12px;
+}
+.muted {
+    color: var(--yk-soft);
+    font-size: var(--yk-font-size-xs);
+}
+.strong {
+    font-weight: var(--yk-font-weight-semibold);
+}
+
+.app {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 44px 0 minmax(0, 1fr);
+    grid-template-rows: 40px minmax(0, 1fr);
+    grid-template-areas: 'bar bar bar' 'rail panel main';
+    background: var(--yk-bg);
+}
+.app.rail-open {
+    grid-template-columns: 44px var(--panel-w, 300px) minmax(0, 1fr);
+}
+
+/* --- header ------------------------------------------------------------------------------------------------------ */
+.bar {
+    grid-area: bar;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px 0 13px;
+    background: var(--yk-surface);
+    border-bottom: 1px solid var(--yk-line);
+    font-size: var(--yk-font-size-sm);
+    z-index: 20;
+}
+.brand {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--yk-radius-sm);
+}
+.brand img {
+    display: block;
+}
+.proj {
+    font-family: var(--yk-font-family-heading);
+    font-weight: 650;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    margin-left: 4px;
+}
+/* The branch moved on GitHub: the update button, in the colour of incoming changes. */
+.bar .update {
+    color: var(--yk-info);
+    width: 26px;
+    height: 26px;
+}
+.bar .update[data-merging] {
+    background: oklch(from var(--yk-info) l c h / 0.12);
+}
+.bar .update.busy {
+    animation: yk-update-wait 1s var(--yk-motion-ease) infinite alternate;
+}
+@keyframes yk-update-wait {
+    to {
+        opacity: 0.4;
+    }
+}
+.chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    color: var(--yk-ink);
+    font-size: var(--yk-font-size-sm);
+    font-weight: var(--yk-font-weight-semibold);
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.chip-btn .yk-icon {
+    color: var(--yk-soft);
+}
+.chip-btn:hover,
+.chip-btn.is-open {
+    background: var(--yk-sunken);
+}
+.chip-btn.mono {
+    font-weight: 500;
+    color: var(--yk-soft);
+}
+.avatars {
+    display: inline-flex;
+    margin-left: 2px;
+}
+.avatars .avatar + .avatar {
+    margin-left: -4px;
+}
+.avatar {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    background: oklch(from var(--yk-chip-grey-bg) l 0.06 var(--hue));
+    color: oklch(from var(--yk-chip-grey-fg) l 0.1 var(--hue));
+    /* The interface's face wherever the avatar sits (a diff is monospace). */
+    font-family: var(--yk-font-family-body);
+    font-weight: var(--yk-font-weight-bold);
+    letter-spacing: 0;
+    box-shadow: 0 0 0 1.5px var(--yk-surface);
+    flex: none;
+    line-height: 1;
+    position: relative;
+}
+/* Initials centred by their capitals, not by the line box (which has room for descenders). */
+.avatar-i {
+    display: block;
+    text-box: trim-both cap alphabetic;
+}
+.avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+/* Who is here now: one picture each, overlapping, the first on top. */
+.present {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    margin-right: 4px;
+}
+.present-one {
+    display: grid;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+.present-one + .present-one {
+    margin-right: -3px;
+}
+/* Ringed in the colour of their cursor in the source. */
+.present-one .avatar {
+    box-shadow:
+        0 0 0 1.5px var(--yk-surface),
+        0 0 0 3px oklch(55% 0.15 var(--hue));
+    margin: 3px;
+}
+.present-one[data-idle] .avatar {
+    opacity: 0.45;
+}
+.present-one:hover {
+    z-index: 1;
+}
+.present-one:focus-visible {
+    outline: var(--yk-focus-width, 2px) solid var(--yk-ink);
+    outline-offset: var(--yk-focus-offset, 1px);
+    z-index: 1;
+}
+.pending {
+    font-family: var(--yk-font-family-mono);
+    cursor: default;
+}
+.pr-ok {
+    display: inline-grid;
+    place-items: center;
+    color: var(--yk-ok);
+}
+.btn-sm {
+    padding: 5px 10px;
+}
+.btn-xs {
+    padding: 3px 8px;
+    font-size: var(--yk-font-size-xs);
+}
+.yk-btn--ghost[aria-pressed='true'] {
+    color: var(--yk-ink);
+}
+.seg-xs > button {
+    padding: 3px 9px;
+    font-size: var(--yk-font-size-xs);
+}
+.narrow-only {
+    display: none;
+}
+
+/* --- popovers ------------------------------------------------------------------------------------------------------ */
+.popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    z-index: 40;
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    box-shadow: 0 16px 40px -20px oklch(0% 0 0 / 0.45);
+    padding: 6px;
+    animation: fade-in var(--yk-motion-fast) var(--yk-motion-ease);
+    font-size: var(--yk-font-size-sm);
+}
+.toast-undo {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--yk-font-weight-bold);
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0 0 0 12px;
+}
+.anchor {
+    position: relative;
+    display: inline-flex;
+}
+.pop-log {
+    left: 0;
+    width: 380px;
+}
+.pop-branch {
+    left: 0;
+    width: 280px;
+    display: grid;
+}
+.pop-doc {
+    left: 6px;
+    top: 34px;
+    width: 220px;
+    display: grid;
+}
+.pop-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ctx-menu {
+    position: fixed;
+    /* A manual popover in the top layer: undo the UA's centring so left/top place it. */
+    inset: auto;
+    margin: 0;
+    min-width: 200px;
+    padding: 6px;
+    background: var(--yk-surface);
+    color: var(--yk-ink);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    box-shadow: 0 16px 40px -20px oklch(0% 0 0 / 0.45);
+    font-size: var(--yk-font-size-sm);
+}
+.ctx-menu .row-btn:focus-visible {
+    background: var(--yk-sunken);
+}
+.pop-sep {
+    height: 1px;
+    background: var(--yk-line);
+    margin: 4px 0;
+}
+.changes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.add {
+    color: var(--yk-ok);
+    font-family: var(--yk-font-family-mono);
+    font-size: 12px;
+}
+.del {
+    color: var(--yk-danger);
+    font-family: var(--yk-font-family-mono);
+    font-size: 12px;
+}
+.log-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: var(--yk-radius-sm);
+}
+.log-row:hover {
+    background: var(--yk-sunken);
+}
+.log-row .hash {
+    color: var(--yk-soft);
+}
+.log-msg {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.row-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    color: var(--yk-ink);
+    text-align: left;
+    cursor: pointer;
+    font-size: var(--yk-font-size-sm);
+}
+.row-btn:hover {
+    background: var(--yk-sunken);
+}
+.row-btn.is-current {
+    background: var(--yk-sunken);
+    font-weight: var(--yk-font-weight-semibold);
+}
+.row-btn .yk-icon {
+    color: var(--yk-soft);
+}
+
+/* --- tooltip: name, shortcut, one short clause ----------------------------------------------------------------------- */
+.tip {
+    position: fixed;
+    /* A manual popover in the top layer: undo the UA's centring so left/top place it. */
+    inset: auto;
+    margin: 0;
+    border: 0;
+    overflow: visible;
+    z-index: 100;
+    max-width: 260px;
+    padding: 5px 8px;
+    border-radius: var(--yk-radius-sm);
+    background: var(--yk-toast);
+    color: var(--yk-on-toast);
+    font-size: var(--yk-font-size-xs);
+    line-height: 1.35;
+    pointer-events: none;
+    animation: fade-in var(--yk-motion-fast) var(--yk-motion-ease);
+    box-shadow: 0 8px 24px -12px oklch(0% 0 0 / 0.5);
+}
+.tip-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.tip-name {
+    font-weight: var(--yk-font-weight-bold);
+}
+.tip-hint {
+    opacity: 0.78;
+    margin-top: 1px;
+}
+.tip-kbd {
+    font-family: var(--yk-font-family-mono);
+    font-size: 10.5px;
+    padding: 0 4px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    opacity: 0.7;
+    line-height: 1.5;
+}
+.palette .tip-kbd {
+    opacity: 0.6;
+    color: var(--yk-soft);
+}
+
+/* --- rail and panels ----------------------------------------------------------------------------------------------- */
+.rail {
+    grid-area: rail;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    background: var(--yk-rail);
+    border-right: 1px solid var(--yk-line);
+}
+.rail-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    color: var(--yk-soft);
+    cursor: pointer;
+}
+.rail-btn:hover {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+.rail-btn.is-on {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+/* The open panel's marker: a straight bar on the rail's edge, not a curve inside the rounded button. */
+.rail-btn.is-on::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: var(--yk-ink);
+}
+.rail-badge {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: var(--yk-ink);
+    color: var(--yk-bg);
+    font-size: 10px;
+    font-weight: var(--yk-font-weight-bold);
+    line-height: 15px;
+    text-align: center;
+}
+.rail-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--yk-warn);
+}
+.panel {
+    grid-area: panel;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--yk-rail);
+    border-right: 1px solid var(--yk-line);
+    overflow: hidden;
+    animation: fade-in var(--yk-motion-fast) var(--yk-motion-ease);
+}
+/* The panel's right edge: drag it to resize the panel. */
+.panel-resize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 5px;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 2;
+}
+.panel-resize:hover,
+.panel-resize:active,
+.panel-resize:focus-visible {
+    background: var(--yk-line-strong);
+    outline: none;
+}
+.panel-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 8px 0 12px;
+    font-weight: var(--yk-font-weight-bold);
+    font-size: var(--yk-font-size-sm);
+    border-bottom: 1px solid var(--yk-line);
+}
+.panel-head .muted {
+    margin-left: auto;
+}
+/* The sources' zip while it is made: files packed of all, and the button working, in its own colour. */
+.zip-count {
+    font-weight: var(--yk-font-weight-regular);
+    font-variant-numeric: tabular-nums;
+}
+.zip-spin {
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+    color: inherit;
+    border-color: color-mix(in oklch, currentColor 30%, transparent);
+    border-top-color: currentColor;
+}
+.panel ul {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    overflow: auto;
+}
+.outline .subsection {
+    padding-left: 24px;
+}
+.outline .pv-num {
+    color: var(--yk-soft);
+    font-variant-numeric: tabular-nums;
+    min-width: 18px;
+}
+.outline .section {
+    font-weight: var(--yk-font-weight-semibold);
+}
+.outline .row-btn {
+    position: relative;
+}
+.outline .is-current::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: var(--yk-ink);
+}
+.filelist .folder .yk-icon {
+    transition: transform var(--yk-duration-fast, 120ms);
+}
+.filelist .folder.is-closed .yk-icon:first-child {
+    transform: rotate(-90deg);
+}
+.filelist .is-unread {
+    color: var(--yk-soft);
+}
+.filelist .mod {
+    font-family: var(--yk-font-family-mono);
+    font-size: 11px;
+    color: var(--yk-warn);
+}
+/* The panel's own empty space takes drops and right clicks: the list fills it. */
+.filelist {
+    flex: 1;
+    min-height: 0;
+}
+.filelist li {
+    position: relative;
+}
+/* A focused row's ring is drawn over the row, its actions and the rows beside it: on the row's item, above all of
+   them, where the design system's ring would be (the same width, gap and ink, its corners concentric with the row's). */
+.filelist li:has(> .row-btn:focus-visible) {
+    z-index: 1;
+}
+.filelist li > .row-btn:focus-visible {
+    outline: none;
+}
+.filelist li:has(> .row-btn:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * (var(--yk-focus-offset) + var(--yk-focus-width)));
+    border: var(--yk-focus-width) solid var(--yk-ink);
+    border-radius: calc(var(--yk-radius-sm) + var(--yk-focus-offset) + var(--yk-focus-width));
+    pointer-events: none;
+    z-index: 2;
+}
+/* Rename and Delete of a row, over its end while the pointer or the focus is on it, rounded with the row. */
+.filelist .row-acts {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+    align-items: center;
+    gap: 1px;
+    padding-right: 4px;
+    padding-left: 12px;
+    border-radius: 0 var(--yk-radius-sm) var(--yk-radius-sm) 0;
+    background: linear-gradient(to right, transparent, var(--yk-sunken) 10px);
+}
+.filelist li:is(:hover, :has(:focus-visible)) > .row-acts {
+    display: flex;
+}
+.filelist.is-dragging li > .row-acts {
+    display: none;
+}
+.filelist .row-acts .mini {
+    width: 22px;
+    height: 22px;
+}
+/* A name typed in the list: the row itself, with a field in place of the name. */
+.filelist .naming {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+.filelist .naming:hover {
+    background: transparent;
+}
+.name-field {
+    flex: 1;
+    padding: 2px 6px;
+    border-radius: var(--yk-radius-sm);
+    font-size: inherit;
+}
+.name-field.is-invalid,
+.name-field.is-invalid:focus-visible {
+    border-color: var(--yk-danger);
+}
+.name-problem {
+    margin: 2px 8px 4px;
+    padding: 3px 8px;
+    border-radius: var(--yk-radius-sm);
+    background: var(--yk-danger-bg);
+    color: var(--yk-danger);
+    font-size: var(--yk-font-size-xs);
+}
+/* Selected rows (more than one): tinted. */
+.filelist li.is-selected > .row-btn,
+.filelist li.is-selected > .row-btn:hover {
+    background: var(--yk-accent-bg);
+}
+.filelist li.is-selected > .row-acts {
+    background: linear-gradient(to right, transparent, var(--yk-accent-bg) 10px);
+}
+input.picker {
+    display: none;
+}
+/* Dragging: the rows being dragged fade, and the folder a drop goes into is outlined with what it holds. */
+.filelist .is-dragged {
+    opacity: 0.45;
+}
+.filelist li.is-drop {
+    --edge: var(--yk-accent);
+    box-shadow:
+        inset 1px 0 var(--edge),
+        inset -1px 0 var(--edge);
+}
+.filelist li.is-drop > .row-btn,
+.filelist.is-drop-top .row-btn {
+    background: transparent;
+}
+.filelist li.is-drop:has(+ li.is-drop),
+.filelist li.is-drop > .row-btn {
+    border-radius: 0;
+}
+.filelist li.is-drop-head {
+    border-top-left-radius: var(--yk-radius-sm);
+    border-top-right-radius: var(--yk-radius-sm);
+    box-shadow:
+        inset 1px 0 var(--edge),
+        inset -1px 0 var(--edge),
+        inset 0 1px var(--edge);
+}
+.filelist li.is-drop:not(:has(+ li.is-drop)) {
+    border-bottom-left-radius: var(--yk-radius-sm);
+    border-bottom-right-radius: var(--yk-radius-sm);
+    box-shadow:
+        inset 1px 0 var(--edge),
+        inset -1px 0 var(--edge),
+        inset 0 -1px var(--edge);
+}
+.filelist li.is-drop-head:not(:has(+ li.is-drop)) {
+    box-shadow: inset 0 0 0 1px var(--edge);
+}
+.filelist.is-drop-top {
+    border-radius: var(--yk-radius-sm);
+    box-shadow: inset 0 0 0 1px var(--yk-accent);
+}
+.empty-mini {
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--yk-soft);
+    font-size: var(--yk-font-size-sm);
+}
+.icon-xs {
+    width: 24px;
+    height: 24px;
+}
+
+/* --- comments ------------------------------------------------------------------------------------------------------ */
+.cm-list {
+    overflow: auto;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-content: start;
+}
+.cm-file {
+    color: var(--yk-soft);
+    padding: 6px 4px 2px;
+    font-size: 11px;
+}
+.cm-card {
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    padding: 8px 10px 8px;
+    font-size: var(--yk-font-size-sm);
+    cursor: pointer;
+    transition: box-shadow var(--yk-motion-fast) var(--yk-motion-ease);
+}
+.cm-card.is-active {
+    border-color: var(--yk-line-strong);
+    box-shadow: 0 8px 24px -16px oklch(0% 0 0 / 0.4);
+    cursor: default;
+}
+.cm-card.is-resolved {
+    padding: 4px 6px 4px 10px;
+    background: transparent;
+}
+.cm-quote {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    color: var(--yk-soft);
+    font-size: var(--yk-font-size-xs);
+    border-left: 2px solid var(--cm-mark, var(--yk-warn));
+    padding-left: 7px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cm-quote > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cm-card.is-gh {
+    --cm-mark: var(--yk-info);
+}
+.gh-badge {
+    display: inline-grid;
+    place-items: center;
+    color: var(--yk-ink);
+}
+.cm-sugg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 4px 0 2px 26px;
+    padding: 4px 6px;
+    border-radius: var(--yk-radius-sm);
+    background: var(--yk-sunken);
+    font-family: var(--yk-font-family-mono);
+    font-size: 11.5px;
+}
+.sg-card .cm-sugg {
+    margin-left: 26px;
+}
+.cm-sugg .yk-icon-btn {
+    margin-left: auto;
+}
+.sg-del-t {
+    text-decoration: line-through;
+    color: var(--yk-danger);
+}
+.sg-ins-t {
+    color: var(--yk-chip-violet-fg);
+    background: var(--yk-chip-violet-bg);
+    border-radius: 3px;
+    padding: 0 2px;
+}
+.cm-fold,
+.cm-resolved-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    border: 0;
+    background: none;
+    padding: 2px 0;
+    color: var(--yk-soft);
+    font-size: var(--yk-font-size-xs);
+    cursor: pointer;
+    text-align: left;
+}
+.cm-fold .yk-icon:first-child,
+.cm-resolved-row > .yk-icon:first-child {
+    color: var(--yk-ok);
+}
+.cm-fold-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+.cm-fold-n {
+    font-size: 11px;
+}
+.composer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+}
+.composer-input {
+    font-size: var(--yk-font-size-sm);
+    resize: none;
+    field-sizing: content;
+    min-height: 34px;
+    max-height: 160px;
+    padding: 6px 9px;
+}
+.composer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* --- the dock: file tabs and the preview (shell/dock.svelte.ts) ----------------------------------------------------- */
+.dock {
+    grid-area: main;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+}
+/* dockview, themed as in Yukibana Light (its app.css): the design system's dock bar, drawn on dockview's tabs. */
+.dockview-theme-yukibana {
+    --dv-overlay-z-index: 999;
+    --dv-tab-font-size: inherit;
+    --dv-border-radius: 0px;
+    --dv-tab-margin: 0;
+    --dv-spacing-padding: 0px;
+    --dv-tab-border-radius: 0px;
+    --dv-sash-border-radius: 0px;
+    --dv-dropdown-border-radius: 0.35rem;
+    --dv-tab-close-icon-size: inherit;
+    --dv-floating-group-border: none;
+    --dv-active-sash-transition-duration: 0.1s;
+    --dv-active-sash-transition-delay: 0.3s;
+    /* The editor's colour: the dock's groups and the current tab are filled with it (palette.ts EDITOR has it as hex). */
+    --dv-group-view-background-color: var(--yk-code-bg);
+    --dv-tabs-and-actions-container-background-color: var(--yk-code-bar);
+    --dv-tabs-and-actions-container-height: 34px;
+    --dv-tabs-and-actions-container-font-size: var(--yk-font-size-sm);
+    --dv-activegroup-visiblepanel-tab-background-color: var(--yk-code-bg);
+    --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+    --dv-inactivegroup-visiblepanel-tab-background-color: var(--yk-code-bg);
+    --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+    --dv-activegroup-visiblepanel-tab-color: var(--yk-ink);
+    --dv-activegroup-hiddenpanel-tab-color: var(--yk-soft);
+    --dv-inactivegroup-visiblepanel-tab-color: var(--yk-ink);
+    --dv-inactivegroup-hiddenpanel-tab-color: var(--yk-soft);
+    --dv-tab-divider-color: transparent;
+    --dv-separator-border: var(--yk-line);
+    --dv-paneview-header-border-color: var(--yk-line);
+    --dv-sash-color: transparent;
+    --dv-active-sash-color: var(--yk-line-strong);
+    --dv-drag-over-background-color: color-mix(in srgb, var(--yk-info) 18%, transparent);
+    --dv-drag-over-border-color: var(--yk-info);
+    --dv-drag-over-border: 1px solid var(--yk-info);
+    --dv-icon-hover-background-color: var(--yk-line);
+    --dv-tabs-container-scrollbar-color: var(--yk-line-strong);
+    --dv-scrollbar-background-color: var(--yk-line-strong);
+    --dv-context-menu-background-color: var(--yk-sunken);
+    --dv-context-menu-color: var(--yk-ink);
+    --dv-dnd-compass-color: var(--yk-info);
+    --dv-edge-dock-indicator-color: var(--yk-info);
+    height: 100%;
+}
+
+/*
+ * dockview gives its shell its default theme's class, which sets
+ * `color-scheme: dark`; the tokens' `light-dark()` follows color-scheme, so
+ * the dock would stay dark in the light theme. It inherits the page's.
+ */
+.yk-root .dv-shell,
+.yk-root .dockview-theme-yukibana {
+    color-scheme: inherit;
+}
+
+/*
+ * The tab bar, as the design system's dock (the package's `.yk-dock`, css/base/dock.css;
+ * Light's tabs are dockview's, so the same rules are drawn here): a bar a
+ * little darker than the editor with a hairline along its foot, short
+ * dividers between tabs, the current tab of each group filled with the
+ * editor's colour (the variables above) over the hairline, and a full 2px
+ * line under it, green in the group you are typing in and grey in the
+ * others. The hairline is a shadow inside the bar, not a border, so the
+ * current tab's fill covers it and the bar is as tall as it was.
+ */
+.dockview-theme-yukibana .dv-tabs-and-actions-container {
+    box-shadow: inset 0 -1px 0 var(--yk-line);
+}
+
+.dockview-theme-yukibana .dv-tab {
+    padding: 0;
+}
+
+/* The short dividers: dockview's own are off (--dv-tab-divider-color), these are a third of the bar shorter at each end. */
+.dockview-theme-yukibana .dv-tabs-container .dv-tab:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    left: 0;
+    width: 1px;
+    background-color: var(--yk-line);
+    pointer-events: none;
+}
+.dockview-theme-yukibana .dv-tabs-container .dv-tab.dv-active-tab::before,
+.dockview-theme-yukibana .dv-tabs-container .dv-tab.dv-active-tab + .dv-tab::before {
+    background-color: transparent;
+}
+
+.dockview-theme-yukibana .dv-tab.dv-active-tab {
+    box-shadow: inset 0 -2px 0 var(--yk-line-strong);
+}
+.dockview-theme-yukibana .dv-active-group .dv-tab.dv-active-tab {
+    box-shadow: inset 0 -2px 0 var(--yk-accent);
+}
+.dockview-theme-yukibana .dv-groupview + .dv-groupview,
+.dockview-theme-yukibana .dv-view + .dv-view .dv-groupview {
+    border-left: 1px solid var(--yk-line);
+}
+.dock-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+.dock-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--yk-surface);
+}
+.dock-tab {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+/* A file's tab: the whole of it is the file's (a middle click anywhere closes it), up to its close button. */
+.dock-tab:has(.tab-x) {
+    position: relative;
+    padding: 0 6px 0 0;
+}
+.file-tab {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 6px;
+    min-width: 0;
+    padding-left: 14px;
+}
+.file-tab-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tab-x {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    opacity: 0;
+    color: var(--yk-soft);
+    cursor: pointer;
+}
+.dv-tab:hover .tab-x,
+.dv-active-tab .tab-x,
+.tab-x:focus-visible {
+    opacity: 1;
+}
+.tab-x:hover {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+/* Uncommitted edits: a dot in the middle of the close button's place, which it gives up where the button shows. */
+.tab-dot {
+    position: absolute;
+    top: 50%;
+    right: 11px;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: var(--yk-warn);
+    pointer-events: none;
+}
+.dv-tab:hover .tab-dot,
+.dv-active-tab .tab-dot,
+.tab-x:focus-visible + .tab-dot {
+    display: none;
+}
+/* The list of the tabs that do not fit in a narrow group's bar. */
+.dockview-theme-yukibana .dv-tabs-overflow-container {
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    background: var(--yk-surface);
+    box-shadow: 0 16px 40px -20px oklch(0% 0 0 / 0.45);
+}
+.dockview-theme-yukibana .dv-tabs-overflow-container .dv-tab {
+    height: 30px;
+    box-shadow: none;
+}
+.dockview-theme-yukibana .dv-tabs-overflow-container .dv-tab::before {
+    content: none;
+}
+.dockview-theme-yukibana .dv-tabs-overflow-container .dv-active-tab {
+    background: var(--yk-sunken);
+}
+/* What stands after a group's tabs (the preview's document) and at the end of its bar (zoom, where it is built). */
+.dock-before,
+.dock-after {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    font-size: var(--yk-font-size-sm);
+}
+.dock-before > * {
+    align-self: stretch;
+}
+.dock-after {
+    gap: 2px;
+    padding: 0 6px;
+}
+.dock-after:empty,
+.dock-before:empty {
+    display: none;
+}
+/* The preview's menus hang from the top of its panel, under the bar their buttons are in. */
+.dock-preview > .popover {
+    top: 4px;
+}
+.dock-after .yk-chip .yk-icon {
+    width: 11px;
+    height: 11px;
+}
+.editor-host-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+.editor-host {
+    position: absolute;
+    inset: 0;
+}
+.sel-comment {
+    position: absolute;
+    right: 14px;
+    z-index: 5;
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    box-shadow: 0 6px 16px -10px oklch(0% 0 0 / 0.4);
+}
+
+/* Monaco decorations */
+.cm-anchor {
+    background: color-mix(in oklch, var(--yk-warn-bg) 85%, transparent);
+    border-bottom: 1.5px solid color-mix(in oklch, var(--yk-warn) 55%, transparent);
+}
+.cm-anchor.cm-gh {
+    background: var(--yk-info-bg);
+    border-bottom-color: color-mix(in oklch, var(--yk-info) 55%, transparent);
+}
+.cm-anchor.cm-active {
+    background: color-mix(in oklch, var(--yk-warn) 28%, var(--yk-surface));
+}
+.cm-anchor.cm-gh.cm-active {
+    background: color-mix(in oklch, var(--yk-info) 25%, var(--yk-surface));
+}
+.cm-anchor.cm-draft {
+    background: var(--yk-chip-blue-bg);
+    border-bottom-style: dashed;
+}
+.glyph-comment,
+.glyph-sugg {
+    cursor: pointer;
+}
+.glyph-comment::before,
+.glyph-sugg::before {
+    content: '';
+    display: block;
+    width: 12px;
+    height: 12px;
+    margin: 5px 0 0 3px;
+    background: var(--yk-warn);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.9 20A9 9 0 1 0 4 16.1L2 22Z'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+}
+.glyph-gh::before {
+    background: var(--yk-info);
+}
+.glyph-sugg::before {
+    background: var(--yk-chip-violet-fg);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E");
+}
+.sg-del {
+    text-decoration: line-through;
+    text-decoration-color: var(--yk-danger);
+    text-decoration-thickness: 1.5px;
+    color: var(--yk-danger) !important;
+    opacity: 0.85;
+}
+.sg-ins {
+    color: var(--yk-chip-violet-fg) !important;
+    background: var(--yk-chip-violet-bg);
+    border-radius: 2px;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklch, var(--yk-chip-violet-fg) 50%, transparent);
+    text-underline-offset: 3px;
+}
+.presence-caret {
+    position: relative;
+}
+.presence-selection {
+    background: color-mix(in oklab, var(--pc) 24%, transparent);
+    border-radius: 2px;
+}
+.presence-caret::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    height: 18px;
+    border-left: 2px solid var(--pc);
+}
+.presence-caret::after {
+    position: absolute;
+    top: -10px;
+    left: 0;
+    padding: 0 4px;
+    border-radius: 3px 3px 3px 0;
+    background: var(--pc);
+    color: var(--yk-surface);
+    font: 700 10px/14px var(--yk-font-family-body);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* --- preview ---------------------------------------------------------------------------------------------------------- */
+.pv-doc {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--yk-ink);
+    font-family: var(--yk-font-family-mono);
+    font-size: 12px;
+    cursor: pointer;
+}
+.pv-doc:hover,
+.pv-doc.is-open {
+    background: var(--yk-sunken);
+}
+.pv-doc.static {
+    cursor: default;
+}
+.pv-doc.static:hover {
+    background: none;
+}
+.pv-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 4px;
+    font-size: 12px;
+}
+.pv-page-in {
+    box-sizing: content-box;
+    min-width: 2ch;
+    height: 18px;
+    padding: 0 3px;
+    border-radius: var(--yk-radius-sm);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+.pv-pages-n {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.zoom-n {
+    min-width: 42px;
+    padding: 2px 4px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    color: var(--yk-soft);
+    font: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    /* Dragged up or down, it zooms. */
+    cursor: ns-resize;
+    touch-action: none;
+}
+.zoom-n:hover,
+.zoom-n.is-open {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+.pop-zoom {
+    width: 120px;
+    display: grid;
+}
+.backend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: var(--yk-radius-pill);
+    background: var(--yk-chip-grey-bg);
+    color: var(--yk-chip-grey-fg);
+    font-size: 11px;
+    font-weight: var(--yk-font-weight-bold);
+}
+.pv-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: var(--yk-sunken);
+    display: block;
+}
+.pv-spin {
+    width: 14px;
+    height: 14px;
+    margin: 0 8px;
+}
+
+/* --- palette ------------------------------------------------------------------------------------------------------ */
+.palette-back {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: oklch(0% 0 0 / 0.12);
+}
+.palette {
+    position: absolute;
+    left: 50%;
+    top: 70px;
+    translate: -50% 0;
+    width: min(520px, calc(100vw - 32px));
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-lg);
+    box-shadow: 0 24px 60px -24px oklch(0% 0 0 / 0.5);
+    overflow: hidden;
+    animation: fade-in var(--yk-motion-fast) var(--yk-motion-ease);
+}
+.palette-input {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--yk-line);
+    padding: 12px 14px;
+    font: inherit;
+    font-size: var(--yk-font-size-md);
+    background: transparent;
+    color: var(--yk-ink);
+    outline: none;
+}
+.palette-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    max-height: 360px;
+    overflow: auto;
+}
+
+/* --- comment text and the comment editor ---------------------------------------------------------------------------- */
+.cm-body > :first-child {
+    margin-top: 0;
+}
+.cm-body > :last-child {
+    margin-bottom: 0;
+}
+.cm-body p,
+.cm-rich p {
+    margin: 0 0 4px;
+}
+.cm-body ul,
+.cm-body ol,
+.cm-rich ul,
+.cm-rich ol {
+    margin: 2px 0 4px;
+    padding-left: 18px;
+}
+.cm-body blockquote,
+.cm-rich blockquote {
+    margin: 2px 0 4px;
+    padding-left: 8px;
+    border-left: 2px solid var(--yk-line-strong);
+    color: var(--yk-soft);
+}
+/* Code in comments sits on the line colour, one clear step from the card and the composer (surface): light 90% on 100%,
+   dark 29% on 20% lightness. Its text is the code ink, about 11:1 against it in both themes. */
+.cm-body code,
+.cm-rich code {
+    font-family: var(--yk-font-family-mono);
+    font-size: 0.9em;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--yk-line);
+    color: var(--yk-code-ink);
+}
+.cm-body pre,
+.cm-rich pre {
+    margin: 2px 0 4px;
+    padding: 6px 8px;
+    border-radius: var(--yk-radius-sm);
+    background: var(--yk-line);
+    color: var(--yk-code-ink);
+    overflow: auto;
+    font-size: 12px;
+}
+.cm-rich.cm-own-caret {
+    caret-color: transparent;
+}
+.cm-caret {
+    display: none;
+    width: 0;
+    height: 1.15em;
+    margin: 0 -0.5px;
+    border-left: 1px solid var(--yk-ink);
+    vertical-align: text-bottom;
+    pointer-events: none;
+    animation: cm-caret-blink 1.06s steps(1) infinite;
+}
+.cm-rich.ProseMirror-focused .cm-caret {
+    display: inline-block;
+}
+@keyframes cm-caret-blink {
+    50% {
+        visibility: hidden;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cm-caret {
+        animation: none;
+    }
+}
+.cm-body pre[data-lang]::before {
+    content: attr(data-lang);
+    float: right;
+    margin-left: 8px;
+    font-family: var(--yk-font-family-body);
+    font-size: var(--yk-font-size-xs);
+    color: var(--yk-soft);
+    user-select: none;
+}
+.cm-body pre code,
+.cm-rich pre code {
+    padding: 0;
+    background: none;
+}
+.cm-body a,
+.cm-rich a {
+    color: var(--yk-link, var(--yk-info));
+}
+.cm-mention {
+    font-weight: var(--yk-font-weight-semibold);
+    color: var(--yk-info);
+}
+.cm-math {
+    font-family: var(--yk-font-family-mono);
+    font-size: 0.92em;
+    color: var(--yk-chip-violet-fg);
+}
+.composer-field {
+    width: 100%;
+    min-height: 34px;
+    max-height: 200px;
+    overflow: auto;
+    padding: 6px 9px;
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-sm);
+    background: var(--yk-surface);
+    color: var(--yk-ink);
+    font: inherit;
+    font-size: var(--yk-font-size-sm);
+    line-height: 1.45;
+}
+.composer-field:focus-within {
+    outline: 2px solid var(--yk-ink);
+    outline-offset: -1px;
+}
+.composer-field.md {
+    resize: none;
+    field-sizing: content;
+    font-family: var(--yk-font-family-mono);
+    font-size: 12px;
+}
+.cm-rich {
+    outline: none;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+/* The editor holds the placeholder (data-placeholder): shown over the empty first line. */
+.composer-field.is-empty .cm-rich::before {
+    content: attr(data-placeholder);
+    color: var(--yk-soft);
+    pointer-events: none;
+    float: left;
+    height: 0;
+}
+.composer-row > * {
+    min-width: 0;
+}
+/* The send group (target, Cancel, Send) stays together and wraps to its own line when the panel is narrow. */
+.composer-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+}
+.composer-row .yk-btn {
+    white-space: nowrap;
+}
+.composer-row .yk-icon-btn[aria-pressed='true'] {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+.icon-xxs {
+    width: 22px;
+    height: 22px;
+}
+.ProseMirror-hideselection *::selection {
+    background: transparent;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* --- narrow screens: one pane and a toggle that keeps your place ---------------------------------------------------- */
+@media (max-width: 900px) {
+    .app,
+    .app.rail-open {
+        grid-template-columns: 44px 0 minmax(0, 1fr);
+    }
+    .app.rail-open {
+        grid-template-columns: 44px 260px minmax(0, 1fr);
+    }
+    .panel-resize {
+        display: none;
+    }
+    .narrow-only {
+        display: inline-flex;
+    }
+    .hide-sm,
+    .proj {
+        display: none;
+    }
+}
+
+/* --- phones: the top bar keeps the branch, the pane toggle and the actions; the head commit, the uncommitted count
+ * (the Commit button says whether there is anything) and the branch's people make room, and a long branch name is cut. */
+@media (max-width: 600px) {
+    .bar {
+        gap: 4px;
+        padding: 0 6px 0 10px;
+    }
+    .hide-xs,
+    .bar .avatars,
+    .bar .present {
+        display: none;
+    }
+    .bar .chip-btn > span:not(.avatars) {
+        max-width: 84px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 380px) {
+    /* The branch by its icon alone; its name is in its tooltip and menu. */
+    .bar .chip-btn > span:not(.avatars) {
+        display: none;
+    }
+}
+
+/* --- where the preview is built ------------------------------------------------------------------------------------ */
+.backend {
+    border: 0;
+    cursor: pointer;
+}
+.backend:hover,
+.backend.is-open {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+.pop-builder {
+    right: 6px;
+    top: 34px;
+    width: 280px;
+    display: grid;
+}
+.pop-builder .pop-row {
+    padding: 4px 2px 2px;
+}
+.pop-builder .yk-input {
+    flex: 1;
+    min-width: 0;
+    text-transform: uppercase;
+}
+.pop-failure {
+    padding: 4px 6px 2px;
+    color: var(--yk-danger);
+}
+
+/* --- problems -------------------------------------------------------------------------------------------------------- */
+/* The preview's body: errors on top of the last good PDF, which stays dimmed and scrollable below them. */
+.pv-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.pv-body.has-errors .pv-frame {
+    opacity: 0.45;
+    transition: opacity var(--yk-motion-fast) var(--yk-motion-ease);
+}
+.pv-body.no-pdf .pv-frame {
+    flex: 0 0 0;
+    height: 0;
+}
+.pv-errors {
+    flex: none;
+    max-height: 45%;
+    overflow: auto;
+    display: grid;
+    gap: 2px;
+    padding: 8px;
+    background: var(--yk-surface);
+    border-bottom: 1px solid var(--yk-line);
+}
+.pv-body.no-pdf .pv-errors {
+    flex: 1;
+    max-height: none;
+    align-content: start;
+}
+.pv-errors-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px 4px;
+    color: var(--yk-danger);
+    font-size: var(--yk-font-size-sm);
+    font-weight: var(--yk-font-weight-bold);
+}
+.pv-error {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    align-items: baseline;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    color: var(--yk-ink);
+    font: inherit;
+    font-size: var(--yk-font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+.pv-error:hover,
+.pv-error:focus-visible {
+    background: var(--yk-sunken);
+}
+.pv-error.first {
+    background: var(--yk-danger-bg);
+}
+.pv-error-msg {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.pv-error.first .pv-error-msg {
+    font-weight: var(--yk-font-weight-semibold);
+}
+.pv-error-where {
+    color: var(--yk-soft);
+    white-space: nowrap;
+}
+.pv-error-line,
+.pv-error-raw {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pv-error-line {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--yk-surface);
+    color: var(--yk-code-ink);
+    font-family: var(--yk-font-family-mono);
+    font-size: 12px;
+}
+.pv-error-raw {
+    color: var(--yk-soft);
+}
+.pv-service {
+    flex: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    padding: 24px;
+    text-align: center;
+    color: var(--yk-soft);
+}
+.pv-service strong {
+    color: var(--yk-ink);
+}
+.pv-service-detail {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.pv-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 5px 2px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    font-size: var(--yk-font-size-xs);
+    font-weight: var(--yk-font-weight-bold);
+    cursor: pointer;
+}
+.pv-count:hover {
+    background: var(--yk-sunken);
+}
+.sev-error {
+    color: var(--yk-danger);
+}
+.sev-warning {
+    color: var(--yk-warn);
+}
+.sev-info {
+    color: var(--yk-soft);
+}
+.rail-badge.rail-badge-error {
+    background: var(--yk-danger);
+    color: var(--yk-surface);
+}
+.rail-dot.rail-dot-warning {
+    background: var(--yk-warn);
+}
+.seg-error {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 5px;
+    border-radius: 50%;
+    background: var(--yk-danger);
+    vertical-align: middle;
+}
+.file-problem {
+    display: inline-grid;
+    place-items: center;
+}
+.prob-filter {
+    display: inline-flex;
+    gap: 2px;
+}
+.prob-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    font: inherit;
+    font-size: var(--yk-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.prob-toggle[aria-pressed='false'] {
+    opacity: 0.45;
+}
+.prob-toggle[aria-pressed='true'] {
+    border-color: var(--yk-line);
+    background: var(--yk-surface);
+}
+.prob-list {
+    overflow: auto;
+    padding: 4px 6px 8px;
+}
+.prob-list ul {
+    padding: 0 0 4px;
+}
+.prob-file {
+    display: flex;
+    gap: 6px;
+    padding: 8px 6px 2px;
+    color: var(--yk-soft);
+    font-size: 11px;
+}
+.prob-row {
+    align-items: flex-start;
+}
+.prob-row .yk-icon {
+    flex: none;
+    margin-top: 2px;
+}
+.prob-row.sev-error .yk-icon {
+    color: var(--yk-danger);
+}
+.prob-row.sev-warning .yk-icon {
+    color: var(--yk-warn);
+}
+.prob-msg {
+    min-width: 0;
+    color: var(--yk-ink);
+    overflow-wrap: anywhere;
+}
+.prob-log {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 8px 10px;
+    overflow: auto;
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--yk-code-ink);
+}
+/* In the editor: an error's message at the end of its line, and the line numbers of problem lines. */
+.inline-problem {
+    color: var(--yk-danger) !important;
+    font-style: italic;
+    opacity: 0.9;
+}
+.ln-error {
+    color: var(--yk-danger) !important;
+    font-weight: var(--yk-font-weight-bold);
+}
+.ln-warning {
+    color: var(--yk-warn) !important;
+}
+/* --- the language server's state, quiet in the source tabs' bar ---------------------------------------------------- */
+.lsp-state {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    color: var(--yk-soft);
+}
+.lsp-state.is-failed {
+    color: var(--yk-warn);
+    cursor: pointer;
+}
+.lsp-state.is-failed:hover {
+    background: var(--yk-sunken);
+}
+.lsp-spin {
+    width: 12px;
+    height: 12px;
+}
+
+/* --- a line break a suggestion adds or strikes: a mark at the end of its line (SourceEditor's suggestions) --------- */
+.sg-nl {
+    font-size: 0.85em;
+    padding: 0 1px;
+    margin-left: 1px;
+    border-radius: 2px;
+}
+.sg-nl-ins {
+    color: var(--yk-chip-violet-fg) !important;
+    background: var(--yk-chip-violet-bg);
+}
+.sg-nl-del {
+    color: var(--yk-danger) !important;
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    opacity: 0.85;
+}
+
+/* The reply field at the bottom of an open thread or suggestion: a quiet one-line field until it is used. */
+.cm-reply-field {
+    display: block;
+    width: calc(100% - 26px);
+    margin: 6px 0 0 26px;
+    padding: 5px 9px;
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-sm);
+    background: var(--yk-surface);
+    color: var(--yk-soft);
+    font: inherit;
+    font-size: var(--yk-font-size-sm);
+    text-align: left;
+    cursor: text;
+}
+.cm-reply-field:hover {
+    border-color: var(--yk-line-strong);
+}
+
+/* For screen readers only: a page's heading where the page shows it otherwise (the editor's project name). */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* A code block's language, in the editor: a field at the top right, shown when it has a language or the block holds
+   the caret. */
+.cm-rich pre {
+    position: relative;
+}
+.cm-lang {
+    float: right;
+    margin: -2px -4px 0 8px;
+}
+.cm-lang input {
+    field-sizing: content;
+    min-width: 4ch;
+    max-width: 16ch;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: var(--yk-radius-sm);
+    background: none;
+    font: inherit;
+    font-family: var(--yk-font-family-body);
+    font-size: var(--yk-font-size-xs);
+    color: var(--yk-soft);
+    text-align: right;
+}
+.cm-lang input:hover {
+    border-color: var(--yk-line-strong);
+}
+.cm-lang input:focus {
+    outline: none;
+    border-color: var(--yk-ink);
+    color: var(--yk-ink);
+    text-align: left;
+}
+.cm-lang input::placeholder {
+    color: var(--yk-soft);
+    opacity: 0.7;
+}
+.cm-rich pre:not(.cm-code-here) .cm-lang input:placeholder-shown:not(:focus) {
+    visibility: hidden;
+}
+/* Shiki's token kinds, coloured with the design system's code tokens. */
+.hl-keyword {
+    color: var(--yk-code-keyword);
+}
+.hl-string,
+.hl-link {
+    color: var(--yk-code-string);
+}
+.hl-comment {
+    color: var(--yk-code-comment);
+}
+.hl-constant {
+    color: var(--yk-code-number);
+}
+.hl-function {
+    color: var(--yk-code-function);
+}
+.hl-i {
+    font-style: italic;
+}
+.hl-b {
+    font-weight: var(--yk-font-weight-bold);
+}
+
+/* One comment at any depth. Everything under a comment's name starts at the same x (the gutter); the replies sit
+   beside a line that folds them, and the fold arrow is at the left edge, under the avatar. */
+.cm-node {
+    --gut: 26px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    min-width: 0;
+}
+.cm-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    min-width: 0;
+}
+.cm-author {
+    font-weight: var(--yk-font-weight-bold);
+    font-size: var(--yk-font-size-sm);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cm-when {
+    color: var(--yk-soft);
+    font-size: var(--yk-font-size-xs);
+    white-space: nowrap;
+    flex: none;
+}
+.cm-acts {
+    display: inline-flex;
+    opacity: 0;
+    transition: opacity var(--yk-motion-fast);
+}
+.cm-node:hover:not(:has(.cm-node:hover)) > .cm-head .cm-acts,
+.cm-acts:focus-within,
+.cm-acts:has([aria-expanded='true']),
+.cm-node.is-target > .cm-head .cm-acts {
+    opacity: 1;
+}
+@media (hover: none) {
+    .cm-acts {
+        opacity: 1;
+    }
+}
+.cm-text,
+.cm-edit,
+.cm-reacts,
+.cm-assignee,
+.cm-node > .cm-foot {
+    padding-left: var(--gut);
+}
+.cm-text .cm-body {
+    padding-left: 0;
+    overflow-wrap: anywhere;
+}
+.cm-text.clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.cm-node > .cm-sugg {
+    margin-left: var(--gut);
+}
+.cm-tomb {
+    color: var(--yk-soft);
+    font-style: italic;
+}
+.cm-tomb-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    border: 1px dashed var(--yk-line-strong);
+    box-sizing: border-box;
+    flex: none;
+}
+.cm-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+    min-height: 20px;
+    min-width: 0;
+    margin-top: 2px;
+    font-size: var(--yk-font-size-xs);
+}
+.cm-node > .cm-foot.has-fold {
+    padding-left: 0;
+}
+.cm-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--yk-ink);
+    font: inherit;
+    cursor: pointer;
+}
+.cm-more:hover > span:last-child {
+    text-decoration: underline;
+}
+.cm-chev {
+    display: inline-grid;
+    place-items: center;
+    width: calc(var(--gut) - 6px);
+    height: 20px;
+    border-radius: var(--yk-radius-sm);
+    transform: rotate(-90deg);
+    transition: transform var(--yk-motion-fast) var(--yk-motion-ease);
+}
+.cm-more:hover .cm-chev {
+    background: var(--yk-sunken);
+}
+.cm-more[aria-expanded='true'] .cm-chev {
+    transform: none;
+}
+.cm-faces {
+    display: inline-flex;
+    gap: 2px;
+}
+.cm-last {
+    color: var(--yk-soft);
+    white-space: nowrap;
+}
+.cm-reply {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-weight: var(--yk-font-weight-semibold);
+    color: var(--yk-soft);
+    cursor: pointer;
+}
+.cm-reply:hover,
+.cm-reply[aria-pressed='true'] {
+    color: var(--yk-ink);
+}
+.cm-reply:hover {
+    text-decoration: underline;
+}
+.cm-kids {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+    margin: 4px 0 0 calc(var(--gut) - 17px);
+    padding-left: 10px;
+    border-left: 1px solid var(--yk-line);
+}
+.cm-line {
+    position: absolute;
+    left: -6px;
+    top: 0;
+    bottom: 0;
+    width: 11px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+}
+.cm-line::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background-color var(--yk-motion-fast);
+}
+.cm-line:hover::after {
+    background: var(--yk-ink);
+}
+.cm-compose {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    min-width: 0;
+}
+.cm-compose > .composer {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+.cm-compose > :first-child {
+    margin-top: 6px;
+}
+.cm-edit > .composer {
+    margin-top: 2px;
+}
+/* Deep or narrow: the step per level gets smaller, the line stays. */
+.cm-card,
+.hv-card {
+    container-type: inline-size;
+}
+.cm-kids .cm-kids .cm-kids .cm-kids .cm-kids .cm-kids {
+    margin-left: 2px;
+    padding-left: 5px;
+}
+@container (max-width: 300px) {
+    .cm-node {
+        --gut: 8px;
+    }
+    .cm-kids {
+        margin-left: 5px;
+        padding-left: 6px;
+    }
+    .cm-chev {
+        width: 14px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cm-chev,
+    .cm-acts {
+        transition: none;
+    }
+}
+.composer-tools {
+    position: fixed;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 3px;
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    box-shadow: 0 8px 24px -8px oklch(20% 0.02 260 / 0.25);
+}
+.composer-tools-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--yk-line);
+    margin: 0 3px;
+}
+.composer-format[aria-expanded='true'] {
+    background: var(--yk-sunken);
+    color: var(--yk-ink);
+}
+.cm-body {
+    padding-left: 26px;
+    line-height: 1.45;
+}
+/* The card over commented text: the thread as the Comments panel shows it, floating. */
+.hv-card {
+    position: fixed;
+    z-index: 60;
+    width: 360px;
+    max-width: calc(100vw - 16px);
+    max-height: min(460px, calc(100vh - 16px));
+    overflow: auto;
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    box-shadow:
+        0 12px 32px -8px oklch(20% 0.02 260 / 0.22),
+        0 2px 6px oklch(20% 0.02 260 / 0.08);
+    font-size: var(--yk-font-size-sm);
+    color: var(--yk-ink);
+    animation: hv-pop 0.12s var(--yk-motion-ease);
+}
+.hv-card:focus {
+    outline: none;
+}
+.hv-thread {
+    padding: 8px 10px;
+}
+.hv-thread + .hv-thread {
+    border-top: 1px solid var(--yk-line);
+}
+@keyframes hv-pop {
+    from {
+        opacity: 0;
+        transform: translateY(-2px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hv-card {
+        animation: none;
+    }
+}
+
+/* --- a comment's reactions, its ⋯ menu, its assignee ---------------------------------------------------------------- */
+.cm-reacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+.cm-react {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-pill);
+    background: transparent;
+    color: var(--yk-ink);
+    font: inherit;
+    font-size: var(--yk-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.cm-react:hover {
+    background: var(--yk-sunken);
+}
+.cm-react[aria-pressed='true'] {
+    background: var(--yk-accent-bg);
+    border-color: var(--yk-accent);
+}
+.cm-react-e {
+    font-size: 13px;
+    line-height: 1;
+}
+.cm-assignee {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--yk-soft);
+    font-size: var(--yk-font-size-xs);
+}
+.cm-menu {
+    min-width: 180px;
+    padding: 4px;
+}
+.cm-menu .row-btn:is(:focus-visible, [aria-expanded='true']) {
+    background: var(--yk-sunken);
+    outline: none;
+}
+.row-btn.is-danger {
+    color: var(--yk-danger);
+}
+.row-btn.is-danger .tip-kbd {
+    color: var(--yk-soft);
+}
+.react-pop {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 32px);
+    gap: 2px;
+    padding: 4px;
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    box-shadow: 0 16px 40px -20px oklch(0% 0 0 / 0.45);
+}
+.react-opt {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--yk-radius-sm);
+    background: transparent;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+.react-opt:is(:hover, :focus-visible) {
+    background: var(--yk-sunken);
+    outline: none;
+}
+.react-opt[aria-checked='true'] {
+    background: var(--yk-accent-bg);
+}
+
+/* --- the comment box under text selected in the preview ------------------------------------------------------------ */
+.comment-box {
+    position: fixed;
+    z-index: 70;
+    width: 280px;
+    padding: 6px;
+    background: var(--yk-surface);
+    border: 1px solid var(--yk-line);
+    border-radius: var(--yk-radius-md);
+    box-shadow: 0 16px 40px -20px oklch(0% 0 0 / 0.45);
+}
+.comment-box .composer button.yk-btn--ghost {
+    display: none;
+}

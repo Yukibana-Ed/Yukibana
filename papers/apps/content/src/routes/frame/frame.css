@@ -1,0 +1,362 @@
+/* The preview frame. Colours from @yukibana/design; the pages themselves stay white, as paper. */
+html,
+body {
+    height: 100%;
+    margin: 0;
+    background: var(--yk-bg);
+    overflow: hidden;
+}
+/* Not "body > div": PDF.js measures the smallest font size with a div of its own that it adds to the body, and at
+ * 100% height that read the size as the frame's height, so every text run was set hundreds of times too large, past
+ * the browser's limit on font sizes, and the selection drifted from the glyphs. */
+.frame-root {
+    height: 100%;
+}
+
+.pv-scroll {
+    position: relative;
+    height: 100%;
+    overflow: auto;
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--yk-line-strong) transparent;
+    /* Room for the scroll bar whether or not the pages need it: a fit of the width stays one when they come to. */
+    scrollbar-gutter: stable;
+    /* One finger scrolls; two fingers are the viewer's (they zoom the pages, not the browser the whole app). */
+    touch-action: pan-x pan-y;
+}
+
+.pv-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0 40px;
+    width: max-content;
+    min-width: 100%;
+}
+
+.pv-page {
+    position: relative;
+    flex: none;
+    /* Paper is light in either theme, so the highlights on it take the light theme's colours. */
+    color-scheme: light;
+    background: #fff;
+    /* Its own stacking context: the highlights multiply with this page and nothing behind it. */
+    isolation: isolate;
+    box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--yk-ink) 8%, transparent),
+        0 1px 3px color-mix(in oklab, var(--yk-ink) 10%, transparent),
+        0 6px 18px color-mix(in oklab, var(--yk-ink) 6%, transparent);
+}
+.pv-page > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.pv-layer,
+.pv-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+/* Every highlight multiplies with the page under it: the paper around the glyphs takes its colour, while the ink,
+ * black times anything, stays as dark as it was. A plain translucent layer would wash the glyphs out instead. */
+.pv-marks,
+.pv-sel {
+    z-index: 1;
+    mix-blend-mode: multiply;
+}
+.pv-sel {
+    z-index: 2;
+}
+.pv-decor {
+    z-index: 4;
+}
+
+/* Highlights drawn from SyncTeX boxes and from the selection: rounded, merged per line, like a code editor's. */
+.pv-hl,
+.pv-sel-rect,
+.pv-flash {
+    position: absolute;
+    border-radius: 3px;
+}
+.pv-hl-comment {
+    background: color-mix(in oklab, var(--yk-chip-yellow-bg) 85%, transparent);
+}
+.pv-hl-active {
+    background: var(--yk-chip-yellow-bg);
+    box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--yk-chip-yellow-fg) 55%, transparent);
+}
+.pv-hl-suggestion {
+    background: color-mix(in oklab, var(--yk-chip-violet-bg) 85%, transparent);
+}
+.pv-hl-mirror {
+    background: color-mix(in oklab, var(--yk-chip-blue-bg) 70%, transparent);
+}
+.pv-sel-rect {
+    background: var(--yk-chip-blue-bg);
+}
+.pv-flash {
+    background: color-mix(in oklab, var(--yk-accent) 22%, transparent);
+    animation: pv-flash 900ms var(--yk-motion-ease, ease-out) forwards;
+}
+@keyframes pv-flash {
+    0% {
+        opacity: 0;
+    }
+    15% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+/* The cursor's line: a straight bar in the pane's margin, left of the page. */
+.pv-locator {
+    position: absolute;
+    /* In the page's own margin: a page fitted to the view's width has no room beside it. */
+    left: 4px;
+    width: 3px;
+    background: var(--yk-accent);
+    transition:
+        top var(--yk-motion-fast, 120ms) ease,
+        height var(--yk-motion-fast, 120ms) ease;
+}
+
+/* Someone else's place: their avatar as the app's presence shows it, ringed in the colour of their cursor. */
+.pv-presence {
+    position: absolute;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    translate: 0 -50%;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: var(--yk-font-weight-bold) 8px / 1 var(--yk-font-family-body);
+    color: oklch(from var(--yk-chip-grey-fg) l 0.1 var(--hue));
+    background: oklch(from var(--yk-chip-grey-bg) l 0.06 var(--hue));
+    box-shadow:
+        0 0 0 1.5px var(--yk-surface),
+        0 0 0 3px oklch(55% 0.15 var(--hue));
+}
+.pv-presence img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* PDF.js's text layer, as its viewer styles it, minus the browser's own selection colour. */
+.textLayer {
+    position: absolute;
+    text-align: initial;
+    inset: 0;
+    overflow: clip;
+    opacity: 1;
+    line-height: 1;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    z-index: 3;
+    --min-font-size: 1;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+/* A stretch of a run laid out on its glyphs (fit.ts): in the run's line, placed and spaced there. */
+.textLayer span.pv-piece {
+    position: static;
+}
+.textLayer .markedContent {
+    display: contents;
+}
+.textLayer ::selection {
+    background: transparent;
+    color: transparent;
+}
+.textLayer br::selection {
+    background: transparent;
+}
+.textLayer .endOfContent {
+    display: block;
+    position: absolute;
+    inset: 100% 0 0;
+    z-index: 0;
+    cursor: default;
+    user-select: none;
+}
+.textLayer.selecting .endOfContent {
+    top: 0;
+}
+
+/* Printing (`Viewer.print`): only the sheets, one page image each, on paper the size of the document's pages. */
+.pv-print {
+    display: none;
+}
+@media print {
+    html,
+    body {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+    body > :not(.pv-print) {
+        display: none !important;
+    }
+    .pv-print {
+        display: block;
+    }
+    .pv-print img {
+        display: block;
+        break-after: page;
+    }
+    .pv-print img:last-child {
+        break-after: auto;
+    }
+}
+
+/* Links of the document: a tint over the one under the pointer; with Ctrl (⌘) held, a click follows it. */
+.pv-link-hover {
+    position: absolute;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--yk-accent) 12%, transparent);
+    box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--yk-accent) 60%, transparent);
+}
+.pv-scroll.pv-on-link.pv-following,
+.pv-scroll.pv-on-link.pv-following .textLayer span {
+    cursor: pointer;
+}
+
+/* What a link points to, in a card under it. */
+.pv-link-card {
+    position: fixed;
+    z-index: 30;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--yk-surface);
+    /* No border: the shadow alone sets it off. */
+    border-radius: var(--yk-radius-md);
+    box-shadow:
+        0 12px 32px -8px oklch(20% 0.02 260 / 0.22),
+        0 2px 6px oklch(20% 0.02 260 / 0.08);
+    font-family: var(--yk-font-family-body);
+    font-size: var(--yk-font-size-sm);
+    color: var(--yk-ink);
+    animation: pv-link-pop 0.12s var(--yk-motion-ease, ease-out);
+}
+.pv-link-card[hidden] {
+    display: none;
+}
+/* Only a fade: the card never moves once it shows. */
+@keyframes pv-link-pop {
+    from {
+        opacity: 0;
+    }
+}
+.pv-link-pic {
+    display: block;
+    /* Paper stays white, as on the pages. */
+    background: #fff;
+}
+.pv-link-preview,
+.pv-link-entry {
+    cursor: pointer;
+}
+.pv-link-preview:hover .pv-link-pic {
+    filter: brightness(0.985);
+}
+.pv-link-entry:hover {
+    background: var(--yk-sunken);
+}
+.pv-link-url {
+    padding: 6px 10px;
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--yk-accent-strong);
+    cursor: pointer;
+}
+.pv-entry-open {
+    border: 1px solid var(--yk-line);
+    background: var(--yk-surface);
+    color: var(--yk-ink);
+    font: inherit;
+    font-size: var(--yk-font-size-xs);
+    padding: 1px 8px;
+    border-radius: var(--yk-radius-pill);
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pv-entry-open:hover {
+    border-color: var(--yk-line-strong);
+}
+/* A cited work: its entry only, with a button for its DOI. */
+.pv-link-entry {
+    width: 340px;
+    padding: 9px 11px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.pv-entry-authors,
+.pv-entry-venue {
+    color: var(--yk-soft);
+}
+.pv-entry-title {
+    font-weight: var(--yk-font-weight-semibold);
+    line-height: 1.35;
+}
+.pv-entry-line {
+    line-height: 1.45;
+}
+.pv-entry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+/* The part of a page zoomed far in drawn at the screen's density, placed by the viewer in fractions of the page. */
+.pv-page > canvas.pv-detail,
+.pv-page > canvas.pv-reserve {
+    inset: auto;
+}
+
+/* Shown only while a zoom in goes on (see the viewer's `RESERVE`). */
+.pv-page > canvas.pv-reserve {
+    visibility: hidden;
+}
+
+.pv-pages.is-zooming-in > .pv-page > canvas.pv-reserve {
+    visibility: visible;
+}
