@@ -625,6 +625,7 @@ test('a light-v release is published only once every asset is attached', () => {
     assert.ok(run.indexOf('--draft=false') > run.indexOf('gh release create'), 'published after the draft is made');
     assert.match(String(publish.if), ON_TAG);
     assert.doesNotMatch(String(publish.if), /refs\/heads\//, 'a branch push publishes no release');
+    assert.ok([publish.needs].flat().includes('verify'), 'a tag publishes only a commit of main (the verify job)');
 });
 
 test('main deploys on a push and after its packs are stored, one deploy at a time, and builds no slow pack to do it', () => {
@@ -641,6 +642,7 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     assert.deepEqual(after.types, ['completed']);
     assert.deepEqual(after.branches, ['main']);
     const deploy = /** @type {Job & { concurrency?: Record<string, unknown>, environment?: Record<string, string> }} */ (releaseWorkflow.jobs.deploy);
+    assert.match(String(deploy.if), /^\$\{\{ github\.repository == 'Yukibana-Ed\/Yukibana' && \(/, 'only this repository deploys');
     assert.match(String(deploy.if), ON_TAG);
     assert.match(String(deploy.if), /github\.ref == 'refs\/heads\/main'/);
     assert.match(String(deploy.if), /github\.event_name == 'push'/, 'a run by hand deploys nothing');
@@ -649,14 +651,22 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     // say, deploys nothing either.
     const ofAPush = /github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository/;
     assert.match(String(deploy.if), ofAPush);
-    // A tag goes live only when main has its commit.
-    const ancestor = stepsOf(deploy).find((s) => s.name === 'A tag deploys only a commit of main');
-    assert.ok(ancestor, 'the deploy job checks a tag is on main');
+    // A tag is built, published and deployed only when main has its commit:
+    // the verify job, which every other job needs, directly or through packs.
+    const verify = /** @type {Job} */ (releaseWorkflow.jobs.verify);
+    assert.equal(verify.if, undefined, 'the verify job runs for every event');
+    const ancestor = stepsOf(verify).find((s) => s.name === 'A tag publishes and deploys only a commit of main');
+    assert.ok(ancestor, 'the verify job checks a tag is on main');
     assert.equal(ancestor.if, "startsWith(github.ref, 'refs/tags/')");
     assert.match(String(ancestor.run), /git fetch [^\n]*--unshallow origin \+refs\/heads\/main:refs\/remotes\/origin\/main/);
     assert.match(String(ancestor.run), /if ! git merge-base --is-ancestor HEAD origin\/main; then[^]*exit 1/);
-    const steps = stepsOf(deploy).map((s) => s.name);
-    assert.ok(steps.indexOf('A tag deploys only a commit of main') < steps.indexOf('Deploy'), 'checked before the deploy');
+    for (const name of ['packs', 'publish', 'deploy']) {
+        assert.ok([releaseWorkflow.jobs[name]?.needs].flat().includes('verify'), `job ${name} needs verify`);
+    }
+    // Without the environment's secrets a deploy fails: it never passes having deployed nothing.
+    const run = String(stepsOf(deploy).find((s) => s.name === 'Deploy')?.run);
+    assert.match(run, /if \[ -z "\$CLOUDFLARE_API_TOKEN" \] \|\| \[ -z "\$CLOUDFLARE_ACCOUNT_ID" \]; then[^]*?exit 1\n\s*fi/);
+    assert.doesNotMatch(run, /exit 0/);
     assert.deepEqual(deploy.concurrency, { group: 'light-deploy', 'cancel-in-progress': false });
     assert.equal(deploy.environment?.name, 'light');
     // A deploy's packs run takes stored builds; a tag's does not.

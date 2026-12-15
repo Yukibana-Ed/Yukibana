@@ -196,8 +196,9 @@ never linked into the pack. Its header has the glossary and the pin rule.
   Environments), the secrets `CLOUDFLARE_API_TOKEN` (a token that may edit
   Workers scripts and R2 storage of the account) and `CLOUDFLARE_ACCOUNT_ID`,
   and the environment's deployment branches must allow `main` as well as
-  `light-v*` tags. Without the secrets the deploy job warns and deploys
-  nothing.
+  `light-v*` tags. Without the secrets the deploy job fails; it runs only
+  in Yukibana-Ed/Yukibana. A tag is published and deployed only when main
+  contains its commit (the workflow's `verify` job).
 
 `serve.py` sends `Cross-Origin-Opener-Policy` and
 `Cross-Origin-Embedder-Policy`, and the `.br` or `.gz` sibling of a file
