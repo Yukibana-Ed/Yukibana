@@ -11,11 +11,15 @@
 # built from that commit: changing the GraalVM means naming a new release
 # there, and the merge that does so makes it. Pushing that tag does the
 # same. "Run workflow" builds it as a draft instead, which nobody else sees
-# until it is published from its page. A release of that name that exists
-# already is left alone, and the run fails saying so: a release that
-# build.sh pins by hash is never replaced. A push to main also finds it in
-# the old repository (pack-store.sh legacy-repo: tothambrus11/yukibana-cloud,
-# where Light was until it moved here), and builds nothing then.
+# until it is published with `gh release edit <tag> --draft=false
+# --latest=false`, as the run's summary says (from its page, publishing
+# makes it the latest release unless that box is cleared). A release of
+# that name that exists already is left alone, and the run fails saying
+# so: a release that build.sh pins by hash is never replaced. Only gh's
+# "release not found" counts as none; any other error fails the run. A
+# push to main also finds it in the old repository (pack-store.sh
+# legacy-repo: tothambrus11/yukibana-cloud, where Light was until it moved
+# here), and builds nothing then.
 #
 # The release is never this repository's latest: the IDE's updater and its
 # electron-builder read releases/latest, which must stay the IDE's.
@@ -25,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: Make the release a draft (publish it from its page afterwards)
+        description: Make the release a draft (publish it with gh release edit <tag> --draft=false --latest=false)
         type: boolean
         default: true
   push:
@@ -81,8 +85,18 @@ jobs:
             legacy=$(light/scripts/pack-store.sh legacy-repo)
             [ -z "$legacy" ] || repos+=("$legacy")
           fi
+          # Only "release not found" (a 404, gh's ErrReleaseNotFound) means
+          # there is none: any other error stops the run rather than build
+          # and release what may exist.
           for repo in "${repos[@]}"; do
-            if gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
+            if ! out=$(gh release view "$TAG" --repo "$repo" --json tagName 2>&1); then
+              if [ "$out" = "release not found" ]; then
+                echo "release $TAG is not in $repo"
+                continue
+              fi
+              echo "::error::could not tell whether $repo has the release $TAG: $out" >&2
+              exit 1
+            else
               if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
                 echo "release $TAG exists in $repo; nothing to do"
                 echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -131,3 +145,7 @@ jobs:
             --title "Kotlin pack: GraalVM Community with Web Image ($TAG)" --notes-file notes.md \
             "${as_draft[@]}" --latest=false \
             ./*.tar.gz SOURCES.txt SHA256SUMS
+          if [ "$DRAFT" = true ]; then
+            # Publishing a draft from its page makes it the latest release unless that box is cleared.
+            echo "Draft release $TAG: publish it with \`gh release edit $TAG --repo $GITHUB_REPOSITORY --draft=false --latest=false\`, not from its page, which would make it this repository's latest release (the IDE's)." >> "$GITHUB_STEP_SUMMARY"
+          fi

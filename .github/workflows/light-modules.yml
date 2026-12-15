@@ -7,9 +7,10 @@
 # release of that tag, with the two .tgz files as its assets, once the tag
 # names the version both package.json files carry (the modules are released
 # together: the runtime depends on the protocol beside it). The release is
-# never the repository's latest, which stays Light's own (light-v*). Until a
-# registry is chosen (the plan's D12: npm under @yukibana is recommended),
-# a host installs both tarballs from the release by URL.
+# never the repository's latest, which is the IDE's (its updater reads
+# releases/latest). Until a registry is chosen (the plan's D12: npm under
+# @yukibana is recommended), a host installs both tarballs from the release
+# by URL.
 # Run by hand (Actions, "Run workflow"), it only uploads the tarballs as the
 # run's artifact yukibana-modules-<run number>.
 #
@@ -125,7 +126,7 @@ jobs:
           # A draft first, with both tarballs, then published: with release
           # immutability on (light/scripts/protect-releases.sh), publishing
           # is what locks the assets and the tag, so it comes last. Never
-          # the latest release, which is Light's own.
+          # the latest release, which is the IDE's.
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --latest=false \
             --title "Yukibana Light modules $version" --notes-file notes.md \
             "modules/yukibana-protocol-$version.tgz" "modules/yukibana-runtime-$version.tgz"

@@ -11,7 +11,9 @@
 # holds the pins): a release is public and stays, so making one is a
 # person's decision. With "draft" (the default) the release is made as a
 # draft, which nobody else sees and build.sh cannot download from yet;
-# publishing it is one click on its page. A release of that name that
+# publish it with `gh release edit <tag> --draft=false --latest=false`, as
+# the run's summary says, not from its page, where publishing makes it the
+# latest release unless that box is cleared. A release of that name that
 # exists already is left alone, and the run fails saying so. It is never
 # this repository's latest release, which stays the IDE's (its updater reads
 # releases/latest).
@@ -26,7 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: Make the release a draft (publish it from its page afterwards)
+        description: Make the release a draft (publish it with gh release edit <tag> --draft=false --latest=false)
         type: boolean
         default: true
   push:
@@ -131,3 +133,7 @@ jobs:
             --title "Haskell pack inputs (runs $ROOTFS_RUN, $TOOLS_RUN)" --notes-file notes.md \
             "${as_draft[@]}" --latest=false \
             haskell-ghc-rootfs.zip haskell-ghc-tools.zip
+          if [ "$DRAFT" = true ]; then
+            # Publishing a draft from its page makes it the latest release unless that box is cleared.
+            echo "Draft release $TAG: publish it with \`gh release edit $TAG --repo $GITHUB_REPOSITORY --draft=false --latest=false\`, not from its page, which would make it this repository's latest release (the IDE's)." >> "$GITHUB_STEP_SUMMARY"
+          fi

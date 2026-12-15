@@ -165,7 +165,9 @@ the release workflow does that itself. Artifacts are kept 90 days. To keep
 the pinned inputs past that, `.github/workflows/light-haskell-inputs-release.yml`
 (run by hand, a draft by default) checks both artifacts against the pins
 and attaches them to a GitHub release named `haskell-inputs-<rootfs
-run>-<tools run>` (`INPUTS_RELEASE`); once that release is published,
+run>-<tools run>` (`INPUTS_RELEASE`); once that release is published
+(a draft with `gh release edit <tag> --draft=false --latest=false`, never
+from its page, which would make it the repository's latest release),
 `build.sh` given no artifact downloads them from it (sha256-checked the
 same way), and the release workflow falls back to it when an artifact has
 expired. Without the release, a pin older than 90 days needs the workflow
