@@ -26,8 +26,9 @@ repositories through assignments, Light and Papers become one workbench, and
 live scratch has separate edit and view links.
 
 Revised 2026-12-16 with Ambrus's decision on origins: Light, Papers and the
-cloud's pages move to one app origin, and untrusted code to one run site on
-`yukibana.run`.
+cloud's pages move to one app origin, and untrusted code to one run site,
+`user-content.yukibana.run` (not bare `yukibana.run`, which is too easily
+confused with `yukibana.dev`).
 
 ## Where we are
 
@@ -54,9 +55,9 @@ cloud's pages move to one app origin, and untrusted code to one run site on
   Languages and document engines are packs. Papers alone is the workbench
   with document packs and no education code.
 - **One app origin** for Light, Papers and the cloud's pages; its hostname
-  is to be chosen. **One run site** on `yukibana.run` runs untrusted code for
-  all of them, in place of `light.yukibana.run` and
-  `user-content-papers.yukibana.run`. Products can still deploy as separate
+  is to be chosen. **One run site,** `user-content.yukibana.run`, runs
+  untrusted code for all of them: Light's execution frame starts there, and
+  it replaces `user-content-papers.yukibana.run`. Products can still deploy as separate
   Workers, on path routes of one hostname. The old hostnames redirect,
   keeping the URL fragment; what browsers stored on the old origins is not
   carried over.
@@ -98,7 +99,7 @@ relays terminal text without storing it.
    domain, which holds no login and no cookie:
    - Light starts every pack worker (language servers, runners, explorers,
      the debugger) in its **execution frame**, a hidden frame on
-     `light.yukibana.run`. Light's own origin can therefore hold the login.
+     `user-content.yukibana.run`. Light's own origin can therefore hold the login.
    - A web project's preview is a page of the run site too, no longer a
      `srcdoc` on Light's page.
    - Papers compiles in `user-content-papers.yukibana.run`, as today.
@@ -124,7 +125,7 @@ relays terminal text without storing it.
 ```text
 cloud.yukibana.dev        core routes (sign-in, accounts, repositories, grants, links, GitHub App) + courses
 light.yukibana.dev        Light: editor, login token, IndexedDB copies, outbox, the socket to the room
-  └─ light.yukibana.run   execution frame and web preview: every pack worker and program; no login, no cookie
+  └─ user-content.yukibana.run   execution frame and web preview: every pack worker and program; no login, no cookie
 papers.yukibana.dev       Papers: editor and review; holds the Papers session
   └─ user-content-papers.yukibana.run   compilers, language server, preview; no token
 rooms (Durable Objects)   one per branch of a repository (a cloud repository has one); Yjs 14 text + review
@@ -153,7 +154,7 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
     the CLI) always asks, since any local user can listen on a port.
 - **Light keeps its token in its own storage** (IndexedDB) and calls the
   API with a bearer token, never a cookie. Nothing Light runs for a project
-  can reach that storage: it runs on `light.yukibana.run`. The cloud's own
+  can reach that storage: it runs on `user-content.yukibana.run`. The cloud's own
   cookies stay `SameSite=Lax` or `Strict`, never `None`, because `None`
   cookies are sent even from another site.
 - **Client tokens do less than a session:** the API checks the token's
@@ -694,7 +695,8 @@ before Light holds a login.
 - **Runtime:** `WorkerFrame`, `RemoteWorker` and `frameTransport` in
   `@yukibana/runtime`, the frame's messages in `@yukibana/protocol`, and
   `light/frame/`, from the prototype.
-- **Run site:** `light.yukibana.run` on its own Worker, with its headers,
+- **Run site:** `user-content.yukibana.run` on its own Worker (never
+  `light.yukibana.run`: the frame starts on the one run site), with its headers,
   its CSP, the allowlist, and the packs served from there.
 - **Run site service worker,** with the chunked verified cache, the frame's
   "cache this pack" request for Make available offline, and the web
@@ -726,8 +728,8 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 ### 7. Repository mode in one workbench
 
 - **One origin:** Light, Papers and the cloud's pages move to the app origin
-  (hostname to be chosen), and the run site becomes one site on
-  `yukibana.run` in place of `light.yukibana.run` and
+  (hostname to be chosen), and Papers' content frame moves to
+  `user-content.yukibana.run`, in place of
   `user-content-papers.yukibana.run`. Each product can stay a separate
   Worker on path routes. The old hostnames redirect, keeping the URL
   fragment, so `#project=` links still open; browser storage on the old
@@ -873,8 +875,10 @@ from R2 and cached by Cloudflare.
   Light deploy with the repository's `production` and `preview`
   environments, and Light from `main` only (Ambrus, 2026-12-16).
 - Light, Papers and the cloud's pages move to one app origin, whose hostname
-  is to be chosen. Untrusted code runs on one run site on `yukibana.run`,
-  which replaces `light.yukibana.run` and `user-content-papers.yukibana.run`.
+  is to be chosen. Untrusted code runs on one run site,
+  `user-content.yukibana.run` (not bare `yukibana.run`, easily confused
+  with `yukibana.dev`), which replaces `user-content-papers.yukibana.run`;
+  Light's frame starts there directly.
   Products can deploy as separate Workers on path routes of one hostname.
   The old hostnames only redirect, keeping the URL fragment; browser storage
   on the old origins is not handed over (Ambrus, 2026-12-16).
