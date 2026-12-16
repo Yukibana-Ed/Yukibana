@@ -8,15 +8,15 @@ import { FileService } from '@theia/filesystem/lib/browser/file-service.js';
 import { FileStat } from '@theia/filesystem/lib/common/files.js';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { matcher } from '@yukibana/client/lib/glob';
+import { YukibanaPluginViewCatalog } from '@yukibana/ide-ext/lib/browser/yukibana-plugin-view-registry';
 import { ControlServices } from './controls/common';
-import { CustomPluginViewRegistry } from './plugin-view-registry';
 
 @injectable()
 export class ConfigEditorServices implements ControlServices {
     @inject(WorkspaceService) protected readonly workspace!: WorkspaceService;
     @inject(FileService) protected readonly fileService!: FileService;
     @inject(FileDialogService) protected readonly fileDialog!: FileDialogService;
-    @inject(CustomPluginViewRegistry) protected readonly viewRegistry!: CustomPluginViewRegistry;
+    @inject(YukibanaPluginViewCatalog) protected readonly viewCatalog!: YukibanaPluginViewCatalog;
 
     async matchGlob(pattern: string): Promise<string[]> {
         const m = matcher([pattern]);
@@ -58,9 +58,9 @@ export class ConfigEditorServices implements ControlServices {
     viewIds(kind: 'views' | 'containers'): { id: string; label: string }[] {
         switch (kind) {
             case 'views':
-                return this.viewRegistry.listViews();
+                return this.viewCatalog.listViews().map(view => ({ id: view.id, label: view.name }));
             case 'containers':
-                return this.viewRegistry.listContainers();
+                return this.viewCatalog.listContainers().map(container => ({ id: container.id, label: container.title }));
         }
     }
 }
