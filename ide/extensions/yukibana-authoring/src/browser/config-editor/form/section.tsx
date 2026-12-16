@@ -45,6 +45,8 @@ export class Section extends React.Component<SectionProps, SectionState> {
     protected renderFieldRow(field: FieldDescriptor): React.ReactNode {
         const value = getAt(this.props.values, field.path);
         const problems = this.props.problems.get(field.key) ?? [];
-        return <FieldRow key={`row-${field.key}`} services={this.props.services} onChange={v => this.props.onChange(field.path, v)} field={field} value={value} problems={problems} />;
+        return (
+            <FieldRow key={`row-${field.key}`} services={this.props.services} onChange={v => this.props.onChange(field.path, v)} field={field} value={value} problems={problems} />
+        );
     }
 }

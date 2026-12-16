@@ -44,12 +44,7 @@ export const FlagsEditor = (props: FlagsEditorProps): React.ReactNode => {
                         {labels.get(id) ?? id}
                         {labels.has(id) && <span className='config-control-note'> {id}</span>}
                     </label>
-                    <button
-                        type='button'
-                        className='theia-button secondary config-icon-button'
-                        title={nls.localizeByDefault('Remove')}
-                        onClick={() => remove(id)}
-                    >
+                    <button type='button' className='theia-button secondary config-icon-button' title={nls.localizeByDefault('Remove')} onClick={() => remove(id)}>
                         <span className='codicon codicon-close' />
                     </button>
                 </div>

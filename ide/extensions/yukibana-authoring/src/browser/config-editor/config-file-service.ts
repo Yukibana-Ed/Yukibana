@@ -82,11 +82,7 @@ export class ConfigFileService implements FrontendApplicationContribution {
         const create = nls.localize('yukibana/authoring/configEditor/create', 'Create');
         const never = nls.localizeByDefault("Don't Show Again");
         const answer = await this.messages.info(
-            nls.localize(
-                'yukibana/authoring/configEditor/createOffer',
-                'This folder has no {0}. Create one to configure it as an assignment?',
-                SRC_CONFIG_FILE,
-            ),
+            nls.localize('yukibana/authoring/configEditor/createOffer', 'This folder has no {0}. Create one to configure it as an assignment?', SRC_CONFIG_FILE),
             create,
             never,
         );
