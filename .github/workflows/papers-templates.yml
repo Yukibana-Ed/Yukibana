@@ -9,7 +9,7 @@
 # Daily, and on a push to main that changes how they are made; by hand too (Actions, Templates, Run workflow). Without
 # them the Typst Universe tab makes its list itself, slowly, and the TeX Live tab is empty.
 #
-# Secrets, on the `papers-production` environment (as Deploy): CLOUDFLARE_API_TOKEN (R2 Storage: Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Secrets, on the `production` environment (as Deploy): CLOUDFLARE_API_TOKEN (R2 Storage: Edit) and CLOUDFLARE_ACCOUNT_ID.
 name: Papers templates
 
 on:
@@ -38,7 +38,7 @@ jobs:
     if: github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: papers-production
+    environment: production
     defaults:
       run:
         working-directory: papers
@@ -72,7 +72,7 @@ jobs:
     if: github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    environment: papers-production
+    environment: production
     defaults:
       run:
         working-directory: papers

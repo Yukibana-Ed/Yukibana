@@ -30,8 +30,9 @@ request: `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`
 ## Deploying
 
 Only from CI: every merge to `main` that changes `papers/` deploys the Workers (`.github/workflows/papers-deploy.yml`),
-and every pull request from this repository gets a preview pair once a maintainer approves the `papers-preview`
-environment (`.github/workflows/papers-preview.yml`).
+and every pull request from this repository gets a preview pair once a maintainer approves the `preview` environment
+(`.github/workflows/papers-preview.yml`). The secrets are on the repository's `production` and `preview` environments,
+which every product's deploys use.
 
 ## Licence
 

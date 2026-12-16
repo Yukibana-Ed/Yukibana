@@ -668,7 +668,9 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     assert.match(run, /if \[ -z "\$CLOUDFLARE_API_TOKEN" \] \|\| \[ -z "\$CLOUDFLARE_ACCOUNT_ID" \]; then[^]*?exit 1\n\s*fi/);
     assert.doesNotMatch(run, /exit 0/);
     assert.deepEqual(deploy.concurrency, { group: 'light-deploy', 'cancel-in-progress': false });
-    assert.equal(deploy.environment?.name, 'light');
+    // The repository's one production environment, which the cloud's and
+    // Papers' deploys use too.
+    assert.equal(deploy.environment?.name, 'production');
     // A deploy's packs run takes stored builds; a tag's does not.
     const packs = /** @type {Job} */ (releaseWorkflow.jobs.packs);
     assert.equal(packs.with?.upload, true);

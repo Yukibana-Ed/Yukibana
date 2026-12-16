@@ -33,9 +33,9 @@
 #    on the first-parent line of --edits-from (default: HEAD, the branch as it was), cherry-picked in order. A commit
 #    that no longer applies stops the script with git's conflict: resolve it, `git cherry-pick --continue`, and push.
 # 5. The check (.github/scripts/import-check.mts, which ci.yml runs too) fails on anything the import left that names
-#    the old repositories' arrangement: a line of Papers' workflows (its repository guard, the root's setup action, the
-#    environments production and preview, a working directory outside papers/); a path filter, local `uses:`,
-#    hashFiles(), artifact or cache path, or run step of Papers' workflows and actions outside papers/; a file left
+#    the old repositories' arrangement: a line of Papers' workflows (its repository guard, the root's setup action, a
+#    working directory outside papers/); a path filter, local `uses:`, hashFiles(), artifact or cache path, or run step
+#    of Papers' workflows and actions outside papers/; a file left
 #    under papers/.github/; a file of Light's outside what steps 2 and 3 place. Newer upstream commits can bring such
 #    things in past the hand edits: fix them in a new hand edit on top. It also prints what Light's .gitignore and
 #    .github/dependabot.yml have that ours, kept in step 2, lack.

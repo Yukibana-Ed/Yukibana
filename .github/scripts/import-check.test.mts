@@ -23,7 +23,7 @@ describe("Papers' workflows", () => {
         expect(repositoryFindings(root, tracked)).toEqual([]);
     });
 
-    test('a guard on the old repository, the root setup action, a cloud environment and a directory outside papers/ are found', () => {
+    test('a guard on the old repository, the root setup action and a directory outside papers/ are found, and the environments are not', () => {
         const text = [
             'jobs:',
             '  deploy:',
@@ -46,12 +46,12 @@ describe("Papers' workflows", () => {
             '      url: https://example.com',
             '    name: production',
             '  fine:',
-            '    environment: papers-production',
+            '    environment: production',
             '    defaults:',
             '      run:',
             '        working-directory: papers',
         ].join('\n');
-        expect(workflowFindings('papers-x.yml', text).map(f => f.at)).toEqual(['3', '5', '8', '10', '18']);
+        expect(workflowFindings('papers-x.yml', text).map(f => f.at)).toEqual(['3', '8', '10']);
     });
 });
 

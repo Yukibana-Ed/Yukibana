@@ -1,8 +1,8 @@
 # Uploads a pull request's Papers Workers, which CI's Papers check job (papers-ci.yml, called by ci.yml) built and
 # bundled without any secret, as preview versions, and comments their URLs on the pull request. It runs main's copy of
-# this file (workflow_run), never the pull request's, and only after a maintainer approves the `papers-preview`
-# environment: a Cloudflare token cannot be limited to uploads. Its secrets there: CLOUDFLARE_API_TOKEN and
-# CLOUDFLARE_ACCOUNT_ID.
+# this file (workflow_run), never the pull request's, and only after a maintainer approves the `preview` environment
+# (the cloud's preview.yml uses it too): a Cloudflare token cannot be limited to uploads. Its secrets there:
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 #
 # Each preview pair is self-contained: the app's preview embeds the content origin's preview of the same pull request.
 name: Papers preview
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
-      name: papers-preview
+      name: preview
       url: ${{ steps.upload.outputs.web }}
     permissions:
       actions: read

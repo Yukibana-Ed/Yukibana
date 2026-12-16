@@ -3,13 +3,13 @@
 # jobs" on its run); a run whose commit is older than the last successful deploy's refuses, so a re-run of an old run
 # cannot put an old Worker back. The run's title, "Deploy <sha>", is how that guard finds the last commit deployed.
 #
-# On every push to main of Yukibana-Ed/Yukibana that changes papers/ or this workflow (a fork has no papers-production
+# On every push to main of Yukibana-Ed/Yukibana that changes papers/ or this workflow (a fork has no production
 # environment), and never by hand: main moves only by merging a pull request whose ci-ok passed.
 #
-# The secrets are on the `papers-production` environment (Settings, Environments):
+# The secrets are on the `production` environment (Settings, Environments), which every product's deploy uses:
 #   CLOUDFLARE_API_TOKEN    a token that can deploy the yukibana-papers and yukibana-papers-content Workers and add
 #                           their custom domains in the yukibana.dev and yukibana.run zones, and create the R2 bucket
-#                           yukibana-papers-assets (Workers R2 Storage: Edit)
+#                           yukibana-papers-assets (Workers R2 Storage: Edit), besides what the cloud and Light need
 #   CLOUDFLARE_ACCOUNT_ID   the Cloudflare account they are in
 # The app's own secrets are Worker secrets, set once in Cloudflare (Workers, yukibana-papers, Settings, Variables and
 # Secrets) and not touched here: GITHUB_CLIENT_SECRET (the GitHub App's client secret) and SESSION_KEY (32 random bytes,
@@ -46,7 +46,7 @@ jobs:
       contents: read
       actions: read
     environment:
-      name: papers-production
+      name: production
       url: https://papers.yukibana.dev
     steps:
       - name: Not older than the last deploy

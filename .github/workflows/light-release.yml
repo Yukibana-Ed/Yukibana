@@ -324,10 +324,11 @@ jobs:
   # A light-v* tag or a deploy from main goes live at
   # https://light.yukibana.dev (light/deploy): the archive's build/ is the
   # Worker's assets, and the pack files too big for an asset go to its R2
-  # bucket first. The token is the "light" environment's secret, so only
-  # this job sees it; without one, the job fails: a deploy that silently
-  # deploys nothing would look like a deploy. Only in this repository: a
-  # fork's run has no secrets and deploys nothing. The group spans
+  # bucket first. The token is the production environment's secret, which
+  # the cloud's and Papers' deploys use too, so only this job sees it;
+  # without one, the job fails: a deploy that silently deploys nothing
+  # would look like a deploy. Only in this repository: a fork's run has no
+  # secrets and deploys nothing. The group spans
   # every ref, so a tag's deploy and a branch's never run at once; a running
   # deploy is never cancelled, as one stopped between the bucket and
   # `wrangler deploy` would leave blobs nothing names yet, harmless but
@@ -343,7 +344,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
-      name: light
+      name: production
       url: https://light.yukibana.dev
     concurrency:
       group: light-deploy
@@ -376,7 +377,7 @@ jobs:
       - name: Deploy
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::no CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the light environment: not deployed" >&2
+            echo "::error::no CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the production environment: not deployed" >&2
             exit 1
           fi
           mv "$RUNNER_TEMP/release/yukibana-light/build" app/build

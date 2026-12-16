@@ -15,7 +15,7 @@
 # with `engine` for a new texlyre-busytex, or with `texlive` and a new snapshot name for a newer TeX Live. The TeX Live
 # part installs TeX Live from CTAN (about 3 GB without documentation and sources) and takes 30 to 60 minutes.
 #
-# Secrets, on the `papers-production` environment:
+# Secrets, on the `production` environment:
 #   CLOUDFLARE_ACCOUNT_ID       the account of the bucket (the S3 endpoint is <account>.r2.cloudflarestorage.com)
 #   R2_ACCESS_KEY_ID            an R2 API token's S3 credentials, Object Read & Write on yukibana-papers-assets only
 #   R2_SECRET_ACCESS_KEY
@@ -66,7 +66,7 @@ jobs:
     if: github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    environment: papers-production
+    environment: production
     defaults:
       run:
         working-directory: papers

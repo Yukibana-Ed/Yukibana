@@ -6,8 +6,8 @@
 //
 // It fails, naming file and line or step:
 // - on a line of Papers' workflows (.github/workflows/papers-*.yml) that only made sense in Yukibana-Ed/papers: a
-//   guard on that repository, the root's setup action instead of papers-setup, the environments `production` and
-//   `preview` (the cloud's here), or a working directory outside papers/ (workflowFindings);
+//   guard on that repository, the root's setup action instead of papers-setup, or a working directory outside papers/
+//   (workflowFindings); its environments, `production` and `preview`, are this repository's, which every product uses;
 // - on what Papers' workflows and actions (.github/actions/papers-*) do outside papers/: a path filter that matches no
 //   tracked file, a local `uses:` that names nothing, a hashFiles() or an artifact's or cache's path outside papers/, a
 //   `run:` step that runs outside papers/ and is not in ROOT_STEPS (structureFindings);
@@ -31,9 +31,6 @@ export interface Finding {
     readonly what: string;
 }
 
-/** The environments that are the cloud's here; Papers' are `papers-production` and `papers-preview`. */
-const CLOUD_ENVIRONMENTS: ReadonlySet<string> = new Set(['production', 'preview']);
-
 /** Returns `value` without the quotes around it and without a trailing comment. */
 function scalar(value: string): string {
     return value
@@ -49,23 +46,16 @@ function scalar(value: string): string {
  * Promises: a finding for every line, comments aside, that
  * - names `Yukibana-Ed/papers'` (a repository guard, `github.repository == 'Yukibana-Ed/papers'`, any case),
  * - uses `./.github/actions/setup` (the root's setup action, not `./.github/actions/papers-setup`),
- * - sets an environment `production` or `preview`, as `environment: <name>` or as the `name:` of an `environment:` mapping,
  * - sets a `working-directory` other than `papers` or one under `papers/` (an expression, `${{ … }}`, is left alone).
  */
 export function workflowFindings(file: string, text: string): Finding[] {
     const findings: Finding[] = [];
     const lines = text.split('\n');
-    // The indentation of the `environment:` mapping being read, or -1 outside one.
-    let environment = -1;
     for (const [i, raw] of lines.entries()) {
         const at = String(i + 1);
         const trimmed = raw.trim();
         if (trimmed === '' || trimmed.startsWith('#')) {
             continue;
-        }
-        const indent = raw.search(/\S/);
-        if (environment !== -1 && indent <= environment) {
-            environment = -1;
         }
         if (/Yukibana-Ed\/papers'/i.test(raw)) {
             findings.push({ file, at, what: 'a guard on Yukibana-Ed/papers, which here is Yukibana-Ed/Yukibana' });
@@ -79,11 +69,6 @@ export function workflowFindings(file: string, text: string): Finding[] {
         }
         const name = key[1] ?? '';
         const value = scalar(key[2] ?? '');
-        if (name === 'environment' && value === '') {
-            environment = indent;
-        } else if ((name === 'environment' || (name === 'name' && environment !== -1)) && CLOUD_ENVIRONMENTS.has(value)) {
-            findings.push({ file, at, what: `the environment ${value}, which is the cloud's: Papers' is papers-${value}` });
-        }
         if (name === 'working-directory' && !value.startsWith('${{') && value !== 'papers' && !value.startsWith('papers/')) {
             findings.push({ file, at, what: `the working directory ${JSON.stringify(value)}, outside papers/` });
         }
