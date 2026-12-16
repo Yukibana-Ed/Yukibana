@@ -27,6 +27,9 @@ export class Section extends React.Component<SectionProps, SectionState> {
     }
 
     override render(): React.ReactNode {
+        if (this.props.fields.length === 0) {
+            return undefined;
+        }
         const title = nls.localize(`yukibana/authoring/configEditor/section/${this.props.section.id}`, this.props.section.title);
         return (
             <section className='config-section'>

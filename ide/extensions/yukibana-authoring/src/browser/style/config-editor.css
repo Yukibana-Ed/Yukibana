@@ -1,0 +1,106 @@
+.yukibana-config-form {
+    padding: 0 var(--theia-ui-padding, 6px) 24px;
+    max-width: 900px;
+    overflow-y: auto;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.config-section h2 {
+    font-size: var(--theia-ui-font-size3, 16px);
+    margin: 20px 0 8px;
+    border-bottom: 1px solid var(--theia-settings-headerBorder, var(--theia-panel-border));
+    padding-bottom: 4px;
+}
+
+.config-field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 6px;
+}
+
+.config-field-row[data-invalid='true'] {
+    border-left: 2px solid var(--theia-inputValidation-errorBorder);
+}
+
+.config-field-label {
+    font-weight: 600;
+}
+
+.config-field-description {
+    margin: 0;
+    color: var(--theia-descriptionForeground);
+    white-space: pre-wrap;
+}
+
+.config-field-error {
+    color: var(--theia-errorForeground);
+}
+
+.config-field-row input[type='text'],
+.config-field-row input[type='number'],
+.config-field-row select,
+.config-field-row textarea {
+    max-width: 420px;
+    box-sizing: border-box;
+}
+
+.config-field-row input[type='checkbox'] {
+    align-self: flex-start;
+}
+
+.config-inline,
+.config-string-list-row,
+.config-string-list-add,
+.config-flags-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.config-string-list,
+.config-flags {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.config-string-list-row input[type='text'],
+.config-string-list-add input[type='text'] {
+    flex: 0 1 320px;
+}
+
+.config-icon-button {
+    min-width: 0;
+    padding: 2px 4px;
+    margin: 0;
+}
+
+.config-field-row .theia-button {
+    margin-left: 0;
+}
+
+.config-control-note,
+.config-match-count {
+    color: var(--theia-descriptionForeground);
+}
+
+.config-warning {
+    color: var(--theia-editorWarning-foreground);
+}
+
+.config-match-list {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: var(--theia-code-font-family);
+}
+
+.config-json textarea {
+    width: 100%;
+    font-family: var(--theia-code-font-family);
+    resize: vertical;
+}

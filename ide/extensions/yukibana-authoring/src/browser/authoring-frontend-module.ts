@@ -14,7 +14,7 @@ import { bindConfigEditorContribution } from './config-editor/config-editor-cont
 import { AuthoringPreviewCommandContribution } from './preview/authoring-preview-command';
 import { AuthoringPreviewIndicator } from './preview/authoring-preview-indicator';
 
-export default new ContainerModule(bind => {
+export default new ContainerModule((bind, _, isBound, rebind) => {
     bind(AuthoringPreferences)
         .toDynamicValue(ctx => {
             const factory = ctx.container.get<PreferenceProxyFactory>(PreferenceProxyFactory);
@@ -34,5 +34,5 @@ export default new ContainerModule(bind => {
     bind(ColorContribution).toService(AuthoringPreviewIndicator);
     bind(FrontendApplicationContribution).toService(AuthoringPreviewIndicator);
 
-    bindConfigEditorContribution(bind);
+    bindConfigEditorContribution(bind, isBound, rebind);
 });

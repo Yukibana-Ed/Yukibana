@@ -6,38 +6,38 @@ import { inject, injectable } from '@theia/core/shared/inversify';
 import { FileDialogService } from '@theia/filesystem/lib/browser';
 import { FileService } from '@theia/filesystem/lib/browser/file-service.js';
 import { FileStat } from '@theia/filesystem/lib/common/files.js';
-import { PluginViewRegistry } from '@theia/plugin-ext/lib/main/browser/view/plugin-view-registry.js';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { matcher } from '@yukibana/client/lib/glob';
 import { ControlServices } from './controls/common';
+import { CustomPluginViewRegistry } from './plugin-view-registry';
 
 @injectable()
 export class ConfigEditorServices implements ControlServices {
     @inject(WorkspaceService) protected readonly workspace!: WorkspaceService;
     @inject(FileService) protected readonly fileService!: FileService;
     @inject(FileDialogService) protected readonly fileDialog!: FileDialogService;
-    @inject(PluginViewRegistry) protected readonly viewRegistry!: PluginViewRegistry;
+    @inject(CustomPluginViewRegistry) protected readonly viewRegistry!: CustomPluginViewRegistry;
 
-    async matchGlob(pattern: string): Promise<URI[]> {
+    async matchGlob(pattern: string): Promise<string[]> {
         const m = matcher([pattern]);
         const root: URI | undefined = this.workspace.tryGetRoots()[0]?.resource;
         if (root === undefined) {
             return [];
         }
-        const files: URI[] = [];
+        const files: string[] = [];
 
         const walk = async (uri: URI) => {
             const stat = await this.fileService.resolve(uri);
-            const relative = root.relative(stat.resource);
-            if (stat.isFile && m(relative?.toString() ?? '')) {
-                files.push(stat.resource);
+            const relative = root.relative(stat.resource)?.toString();
+            if (stat.isFile && relative !== undefined && m(relative)) {
+                files.push(relative);
             } else if (stat.isDirectory) {
                 await Promise.all(stat.children?.map(s => walk(s.resource)) ?? []);
             }
         };
 
         await walk(root);
-        return files;
+        return files.sort();
     }
 
     async pickFile(): Promise<string | undefined> {
@@ -45,13 +45,22 @@ export class ConfigEditorServices implements ControlServices {
         const file = await this.fileDialog.showOpenDialog(
             {
                 title: nls.localize('yukibana/authoring/configEditor/pickFileTitle', 'Choose a file'),
+                canSelectFiles: true,
+                canSelectFolders: false,
+                canSelectMany: false,
             },
             root,
         );
-        return file?.toString();
+        // only files inside the workspace, as a path relative to its root
+        return file && root ? root.resource.relative(file)?.toString() : undefined;
     }
+
     viewIds(kind: 'views' | 'containers'): { id: string; label: string }[] {
-        // TODO
-        return [];
+        switch (kind) {
+            case 'views':
+                return this.viewRegistry.listViews();
+            case 'containers':
+                return this.viewRegistry.listContainers();
+        }
     }
 }
