@@ -1,7 +1,7 @@
-import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { RegistryError, YukibanaClient } from '../src/client.js';
+import { test } from 'vitest';
 import { bundleOf } from '../src/bundle.js';
+import { RegistryError, YukibanaClient } from '../src/client.js';
 import type { Entry } from '../src/lib/tar.js';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
