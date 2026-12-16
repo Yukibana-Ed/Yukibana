@@ -37,6 +37,10 @@
       "types": "./lib/ide.d.ts",
       "default": "./lib/ide.js"
     },
+    "./issues": {
+      "types": "./lib/issues.d.ts",
+      "default": "./lib/issues.js"
+    },
     "./parsing": {
       "types": "./lib/parsing.d.ts",
       "default": "./lib/parsing.js"

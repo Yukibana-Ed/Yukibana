@@ -38,9 +38,15 @@ export const MatchCount = ({ pattern, services, warnOnNoMatch, missingText }: Ma
     const [matches, setMatches] = React.useState<string[] | undefined>(undefined);
     const [open, setOpen] = React.useState(false);
 
+    // bumped when workspace files change, to match again
+    const [filesVersion, setFilesVersion] = React.useState(0);
+    React.useEffect(() => {
+        const listener = services.onFilesChanged(() => setFilesVersion(v => v + 1));
+        return () => listener.dispose();
+    }, [services]);
+
     React.useEffect(() => {
         let cancelled = false;
-        setMatches(undefined);
         services.matchGlob(pattern).then(
             files => !cancelled && setMatches(files),
             () => !cancelled && setMatches([]),
@@ -48,7 +54,7 @@ export const MatchCount = ({ pattern, services, warnOnNoMatch, missingText }: Ma
         return () => {
             cancelled = true;
         };
-    }, [pattern, services]);
+    }, [pattern, services, filesVersion]);
 
     if (matches === undefined) {
         return <span className='config-match-count'>…</span>;

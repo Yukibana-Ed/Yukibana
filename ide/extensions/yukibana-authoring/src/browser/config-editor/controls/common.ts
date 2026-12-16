@@ -23,6 +23,8 @@ export interface ControlServices {
     /** Workspace-relative path of the chosen file, undefined if cancelled or outside the workspace */
     pickFile(): Promise<string | undefined>;
     viewIds(kind: 'views' | 'containers'): { id: string; label: string }[];
+    /** Called when files in the workspace were added, deleted or changed */
+    onFilesChanged(listener: () => void): { dispose(): void };
 }
 
 export type BasicControlId = 'select' | 'toggle' | 'text' | 'number' | 'array' | 'object' | 'json';

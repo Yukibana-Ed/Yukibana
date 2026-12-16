@@ -4,6 +4,9 @@
 import { nls, Reference, URI } from '@theia/core';
 import { codicon, NavigatableWidget, NavigatableWidgetOptions, ReactWidget, Saveable, SaveableSource } from '@theia/core/lib/browser';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
+import { Diagnostic, DiagnosticSeverity, Range } from '@theia/core/shared/vscode-languageserver-protocol';
+import { EditorManager } from '@theia/editor/lib/browser';
+import { ProblemManager } from '@theia/markers/lib/browser/problem/problem-manager';
 import { editor } from '@theia/monaco-editor-core';
 import { ITextModel } from '@theia/monaco-editor-core/esm/vs/editor/common/model';
 import { MonacoEditorModel } from '@theia/monaco/lib/browser/monaco-editor-model.js';
@@ -14,7 +17,13 @@ import * as React from 'react';
 import { ConfigEditorServices } from './config-editor-services';
 import { Path } from './controls/common';
 import { ConfigForm } from './form/config-form';
-import { buildFields, collectErrors } from './form/fields';
+import { buildFields } from './form/fields';
+import { checkText, ConfigProblem, problemSentence, rangeOf, TextCheck } from './form/problems';
+
+/** Owner of the editor's markers in the Problems view */
+const MARKER_OWNER = 'yukibana-config-editor';
+/** Wait after the last edit before checking the disk again */
+const DISK_CHECK_DELAY = 300;
 
 export const ConfigEditorWidgetOptions = Symbol('ConfigEditorWidgetOptions');
 export interface ConfigEditorWidgetOptions extends NavigatableWidgetOptions {}
@@ -30,9 +39,20 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
 
     @inject(MonacoTextModelService) protected readonly textModels!: MonacoTextModelService;
     @inject(ConfigEditorServices) protected readonly services!: ConfigEditorServices;
+    @inject(ProblemManager) protected readonly problemManager!: ProblemManager;
+    @inject(EditorManager) protected readonly editorManager!: EditorManager;
     protected ref: Reference<MonacoEditorModel>;
 
-    protected readonly allFields = buildFields(getJSONSchemas().teacher);
+    protected readonly jsonSchema = getJSONSchemas().teacher;
+    protected readonly allFields = buildFields(this.jsonSchema);
+
+    /** The text's values and problems, updated on every change */
+    protected textCheck: TextCheck = { values: {}, config: undefined, problems: [] };
+    /** Problems found on disk for the last config that passed the schema */
+    protected diskProblems: ConfigProblem[] = [];
+    protected diskCheckTimer: ReturnType<typeof setTimeout> | undefined;
+    /** Bumped on each disk check, so an older one finishing late is ignored */
+    protected diskCheckGeneration = 0;
 
     @postConstruct()
     protected init(): void {
@@ -47,9 +67,82 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
     async load(uri: URI): Promise<void> {
         this.ref = await this.textModels.createModelReference(uri);
         this.toDispose.push(this.ref);
-        this.toDispose.push(this.ref.object.onDidChangeContent(() => this.update()));
+        this.toDispose.push(this.ref.object.onDidChangeContent(() => this.contentChanged()));
+        this.toDispose.push(this.services.onFilesChanged(() => this.scheduleDiskCheck()));
+        this.toDispose.push({
+            dispose: () => {
+                clearTimeout(this.diskCheckTimer);
+                this.problemManager.setMarkers(uri, MARKER_OWNER, []);
+            },
+        });
+        this.contentChanged();
+    }
 
+    /** All problems, errors first */
+    get problems(): ConfigProblem[] {
+        const all = [...this.textCheck.problems, ...this.diskProblems];
+        return [...all.filter(p => p.severity === 'error'), ...all.filter(p => p.severity === 'warning')];
+    }
+
+    protected contentChanged(): void {
+        this.textCheck = checkText(this.ref.object.getText(), this.jsonSchema);
+        this.publishMarkers();
         this.update();
+        this.scheduleDiskCheck();
+    }
+
+    protected scheduleDiskCheck(): void {
+        clearTimeout(this.diskCheckTimer);
+        this.diskCheckTimer = setTimeout(() => void this.checkDisk(), DISK_CHECK_DELAY);
+    }
+
+    protected async checkDisk(): Promise<void> {
+        const generation = ++this.diskCheckGeneration;
+        const config = this.textCheck.config;
+        // the disk checks need a config that passed the schema, as the build's do
+        const problems = config ? await this.services.checkDisk(config) : [];
+        if (generation !== this.diskCheckGeneration || this.isDisposed) {
+            return;
+        }
+        this.diskProblems = problems;
+        this.publishMarkers();
+        this.update();
+    }
+
+    /** Puts the problems in Theia's Problems view, and under the text editor's squiggles */
+    protected publishMarkers(): void {
+        if (this.uri === undefined) {
+            return;
+        }
+        const text = this.ref.object.getText();
+        const diagnostics: Diagnostic[] = this.problems.map(problem => ({
+            range: this.toRange(rangeOf(text, problem)),
+            severity: problem.severity === 'error' ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
+            message: problemSentence(problem),
+            source: 'yukibana',
+        }));
+        this.problemManager.setMarkers(this.uri, MARKER_OWNER, diagnostics);
+    }
+
+    protected toRange({ offset, length }: { offset: number; length: number }): Range {
+        const start = this.model.getPositionAt(offset);
+        const end = this.model.getPositionAt(offset + length);
+        return {
+            start: { line: start.lineNumber - 1, character: start.column - 1 },
+            end: { line: end.lineNumber - 1, character: end.column - 1 },
+        };
+    }
+
+    /** Opens the text editor beside the form, on the problem's place in the file */
+    protected async revealInText(problem: ConfigProblem): Promise<void> {
+        if (this.uri === undefined) {
+            return;
+        }
+        await this.editorManager.open(this.uri, {
+            mode: 'activate',
+            selection: this.toRange(rangeOf(this.ref.object.getText(), problem)),
+            widgetOptions: { mode: 'split-right', ref: this },
+        });
     }
 
     protected get model(): editor.ITextModel & ITextModel {
@@ -97,15 +190,15 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
     }
 
     protected render(): React.ReactNode {
-        const text = this.ref.object.getText();
         return (
             <ConfigForm
                 fields={this.allFields}
-                values={jsoncParser.parse(text) ?? {}}
-                errors={collectErrors(text)}
+                values={this.textCheck.values}
+                problems={this.problems}
                 services={this.services}
                 // oxlint-disable-next-line typescript/no-explicit-any
                 onChange={(path: Path, value: any) => this.setValue(path, value)}
+                onRevealInText={problem => void this.revealInText(problem)}
             />
         );
     }

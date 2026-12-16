@@ -6,6 +6,7 @@ import * as React from 'react';
 import { ControlServices, Path } from '../controls/common';
 import { FieldRow } from './field-row';
 import { FieldDescriptor, getAt } from './fields';
+import { ConfigProblem } from './problems';
 import { SectionParams } from './layout';
 
 export interface SectionProps {
@@ -13,7 +14,8 @@ export interface SectionProps {
     fields: FieldDescriptor[];
     // oxlint-disable-next-line typescript/no-explicit-any
     values: any;
-    errors: Map<string, string[]>;
+    /** Problems by the key of the field they belong to */
+    problems: Map<string, ConfigProblem[]>;
     services: ControlServices;
     // oxlint-disable-next-line typescript/no-explicit-any
     onChange: (path: Path, value: any) => void;
@@ -42,7 +44,7 @@ export class Section extends React.Component<SectionProps, SectionState> {
 
     protected renderFieldRow(field: FieldDescriptor): React.ReactNode {
         const value = getAt(this.props.values, field.path);
-        const errors = this.props.errors.get(field.key) ?? [];
-        return <FieldRow key={`row-${field.key}`} services={this.props.services} onChange={v => this.props.onChange(field.path, v)} field={field} value={value} errors={errors} />;
+        const problems = this.props.problems.get(field.key) ?? [];
+        return <FieldRow key={`row-${field.key}`} services={this.props.services} onChange={v => this.props.onChange(field.path, v)} field={field} value={value} problems={problems} />;
     }
 }

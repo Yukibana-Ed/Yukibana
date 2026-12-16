@@ -1,8 +1,6 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { fullTeacherSchema } from '@yukibana/config/common';
-import * as jsoncParser from 'jsonc-parser';
 import { JSONSchema } from 'zod/v4/core';
 import { BasicControlId, ControlId, Path, unwrapNullable } from '../controls/common';
 import { HINTS, SectionId } from './layout';
@@ -83,31 +81,6 @@ export function buildFields(schema: JSONSchema.JSONSchema): FieldDescriptor[] {
     const fields = collectFields(schema, []);
     fields.sort((a, b) => a.order - b.order);
     return fields;
-}
-
-export function collectErrors(text: string): Map<string, string[]> {
-    const errors = new Map<string, string[]>();
-    const jsonErrors: jsoncParser.ParseError[] = [];
-    const data = jsoncParser.parse(text, jsonErrors) ?? {};
-    if (jsonErrors.length !== 0) {
-        const topLevel = [];
-        for (const err of jsonErrors) {
-            const errorName = jsoncParser.printParseErrorCode(err.error);
-            topLevel.push(`JSON error at offset ${err.offset} (len: ${err.length}): ${errorName}`);
-        }
-        errors.set('', topLevel);
-    }
-    const res = fullTeacherSchema.safeParse(data);
-    if (!res.success) {
-        res.error.issues.forEach(issue => {
-            const path = issue.path.join('.');
-            if (!errors.has(path)) {
-                errors.set(path, []);
-            }
-            errors.get(path)!.push(issue.message);
-        });
-    }
-    return errors;
 }
 
 export function getAt(values: unknown, path: Path): unknown {
