@@ -1,0 +1,37 @@
+// Resolves Maven Central from Google's mirror of it, for tests/export-ci.mjs
+// on GitHub's runners, which Maven Central rate-limits (HTTP 429). An init
+// script: light-ci.yml mounts it in the image's $GRADLE_HOME/init.d.
+//
+// Every repository at repo1.maven.org or repo.maven.apache.org (what
+// mavenCentral() is), wherever it is declared, is pointed at the mirror; no
+// other repository is added, but for plugins: the plugin portal answers for
+// what it serves from Maven Central with a redirect there, so when it is the
+// only plugin repository (Gradle's default), the mirror is looked in first.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+def central = ~'^https://(repo1\\.maven\\.org|repo\\.maven\\.apache\\.org)/maven2(?=/|$)'
+
+def redirect = { RepositoryHandler repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        def url = repository.url.toString()
+        if (url =~ central) repository.url = url.replaceFirst(central, mirror)
+    }
+}
+
+beforeSettings { settings ->
+    redirect(settings.buildscript.repositories)
+    redirect(settings.pluginManagement.repositories)
+    redirect(settings.dependencyResolutionManagement.repositories)
+}
+
+settingsEvaluated { settings ->
+    def plugins = settings.pluginManagement.repositories
+    if (plugins.isEmpty()) {
+        plugins.maven { url = mirror }
+        plugins.gradlePluginPortal()
+    }
+}
+
+beforeProject { project ->
+    redirect(project.buildscript.repositories)
+    redirect(project.repositories)
+}

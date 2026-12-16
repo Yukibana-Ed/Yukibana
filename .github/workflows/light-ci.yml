@@ -192,6 +192,7 @@ jobs:
             light/app/src/lib/cpp-*.ts
             light/app/src/lib/optimization.ts
             light/app/tests/export-ci.mjs
+            light/app/tests/maven-central-mirror
             .github/workflows/light-ci.yml
 
   app:
@@ -469,10 +470,18 @@ jobs:
         with:
           node-version: 24
 
+      # Maven Central rate-limits GitHub's runners (HTTP 429), so the JVM
+      # builds resolve it from Google's mirror of it: Gradle by an init
+      # script, sbt (coursier) by a mirror file (tests/maven-central-mirror).
+      # The downloads themselves keep Maven Central; the same
+      # DOCKER_ARGS give a local run the mirror too.
       - name: Run the download's CI
         env:
           TARGET: ${{ matrix.target }}
-        run: node tests/export-ci.mjs "$TARGET"
+        run: |
+          mirror="$PWD/tests/maven-central-mirror"
+          export DOCKER_ARGS="-v $mirror/central.gradle:/opt/gradle/init.d/central.gradle:ro -v $mirror/coursier.properties:/etc/coursier/mirror.properties:ro -e COURSIER_MIRRORS=/etc/coursier/mirror.properties"
+          node tests/export-ci.mjs "$TARGET"
 
   exports-done:
     name: Downloads build
