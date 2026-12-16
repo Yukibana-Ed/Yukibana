@@ -57,13 +57,13 @@ jobs:
           # The pull request's base; none by hand.
           BASE: ${{ github.event.pull_request.base.sha }}
 
-      # Papers' workflows came from Yukibana-Ed/papers (scripts/import-monorepo.sh): none of its repository guards,
-      # environments or paths may come back, and nothing of theirs may run or keep files outside papers/.
+      # Papers' workflows came from Yukibana-Ed/papers (scripts/import-monorepo.sh): none of its repository guards or
+      # paths may come back, and nothing of theirs may run or keep files outside papers/.
       - name: Papers' workflows are this repository's
         run: node .github/scripts/import-check.mts
 
-      # Light's workflow rules (light/scripts/test-workflows.mjs): no release becomes the latest, a tag publishes and
-      # deploys only a commit of main, a deploy follows only this repository's pushes, and more. light-packs.yml's store
+      # Light's workflow rules (light/scripts/test-workflows.mjs): no release becomes the latest, Light deploys from main
+      # only, a deploy follows only this repository's pushes, and more. light-packs.yml's store
       # job runs them too, but outside ci-ok. On every pull request: they read files only, in well under a second.
       - name: Light's workflows keep their rules
         run: node --test light/scripts/test-workflows.mjs
