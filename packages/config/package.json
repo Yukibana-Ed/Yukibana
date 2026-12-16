@@ -33,6 +33,10 @@
       "types": "./lib/derive.d.ts",
       "default": "./lib/derive.js"
     },
+    "./exam": {
+      "types": "./lib/exam.d.ts",
+      "default": "./lib/exam.js"
+    },
     "./ide": {
       "types": "./lib/ide.d.ts",
       "default": "./lib/ide.js"
