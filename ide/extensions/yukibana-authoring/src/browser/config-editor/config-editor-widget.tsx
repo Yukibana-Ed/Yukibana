@@ -16,6 +16,7 @@ import * as jsoncParser from 'jsonc-parser';
 import * as React from 'react';
 import { ConfigEditorServices } from './config-editor-services';
 import { Path } from './controls/common';
+import { addSchemaAndVersion, formattingFor } from './form/canonical';
 import { ConfigForm } from './form/config-form';
 import { buildFields } from './form/fields';
 import { checkText, ConfigProblem, problemSentence, rangeOf, TextCheck } from './form/problems';
@@ -70,6 +71,8 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
         this.toDispose.push(this.ref);
         this.toDispose.push(this.ref.object.onDidChangeContent(() => this.contentChanged()));
         this.toDispose.push(this.services.onFilesChanged(() => this.scheduleDiskCheck()));
+        // runs for every save of this file while the form is open, from the form or the text editor
+        this.toDispose.push(this.ref.object.onModelWillSaveModel(async () => this.writeSchemaAndVersion()));
         this.toDispose.push({
             dispose: () => {
                 clearTimeout(this.diskCheckTimer);
@@ -77,6 +80,33 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
             },
         });
         this.contentChanged();
+    }
+
+    /**
+     * Adds `$schema` and `version` when the file leaves them out (see `addSchemaAndVersion`), just before it is written.
+     * Only the changed span is replaced, so the rest of the file, and the cursor in the text
+     * editor, stay where they are; it is one undo step.
+     */
+    protected writeSchemaAndVersion(): void {
+        const text = this.ref.object.getText();
+        const completed = addSchemaAndVersion(text);
+        if (completed === undefined || completed === text) {
+            return;
+        }
+        let start = 0;
+        while (start < text.length && start < completed.length && text[start] === completed[start]) {
+            start++;
+        }
+        let end = 0;
+        while (end < text.length - start && end < completed.length - start && text[text.length - 1 - end] === completed[completed.length - 1 - end]) {
+            end++;
+        }
+        this.model.pushEditOperations(
+            [],
+            [this.toMonacoEdit({ offset: start, length: text.length - start - end, content: completed.slice(start, completed.length - end) })],
+            // oxlint-disable-next-line unicorn/no-null
+            () => null,
+        );
     }
 
     /** Undoes the last change to the file, made from the form or from the text editor */
@@ -179,11 +209,8 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
 
     protected setValue(path: (string | number)[], value: unknown): void {
         const edits = jsoncParser.modify(this.ref.object.getText(), path, value, {
-            formattingOptions: {
-                tabSize: 2,
-                insertSpaces: true,
-                insertFinalNewline: true,
-            },
+            // the file's own indentation, as for what is added on save
+            formattingOptions: formattingFor(this.ref.object.getText()),
         });
         this.model.pushEditOperations(
             [],
