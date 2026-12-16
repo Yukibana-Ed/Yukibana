@@ -1,12 +1,12 @@
-import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { test } from 'vitest';
 import { bundleOf, createSubmissionBundle } from '../src/bundle.js';
-import { readTree } from '../src/tree.js';
-import { readArchive } from '../src/lib/tar.js';
 import type { Entry } from '../src/lib/tar.js';
+import { readArchive } from '../src/lib/tar.js';
+import { readTree } from '../src/tree.js';
 
 const text = (s: string) => new TextEncoder().encode(s);
 const file = (path: string, body: string): Entry => ({ path, type: 'file', mode: 0o644, mtime: 1, data: text(body) });

@@ -1,12 +1,11 @@
-import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { lstat, mkdir, mkdtemp, readdir, readFile, readlink, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
+import { test } from 'vitest';
 import { unpackStarter, writeEntries } from '../src/extract.js';
-import { readArchive } from '../src/lib/tar.js';
 import { gzip } from '../src/lib/gzip.js';
-import { writeTar, type Entry } from '../src/lib/tar.js';
+import { readArchive, writeTar, type Entry } from '../src/lib/tar.js';
 
 /** Returns a file entry at `path` containing `body`. */
 const file = (path: string, body: string, mode = 0o644): Entry => ({ path, type: 'file', mode, mtime: 1, data: new TextEncoder().encode(body) });
