@@ -1,9 +1,11 @@
 import { CommandContribution, MenuContribution, URI } from '@theia/core';
 import { OpenHandler, WidgetFactory } from '@theia/core/lib/browser';
+import { UndoRedoHandler } from '@theia/core/lib/browser/undo-redo-handler';
 import { interfaces } from '@theia/core/shared/inversify';
 import { ConfigEditorMenuContribution } from './config-editor-menu-contribution';
 import { ConfigEditorOpenHandler } from './config-editor-open-handler';
 import { ConfigEditorServices } from './config-editor-services';
+import { ConfigEditorUndoRedoHandler } from './config-editor-undo-redo';
 import { ConfigEditorWidget, ConfigEditorWidgetOptions } from './config-editor-widget';
 
 export function bindConfigEditorContribution(bind: interfaces.Bind): void {
@@ -27,4 +29,7 @@ export function bindConfigEditorContribution(bind: interfaces.Bind): void {
 
     bind(ConfigEditorOpenHandler).toSelf().inSingletonScope();
     bind(OpenHandler).toService(ConfigEditorOpenHandler);
+
+    bind(ConfigEditorUndoRedoHandler).toSelf().inSingletonScope();
+    bind(UndoRedoHandler).toService(ConfigEditorUndoRedoHandler);
 }

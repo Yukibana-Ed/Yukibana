@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  */
 import { nls, Reference, URI } from '@theia/core';
-import { codicon, NavigatableWidget, NavigatableWidgetOptions, ReactWidget, Saveable, SaveableSource } from '@theia/core/lib/browser';
+import { codicon, Message, NavigatableWidget, NavigatableWidgetOptions, ReactWidget, Saveable, SaveableSource } from '@theia/core/lib/browser';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { Diagnostic, DiagnosticSeverity, Range } from '@theia/core/shared/vscode-languageserver-protocol';
 import { EditorManager } from '@theia/editor/lib/browser';
@@ -62,6 +62,7 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
         this.title.label = ConfigEditorWidget.LABEL;
         this.title.caption = this.uri.path.fsPath();
         this.title.iconClass = codicon('settings');
+        this.node.tabIndex = -1;
     }
 
     async load(uri: URI): Promise<void> {
@@ -76,6 +77,23 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
             },
         });
         this.contentChanged();
+    }
+
+    /** Undoes the last change to the file, made from the form or from the text editor */
+    undo(): void {
+        this.ref.object.undo();
+    }
+
+    redo(): void {
+        this.ref.object.redo();
+    }
+
+    /** Takes the focus when the tab is activated, so the shell sees it as the active widget */
+    protected override onActivateRequest(msg: Message): void {
+        super.onActivateRequest(msg);
+        if (!this.node.contains(document.activeElement)) {
+            this.node.focus();
+        }
     }
 
     /** All problems, errors first */
@@ -93,7 +111,7 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
 
     protected scheduleDiskCheck(): void {
         clearTimeout(this.diskCheckTimer);
-        this.diskCheckTimer = setTimeout(() => void this.checkDisk(), DISK_CHECK_DELAY);
+        this.diskCheckTimer = setTimeout(() => this.checkDisk(), DISK_CHECK_DELAY);
     }
 
     protected async checkDisk(): Promise<void> {
@@ -198,7 +216,7 @@ export class ConfigEditorWidget extends ReactWidget implements NavigatableWidget
                 services={this.services}
                 // oxlint-disable-next-line typescript/no-explicit-any
                 onChange={(path: Path, value: any) => this.setValue(path, value)}
-                onRevealInText={problem => void this.revealInText(problem)}
+                onRevealInText={problem => this.revealInText(problem)}
             />
         );
     }
