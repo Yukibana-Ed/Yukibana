@@ -2,7 +2,7 @@
   // Yukibana Light at https://light.yukibana.dev: the built app (app/build,
   // every pack in it) as the Worker's static assets, with deploy/worker.js in
   // front for what a static host cannot do (deploy/README.md). Deployed by
-  // light-release.yml on a light-v* tag, or by hand:
+  // light-release.yml from main, or by hand:
   //   deploy/deploy.sh
   "name": "yukibana-light",
   "main": "deploy/worker.js",

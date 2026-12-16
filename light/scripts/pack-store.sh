@@ -497,8 +497,8 @@ publish() {
     release_upload "$tmp/$name" "$TAG" "$r"
   fi
   # All but the pack's KEEP newest go, newest by creation time (ISO 8601,
-  # which sorts as text). A release of the app (light-v*) holds its own copy
-  # of every pack, so nothing it needs is lost.
+  # which sorts as text). The deployed app holds its own copy of every pack,
+  # so nothing it needs is lost.
   list="$(assets)"
   old="$(builds_of "$pack-" "$list" | sort -r -k3 | tail -n "+$((KEEP + 1))" | cut -d' ' -f1)"
   [ -n "$old" ] || return 0

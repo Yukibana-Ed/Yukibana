@@ -139,7 +139,7 @@ never linked into the pack. Its header has the glossary and the pin rule.
 * Only main writes the stores, and a toolchain is used only if its
   provenance says main built it. Each unit's archive is attested by
   `light-toolchain-unit.yml` with its run's OIDC token, and every fetch from
-  `light-toolchains` (in CI, in a release, and in `setup.sh` when `gh` is
+  `light-toolchains` (in CI, in a deploy, and in `setup.sh` when `gh` is
   signed in) runs `gh attestation verify` for that workflow and
   `refs/heads/main` first, failing by name otherwise; without a signed-in
   `gh`, `setup.sh` says the toolchain is unverified. A pull request's run
@@ -165,40 +165,30 @@ never linked into the pack. Its header has the glossary and the pin rule.
   workflow lists for it changed since it last passed
   (`.github/actions/once`), so a check that starts reading a new file adds
   that file to its list.
-* Pushing a `light-v*` tag runs `.github/workflows/light-release.yml`: the
-  packs as above (normally all downloaded), the app built with all of them
-  and smoke-tested in Chromium, and the GitHub release of the tag with
-  `yukibana-light-<tag>.zip`, `packs.json` (what each pack was made from:
-  `{"toolchains": {<unit>: <key>}}` for a split pack, `{"tree": <git tree
-  id>}` for any other) and `toolchains.json` (the units' keys alone, by
-  `<pack>/<unit>`). Run by hand, it only uploads the archive as the run's artifact.
-  A release is published as a draft with every asset first, so that with
-  release immutability on, its assets and tag never change afterwards; a
-  repository admin turns that on once, with a tag ruleset that keeps
-  `light-v*` tags from moving or being deleted, by running
-  `scripts/protect-releases.sh`, which makes sure the two stores exist
-  first and undoes itself if they would be locked.
-  On a tag it also deploys the build to https://light.yukibana.dev
-  (`deploy/deploy.sh`: a Worker with the build as its static assets, COOP
-  and COEP on every response, the `.br` copy of each file, and the few pack
-  files too big for an asset from an R2 bucket).
-* Every push to `main` that changes `light/` or the Light workflows runs the
-  same workflow and deploys too, without a GitHub release, and so does each
-  green run of `light-packs.yml` on main, once it has stored what a push
-  changed. Such a run builds no pack: each pack comes from the pack store,
-  and one whose sources the store has no build of yet ships as the store's
-  newest build of that pack, which the run's summary names; a pack never
-  built on main fails the run by name. (Until Light merged into main, the
-  branch `yukibana-light` deployed instead.) One deploy runs at a time
-  (group `light-deploy`), a running one is never cancelled, and of the runs
-  waiting only the newest deploys.
+* Light deploys from `main` only, to https://light.yukibana.dev, with
+  `.github/workflows/light-release.yml`: on every push to `main` that
+  changes `light/` or the Light workflows, and after each green run of
+  `light-packs.yml` on main, once it has stored what a push changed. It
+  takes the packs as above, builds the app with all of them, smoke-tests
+  it in Chromium and deploys it (`deploy/deploy.sh`: a Worker with the
+  build as its static assets, COOP and COEP on every response, the `.br`
+  copy of each file, and the few pack files too big for an asset from an
+  R2 bucket). A deploy builds no pack: each pack comes from the pack
+  store, and one whose sources the store has no build of yet ships as the
+  store's newest build of that pack, which the run's summary names; a pack
+  never built on main fails the run by name. One deploy runs at a time
+  (group `light-deploy`), a running one is never cancelled, and of the
+  runs waiting only the newest deploys. Run by hand, the workflow only
+  uploads the archive as the run's artifact, with `packs.json` (what each
+  pack was made from: `{"toolchains": {<unit>: <key>}}` for a split pack,
+  `{"tree": <git tree id>}` for any other) and `toolchains.json` (the
+  units' keys alone, by `<pack>/<unit>`). No tag publishes or deploys
+  Light.
   A deploy needs, in the repository's `production` environment (Settings,
   Environments), which every product's deploy uses, the secrets
   `CLOUDFLARE_API_TOKEN` (a token that may edit Workers scripts and R2
-  storage of the account) and `CLOUDFLARE_ACCOUNT_ID`, and the environment's
-  deployment branches must allow `main` as well as `light-v*` tags. Without the secrets the deploy job fails; it runs only
-  in Yukibana-Ed/Yukibana. A tag is published and deployed only when main
-  contains its commit (the workflow's `verify` job).
+  storage of the account) and `CLOUDFLARE_ACCOUNT_ID`. Without them the
+  deploy job fails; it runs only in Yukibana-Ed/Yukibana.
 
 `serve.py` sends `Cross-Origin-Opener-Policy` and
 `Cross-Origin-Embedder-Policy`, and the `.br` or `.gz` sibling of a file

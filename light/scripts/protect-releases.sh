@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
 # Makes Light's releases immutable, once, as a repository admin: a published
-# light-v* release (Light) or light-modules-v* release (the modules'
-# tarballs, light-modules.yml) can then change neither its assets nor its
-# tag, and no such tag can be moved or deleted. Run it by hand with gh signed in as
-# an admin of the repository; running it again changes nothing.
+# light-modules-v* release (the modules' tarballs, light-modules.yml) can
+# then change neither its assets nor its tag, and no such tag can be moved
+# or deleted. (Light itself has no release: it deploys from main.) Run it
+# by hand with gh signed in as an admin of the repository; running it again
+# changes nothing.
 #
 #   light/scripts/protect-releases.sh
 #
@@ -14,10 +15,10 @@
 #      gain an asset per build, and release immutability, a setting of the
 #      whole repository, locks what is published while it is on. Created
 #      first, they are published before it is.
-#   2. creates or updates the tag ruleset "light-v releases": on
-#      refs/tags/light-v* and refs/tags/light-modules-v*, no update (a tag
-#      cannot move) and no deletion. (A host pins a modules release by its
-#      URL, so a moved tag would change what an install from it gets.)
+#   2. creates or updates the tag ruleset "light-modules-v releases": on
+#      refs/tags/light-modules-v*, no update (a tag cannot move) and no
+#      deletion. (A host pins a modules release by its URL, so a moved tag
+#      would change what an install from it gets.)
 #      Creating a tag stays allowed: that is how a release starts.
 #   3. turns release immutability on.
 #   4. checks that neither store says it is immutable. If one does, the
@@ -26,7 +27,7 @@
 #      person (move the stores to another repository, or keep releases
 #      mutable), not something to work around here.
 #
-# light-release.yml publishes a release as a draft with every asset first,
+# light-modules.yml publishes a release as a draft with every asset first,
 # so immutability takes the release whole. The stores are not trusted for
 # being immutable anyway: every toolchain is verified when it is fetched
 # (pack-store.sh, Provenance).
@@ -38,7 +39,7 @@ shopt -s inherit_errexit
 
 LIGHT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STORE="$LIGHT/scripts/pack-store.sh"
-RULESET="light-v releases"
+RULESET="light-modules-v releases"
 
 die() { echo "protect-releases.sh: $*" >&2; exit 1; }
 
@@ -64,7 +65,7 @@ body="$(node -e '
     name: process.argv[1],
     target: "tag",
     enforcement: "active",
-    conditions: { ref_name: { include: ["refs/tags/light-v*", "refs/tags/light-modules-v*"], exclude: [] } },
+    conditions: { ref_name: { include: ["refs/tags/light-modules-v*"], exclude: [] } },
     rules: [{ type: "update" }, { type: "deletion" }],
   }));
 ' "$RULESET")"

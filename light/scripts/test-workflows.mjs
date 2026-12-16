@@ -259,7 +259,6 @@ const writesAStore = (s) => typeof s.run === 'string' && /pack-store\.sh (toolch
 /** The condition a step runs under: its job's and its own. @param {Job} job @param {Step} step */
 const conditionOf = (job, step) => `${job.if ?? ''} && ${step.if ?? ''}`;
 const ON_MAIN = /github\.ref == 'refs\/heads\/main'/;
-const ON_TAG = /startsWith\(github\.ref, 'refs\/tags\/light-v'\)/;
 /** The scopes a job may ask to write without being main's: signing its own work for its own ref. */
 const SIGNING = new Set(['id-token', 'attestations']);
 /** The split packs, by their toolchains/ directory. */
@@ -501,7 +500,7 @@ test('the pack workflow names no split pack', () => {
     assert.equal(jobs.assemble?.strategy?.matrix.pack, '${{ fromJSON(needs.plan.outputs.split) }}');
 });
 
-test('workflow-level permissions are read only, and only jobs gated on main or a light-v tag ask to write', () => {
+test('workflow-level permissions are read only, and only jobs gated on main ask to write', () => {
     // Hygiene, not the control (the header says why), so that main's own
     // workflows hand a pull request's run nothing to write with.
     for (const [file, wf] of [
@@ -522,7 +521,7 @@ test('workflow-level permissions are read only, and only jobs gated on main or a
             if (job.uses === './.github/workflows/light-packs.yml') continue;
             const writes = Object.entries(job.permissions ?? {}).filter(([scope, level]) => level === 'write' && !SIGNING.has(scope));
             if (writes.length === 0) continue;
-            assert.ok(ON_MAIN.test(String(job.if)) || ON_TAG.test(String(job.if)), `${file}: job ${name} asks to write ${writes.map(([s]) => s).join(', ')} and runs off main`);
+            assert.ok(ON_MAIN.test(String(job.if)), `${file}: job ${name} asks to write ${writes.map(([s]) => s).join(', ')} and runs off main`);
         }
     }
     // The unit workflow writes nothing but its own attestation.
@@ -617,24 +616,24 @@ test('every third-party action is pinned by commit', () => {
     }
 });
 
-test('a light-v release is published only once every asset is attached', () => {
-    const publish = /** @type {Job} */ (releaseWorkflow.jobs.publish);
-    const run = String(stepsOf(publish).find((s) => /gh release create/.test(String(s.run ?? '')))?.run);
-    assert.match(run, /gh release create [^\n]*--draft --latest=false/);
-    assert.match(run, /gh release edit [^\n]*--draft=false --latest=false/);
-    assert.ok(run.indexOf('--draft=false') > run.indexOf('gh release create'), 'published after the draft is made');
-    assert.match(String(publish.if), ON_TAG);
-    assert.doesNotMatch(String(publish.if), /refs\/heads\//, 'a branch push publishes no release');
-    assert.ok([publish.needs].flat().includes('verify'), 'a tag publishes only a commit of main (the verify job)');
+test('Light deploys from main only: no tag starts its release workflow, which publishes no release', () => {
+    // A tag may name any commit, so none deploys; what goes live is what a
+    // merge to main tested.
+    const push = /** @type {{ tags?: string[], branches?: string[] }} */ (releaseWorkflow.on.push);
+    assert.equal(push.tags, undefined, 'light-release.yml has no tag trigger');
+    assert.deepEqual(Object.keys(releaseWorkflow.on).sort(), ['push', 'workflow_dispatch', 'workflow_run']);
+    for (const [name, job] of Object.entries(releaseWorkflow.jobs)) {
+        assert.doesNotMatch(String(job.if ?? ''), /refs\/tags\//, `job ${name} runs on no tag`);
+        for (const step of stepsOf(job)) assert.doesNotMatch(String(step.run ?? ''), /gh release/, `job ${name} publishes no release`);
+    }
 });
 
 test('main deploys on a push and after its packs are stored, one deploy at a time, and builds no slow pack to do it', () => {
     // Light on main goes live at light.yukibana.dev on every push that
-    // changes it, as a tag does, and again once light-packs.yml has stored
+    // changes it, and again once light-packs.yml has stored
     // what that push changed; a deploy that built what the store lacks
     // would build compilers for hours.
     const push = /** @type {{ tags?: string[], branches?: string[], paths?: string[] }} */ (releaseWorkflow.on.push);
-    assert.deepEqual(push.tags, ['light-v*']);
     assert.deepEqual(push.branches, ['main']);
     for (const p of ['light/**', '.github/workflows/light-release.yml', '.github/workflows/light-packs.yml']) assert.ok(push.paths?.includes(p), `${p} is not in on.push.paths`);
     const after = /** @type {{ workflows?: string[], types?: string[], branches?: string[] }} */ (releaseWorkflow.on.workflow_run);
@@ -643,7 +642,6 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     assert.deepEqual(after.branches, ['main']);
     const deploy = /** @type {Job & { concurrency?: Record<string, unknown>, environment?: Record<string, string> }} */ (releaseWorkflow.jobs.deploy);
     assert.match(String(deploy.if), /^\$\{\{ github\.repository == 'Yukibana-Ed\/Yukibana' && \(/, 'only this repository deploys');
-    assert.match(String(deploy.if), ON_TAG);
     assert.match(String(deploy.if), /github\.ref == 'refs\/heads\/main'/);
     assert.match(String(deploy.if), /github\.event_name == 'push'/, 'a run by hand deploys nothing');
     assert.match(String(deploy.if), /github\.event\.workflow_run\.conclusion == 'success'/, 'a failed packs run deploys nothing');
@@ -651,18 +649,6 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     // say, deploys nothing either.
     const ofAPush = /github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository/;
     assert.match(String(deploy.if), ofAPush);
-    // A tag is built, published and deployed only when main has its commit:
-    // the verify job, which every other job needs, directly or through packs.
-    const verify = /** @type {Job} */ (releaseWorkflow.jobs.verify);
-    assert.equal(verify.if, undefined, 'the verify job runs for every event');
-    const ancestor = stepsOf(verify).find((s) => s.name === 'A tag publishes and deploys only a commit of main');
-    assert.ok(ancestor, 'the verify job checks a tag is on main');
-    assert.equal(ancestor.if, "startsWith(github.ref, 'refs/tags/')");
-    assert.match(String(ancestor.run), /git fetch [^\n]*--unshallow origin \+refs\/heads\/main:refs\/remotes\/origin\/main/);
-    assert.match(String(ancestor.run), /if ! git merge-base --is-ancestor HEAD origin\/main; then[^]*exit 1/);
-    for (const name of ['packs', 'publish', 'deploy']) {
-        assert.ok([releaseWorkflow.jobs[name]?.needs].flat().includes('verify'), `job ${name} needs verify`);
-    }
     // Without the environment's secrets a deploy fails: it never passes having deployed nothing.
     const run = String(stepsOf(deploy).find((s) => s.name === 'Deploy')?.run);
     assert.match(run, /if \[ -z "\$CLOUDFLARE_API_TOKEN" \] \|\| \[ -z "\$CLOUDFLARE_ACCOUNT_ID" \]; then[^]*?exit 1\n\s*fi/);
@@ -671,7 +657,7 @@ test('main deploys on a push and after its packs are stored, one deploy at a tim
     // The repository's one production environment, which the cloud's and
     // Papers' deploys use too.
     assert.equal(deploy.environment?.name, 'production');
-    // A deploy's packs run takes stored builds; a tag's does not.
+    // A deploy's packs run takes stored builds; a run by hand's does not.
     const packs = /** @type {Job} */ (releaseWorkflow.jobs.packs);
     assert.equal(packs.with?.upload, true);
     assert.equal(packs.with?.stored, "${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_run' }}");

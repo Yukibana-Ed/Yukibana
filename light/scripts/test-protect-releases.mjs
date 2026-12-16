@@ -28,7 +28,7 @@ if (args[0] === 'release' && args[1] === 'create') { s.releases[args[2]] = { imm
 if (args[0] !== 'api') done(2);
 const method = args.includes('--method') ? args[args.indexOf('--method') + 1] : 'GET';
 const url = args.find((a) => a.startsWith('repos/'));
-if (url.startsWith('repos/test/repo/rulesets?')) done(0, s.rulesets.filter((r) => r.name === 'light-v releases').map((r) => r.id).join('\\n') + (s.rulesets.length ? '\\n' : ''));
+if (url.startsWith('repos/test/repo/rulesets?')) done(0, s.rulesets.filter((r) => r.name === 'light-modules-v releases').map((r) => r.id).join('\\n') + (s.rulesets.length ? '\\n' : ''));
 if (url === 'repos/test/repo/rulesets' && method === 'POST') { s.rulesets.push({ id: 10 + s.rulesets.length, ...input() }); done(0); }
 const put = /^repos\\/test\\/repo\\/rulesets\\/(\\d+)$/.exec(url);
 if (put && method === 'PUT') { const i = s.rulesets.findIndex((r) => r.id === Number(put[1])); s.rulesets[i] = { id: Number(put[1]), ...input() }; done(0); }
@@ -63,7 +63,7 @@ function protect(state) {
     }
 }
 
-test('the stores exist before release immutability is on, and neither a light-v nor a light-modules-v tag can move or be deleted', () => {
+test('the stores exist before release immutability is on, and no light-modules-v tag can move or be deleted', () => {
     const r = protect({});
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(Object.keys(r.state.releases).sort(), ['light-packs', 'light-toolchains']);
@@ -76,12 +76,12 @@ test('the stores exist before release immutability is on, and neither a light-v 
     const [ruleset] = r.state.rulesets;
     assert.equal(ruleset.target, 'tag');
     assert.equal(ruleset.enforcement, 'active');
-    assert.deepEqual(ruleset.conditions.ref_name.include, ['refs/tags/light-v*', 'refs/tags/light-modules-v*']);
+    assert.deepEqual(ruleset.conditions.ref_name.include, ['refs/tags/light-modules-v*']);
     assert.deepEqual(ruleset.rules.map((/** @type {{ type: string }} */ x) => x.type).sort(), ['deletion', 'update']);
 });
 
 test('running it again changes the ruleset in place rather than adding a second', () => {
-    const r = protect({ rulesets: [{ id: 10, name: 'light-v releases', rules: [] }], releases: { 'light-packs': {}, 'light-toolchains': {} } });
+    const r = protect({ rulesets: [{ id: 10, name: 'light-modules-v releases', rules: [] }], releases: { 'light-packs': {}, 'light-toolchains': {} } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.state.rulesets.length, 1);
     assert.equal(r.state.rulesets[0].rules.length, 2);

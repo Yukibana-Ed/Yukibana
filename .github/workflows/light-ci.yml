@@ -36,8 +36,8 @@
 # (.github/actions/once): its inputs are listed in the plan job.
 #
 # The other packs build compilers to Wasm and take from twenty minutes to
-# hours cold; light-release.yml builds all of them, by hand or on a light-v*
-# tag, and its packs' own tests are run there by their build scripts.
+# hours cold; light-release.yml builds all of them when run by hand, and
+# their own tests are run there by their build scripts.
 name: Yukibana Light
 
 on:
