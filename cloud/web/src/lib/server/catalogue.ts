@@ -79,9 +79,14 @@ interface ProjectRow {
     can_submit: boolean;
     my_submissions: number;
     my_last: Date | null;
+    exam_id: string | null;
+    exam_title: string | null;
+    exam_start: Date | null;
 }
 
-async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, only: ProjectId | null): Promise<ProjectJson[]> {
+/** The projects `projects` and `project` answer. `exams` is whether exams are
+ *  on: off, no project carries an exam hint, whatever the database holds. */
+async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, only: ProjectId | null, exams: boolean): Promise<ProjectJson[]> {
     const rows = await tx<ProjectRow[]>`
     select p.project_id, p.edition_id, c.code as course_code, e.label as edition_label, p.slug, p.title, p.kind::text as kind,
            p.available_after, p.deadline, p.closes_at, coalesce(now() > p.deadline, false) as late,
@@ -89,10 +94,17 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
            app.current_release(p.project_id) as current_release,
            app.can_submit(p.project_id) as can_submit,
            (select count(*)::int from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as my_submissions,
-           (select max(s.submitted_at) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as my_last
+           (select max(s.submitted_at) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as my_last,
+           x.exam_id, x.title as exam_title, x.start as exam_start
     from project p
     join course_edition e on e.edition_id = p.edition_id
     join course c on c.course_id = e.course_id
+    -- The caller's own upcoming or running exam of the project, the earliest; app.my_exams decides which those are.
+    left join lateral (
+      select m.exam_id, m.title, m.start from app.my_exams() m
+      where ${exams} and m.project_id = p.project_id
+      order by m.start, m.exam_id limit 1
+    ) x on true
     where (${edition}::uuid is null or p.edition_id = ${edition}::uuid)
       and (${only}::uuid is null or p.project_id = ${only}::uuid)
       -- An archived project is on its way out: a list leaves it out (staff still reach it by its id).
@@ -117,6 +129,7 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
         canSubmit: r.can_submit,
         mySubmissions: r.my_submissions,
         myLastSubmittedAt: iso(r.my_last),
+        exam: r.exam_id === null || r.exam_title === null || r.exam_start === null ? null : { examId: r.exam_id, title: r.exam_title, start: r.exam_start.toISOString() },
     }));
 }
 
@@ -126,14 +139,14 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
  *  (none last), course code and title. An edition the caller cannot see,
  *  or that does not exist, is an empty list, not a 404. */
 export async function projects(ctx: Context, claims: Claims, edition: EditionId | null): Promise<ProjectJson[]> {
-    return asUser(ctx.sql, claims, tx => projectRows(tx, claims, edition, null));
+    return asUser(ctx.sql, claims, tx => projectRows(tx, claims, edition, null, ctx.config.examsEnabled));
 }
 
 /** Returns project `id` as `projects` would list it. Throws a 404 when
  *  the caller cannot see it, whether or not it exists: for a student, that
  *  includes a project of their own edition outside its window. */
 export async function project(ctx: Context, claims: Claims, id: ProjectId): Promise<ProjectJson> {
-    const [p] = await asUser(ctx.sql, claims, tx => projectRows(tx, claims, null, id));
+    const [p] = await asUser(ctx.sql, claims, tx => projectRows(tx, claims, null, id, ctx.config.examsEnabled));
     if (p === undefined) error(404, 'No such project.');
     return p;
 }
