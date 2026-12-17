@@ -22,11 +22,17 @@ export class LiveTelemetryJournal implements FrontendApplicationContribution {
     @inject(StatusBar) protected readonly statusBar!: StatusBar;
     @inject(ILogger) @named('yukibana:LiveTelemetryJournal') protected readonly logger!: ILogger;
 
+    /**
+     * Whether live telemetry starts. False, always, for now: its switch was `telemetry.liveTypingStats` in `yukibana.json`,
+     * which is gone (exam design, decision 3). The exam settings' `telemetry` block becomes the switch in I2.
+     */
+    protected readonly enabled: boolean = false;
+
     async configure(): Promise<void> {
         void this.logger.info('Initializing');
         void this.client.onStateChanged$(enabled => this.setStatusBarElement(enabled));
         void this.configProvider.ready.then(async config => {
-            if (!config.telemetry.liveTypingStats) {
+            if (!this.enabled) {
                 void this.logger.info('Live telemetry is disabled');
                 return;
             }
