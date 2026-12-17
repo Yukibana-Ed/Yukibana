@@ -95,3 +95,41 @@ test('a submission says which release its folder started from, and the list says
     assert.equal(based?.baseReleaseId, '01a0b563-aeff-7c42-ae73-5aab2f2b5a5c');
     assert.equal(older?.baseReleaseId, null, 'a registry that does not say is read as unknown');
 });
+
+const examSettings = {
+    version: 1,
+    examId: '01a0b563-aeff-7c42-ae73-5aab2f2b5e01',
+    projectId: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
+    title: 'Midterm',
+    revision: 1,
+    serverTime: '2026-12-18T12:59:58.123Z',
+    refreshAfterSec: 60,
+    timings: { start: '2026-12-18T13:00:00.000Z', deadline: '2026-12-18T15:30:00.000Z', closesAt: '2026-12-18T15:35:00.000Z' },
+    submission: { autoSubmit: true, warnBeforeSec: [900, 300, 60] },
+    telemetry: null,
+};
+
+test("a student's exams and the settings of one are asked for with their session as a bearer", async () => {
+    const { seen, client } = recording(req => (req.url.endsWith('/settings') ? json(examSettings) : json([])));
+    assert.deepEqual(await client.getExams(), []);
+    assert.deepEqual(await client.getExamSettings('01a0b563-aeff-7c42-ae73-5aab2f2b5e01'), examSettings);
+    assert.equal(seen[0]?.url, 'https://cloud.example/api/exams');
+    assert.equal(seen[1]?.url, 'https://cloud.example/api/exams/01a0b563-aeff-7c42-ae73-5aab2f2b5e01/settings');
+    assert.equal(seen[1]?.headers.get('authorization'), 'Bearer tok');
+});
+
+test('an exam the student does not sit is a 404 the caller can tell apart', async () => {
+    const { client } = recording(() => json({ status: 404, message: 'No such exam.' }, 404));
+    await assert.rejects(client.getExamSettings('01a0b563-aeff-7c42-ae73-5aab2f2b5e01'), (e: unknown) => e instanceof RegistryError && e.status === 404);
+});
+
+test('a submission the IDE makes by itself at the deadline says so, and a manual one is the request it always was', async () => {
+    const { seen, client } = recording(() => json({ submissionId: 's-9', byteSize: 3, sha256: 'cd' }, 201));
+    const gz = new Uint8Array([0x1f, 0x8b, 0]);
+    await client.submitArchive('01a0b563-aeff-7c42-ae73-5aab2f2b5a01', gz, null, 'auto');
+    await client.submitArchive('01a0b563-aeff-7c42-ae73-5aab2f2b5a01', gz, '01a0b563-aeff-7c42-ae73-5aab2f2b5a5c', 'auto');
+    await client.submitArchive('01a0b563-aeff-7c42-ae73-5aab2f2b5a01', gz, null, 'manual');
+    assert.equal(seen[0]?.url, 'https://cloud.example/api/projects/01a0b563-aeff-7c42-ae73-5aab2f2b5a01/submissions?trigger=auto');
+    assert.equal(seen[1]?.url, 'https://cloud.example/api/projects/01a0b563-aeff-7c42-ae73-5aab2f2b5a01/submissions?release=01a0b563-aeff-7c42-ae73-5aab2f2b5a5c&trigger=auto');
+    assert.equal(seen[2]?.url, 'https://cloud.example/api/projects/01a0b563-aeff-7c42-ae73-5aab2f2b5a01/submissions');
+});

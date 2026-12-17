@@ -38,6 +38,7 @@ function project(id: string, fields: Partial<Project> = {}): Project {
         canSubmit: true,
         mySubmissions: 0,
         myLastSubmittedAt: null,
+        exam: null,
         ...fields,
     };
 }
