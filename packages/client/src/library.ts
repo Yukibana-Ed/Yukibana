@@ -45,7 +45,7 @@
  */
 
 export { createSubmissionBundle, type SubmissionBundle } from './bundle.js';
-export { YukibanaClient, RegistryError } from './client.js';
+export { YukibanaClient, RegistryError, type SubmissionTrigger } from './client.js';
 export { startLogin, tokenProvider, logout, memoryStore, NotLoggedIn, type PendingLogin, type Session, type SessionStore } from './session.js';
 export { loginWithLoopback, type CallbackOutcome } from './loopback.js';
 export { loginCode } from './lib/pkce.js';
@@ -60,4 +60,4 @@ export { matcher } from './lib/glob.js';
 export { displayName, folderNames, safeSegment, stampOf, type Person } from './lib/names.js';
 export { assembleSubmission, behind, chooseReleases, nameOf, wantedRelease, type Graded, type ReleaseRef, type Wanted } from './lib/grading.js';
 export { readArchive, writeTar, type Entry } from './lib/tar.js';
-export type { Accepted, CiProject, CiProjects, EditionRole, Me, Project, Release, Submission } from './lib/wire.js';
+export type { Accepted, CiProject, CiProjects, EditionRole, Exam, ExamHint, ExamSettings, Me, Project, Release, Submission } from './lib/wire.js';

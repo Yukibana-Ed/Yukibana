@@ -9,9 +9,14 @@
  */
 
 import * as z from 'zod';
+import { examSettingsSchema, type ExamSettings } from '@yukibana/config/exam';
 // The function form of .default(), which zod spells _default, since default is a keyword.
 import { _default as withDefault } from 'zod';
-import { fieldOf, nameOf } from './issues.js';
+import { expectation, fieldOf, nameOf } from './issues.js';
+
+/** What a string format zod checks is called in a sentence. */
+const FORMATS: Readonly<Record<string, string>> = { datetime: 'a date and time in UTC', uuid: 'a uuid', url: 'a URL' };
+const formatOf = (format: string): string => FORMATS[format] ?? `a ${format}`;
 
 /** A person's role in an edition. Staff are `assistant` and `owner`; only an
  *  `owner` changes the roster. */
@@ -100,7 +105,54 @@ export interface Project {
     readonly mySubmissions: number;
     /** When the caller's newest submission to it arrived; null when they have none. */
     readonly myLastSubmittedAt: string | null;
+    /** The caller's own exam of this project that is upcoming or running (the
+     *  earliest), for a project list to say so. Null when there is none, for
+     *  staff, while the registry has exams off, and from a registry older
+     *  than exams. A hint for showing: what the caller may do is still
+     *  `canSubmit` and `starterReady`. */
+    readonly exam: ExamHint | null;
 }
+
+/** An exam of a project, as `Project.exam` hints at it. */
+export interface ExamHint {
+    /** The exam's id, for `getExamSettings`. */
+    readonly examId: string;
+    /** The exam's title. */
+    readonly title: string;
+    /** When it starts for the caller. */
+    readonly start: string;
+}
+
+/** One of the caller's exams that is upcoming or running (`getExams`): one
+ *  they sit as a student, not closed, from a day before their start until
+ *  their own close. Every time is the caller's own, extra time included. */
+export interface Exam {
+    /** The exam's id, for `getExamSettings`. */
+    readonly examId: string;
+    /** The edition its project belongs to. */
+    readonly editionId: string;
+    /** The project it is a sitting of: download and submit as for any project. */
+    readonly projectId: string;
+    /** That project's slug. */
+    readonly projectSlug: string;
+    /** The exam's title. */
+    readonly title: string;
+    /** From when the caller may download and work, once the exam is armed. */
+    readonly start: string;
+    /** When the caller's work is due; a submission after it is late. */
+    readonly deadline: string;
+    /** After it the caller's submissions are refused. */
+    readonly closesAt: string;
+    /** `true` iff staff have armed it. Not armed at or after `start` is
+     *  "waiting for the teacher". */
+    readonly armed: boolean;
+    /** `true` iff it runs for the caller now. */
+    readonly running: boolean;
+}
+
+/** The caller's settings for one exam: `ExamSettings` of `@yukibana/config`,
+ *  contract 1 of docs/exams/design.md, checked by its own schema. */
+export type { ExamSettings };
 
 /** The person a submission is by, as far as the caller may see them. */
 export interface Author {
@@ -286,6 +338,19 @@ const project = z.object({
     canSubmit: z.boolean(),
     mySubmissions: count,
     myLastSubmittedAt: maybeText,
+    exam: withDefault(z.nullable(z.object({ examId: text, title: text, start: text })), null),
+});
+const exam = z.object({
+    examId: text,
+    editionId: text,
+    projectId: text,
+    projectSlug: text,
+    title: text,
+    start: text,
+    deadline: text,
+    closesAt: text,
+    armed: z.boolean(),
+    running: z.boolean(),
 });
 const submission = z.object({
     submissionId: text,
@@ -331,7 +396,13 @@ function decode<T>(schema: z.ZodType<T>, v: unknown, where: string): T {
 function answered(issue: z.core.$ZodIssue, v: unknown, where: string): string {
     const field = fieldOf(issue.path, where);
     const got = issue.path.reduce<unknown>((o, k) => (typeof o === 'object' && o !== null ? (o as Record<PropertyKey, unknown>)[k] : undefined), v);
-    if (issue.code === 'invalid_value') return `the registry answered ${field} as ${JSON.stringify(got)}, not a role`;
+    if (issue.code === 'invalid_value') {
+        // Every enum the registry answers is a role but for the exam settings' version, a literal.
+        const wanted = issue.path.at(-1) === 'role' ? 'a role' : issue.values.map(value => JSON.stringify(value)).join(' or ');
+        return `the registry answered ${field} as ${JSON.stringify(got)}, not ${wanted}`;
+    }
+    if (issue.code === 'invalid_format') return `the registry answered ${field} as ${JSON.stringify(got)}, not ${formatOf(issue.format)}`;
+    if (issue.code === 'too_small' || issue.code === 'too_big') return `the registry answered ${field} as ${JSON.stringify(got)}, which ${expectation(issue)}`;
     const expected = issue.code === 'invalid_type' ? issue.expected : 'value';
     const name = nameOf(expected);
     return expected === 'object' || expected === 'array'
@@ -357,6 +428,13 @@ export const decodeAccepted = (v: unknown, where = 'submission'): Accepted => de
 export const decodePublished = (v: unknown, where = 'release'): Published => decode(published, v, where);
 /** Returns `v` as an `AuthConfig`, or throws `Unexpected` naming the field. */
 export const decodeAuthConfig = (v: unknown, where = 'auth config'): AuthConfig => decode(authConfig, v, where);
+
+/** Returns `v` as an `Exam`, or throws `Unexpected` naming the field. */
+export const decodeExam = (v: unknown, where = 'exam'): Exam => decode(exam, v, where);
+/** Returns `v` as `ExamSettings`, or throws `Unexpected` naming every field
+ *  that breaks the contract, a `version` this client does not know
+ *  included (it must refuse those rather than guess). */
+export const decodeExamSettings = (v: unknown, where = 'exam settings'): ExamSettings => decode(examSettingsSchema, v, where);
 
 /** Returns `v` as `CiProjects`, or throws `Unexpected` naming the field. */
 export const decodeCiProjects = (v: unknown, where = 'ci projects'): CiProjects => decode(ciProjects, v, where);
