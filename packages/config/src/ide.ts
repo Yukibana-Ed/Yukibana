@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { bool, flags, globs, on, paths } from './types.js';
+import { flags, globs, on, paths } from './types.js';
 
 const featuresSchema = z
     .object({
@@ -25,13 +25,6 @@ const layoutSchema = z
     .describe("How the IDE lays out the project's window.");
 export type Layout = z.infer<typeof layoutSchema>;
 
-const telemetrySchema = z
-    .object({
-        liveTypingStats: bool.default(false).describe('Whether to send live stats about what the user is typing in the IDE.'),
-    })
-    .describe('What kind of telemetry should be sent.');
-export type Telemetry = z.infer<typeof telemetrySchema>;
-
 export const ideSchema = z.object({
     assignmentFile: z.string().default('ASSIGNMENT.md').describe('The file the IDE opens as the assignment, relative to the project root.'),
     features: featuresSchema.prefault({}),
@@ -42,6 +35,5 @@ export const ideSchema = z.object({
         .describe(
             "Globs of files the student receives but may not change. When a teacher assembles a submission, whatever the student sent under these paths is replaced by the teacher's version, and every change is reported.",
         ),
-    telemetry: telemetrySchema.prefault({}),
 });
 export type IDESettings = z.infer<typeof ideSchema>;
