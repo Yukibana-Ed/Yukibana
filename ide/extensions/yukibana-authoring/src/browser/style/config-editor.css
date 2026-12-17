@@ -1,0 +1,186 @@
+.yukibana-config-form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.config-form-sections {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0 var(--theia-ui-padding, 6px) 24px;
+    box-sizing: border-box;
+}
+
+.config-section h2 {
+    font-size: var(--theia-ui-font-size3, 16px);
+    margin: 20px 0 8px;
+    border-bottom: 1px solid var(--theia-settings-headerBorder, var(--theia-panel-border));
+    padding-bottom: 4px;
+}
+
+.config-section-settings.bulk-toggle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+}
+
+.config-field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 6px;
+}
+
+.config-field-row[data-severity='error'] {
+    border-left: 2px solid var(--theia-inputValidation-errorBorder);
+}
+
+.config-field-row[data-severity='warning'] {
+    border-left: 2px solid var(--theia-inputValidation-warningBorder);
+}
+
+.config-field-row.boolean .config-field {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1em;
+}
+
+.config-field-label {
+    font-weight: 600;
+}
+
+.config-field-description {
+    margin: 0;
+    color: var(--theia-descriptionForeground);
+    white-space: pre-wrap;
+}
+
+.config-field-error,
+.config-field-problem[data-severity='error'],
+.config-field-problem[data-severity='error'] .codicon {
+    color: var(--theia-errorForeground);
+}
+
+.config-field-problem[data-severity='warning'] .codicon {
+    color: var(--theia-editorWarning-foreground);
+}
+
+.config-field-row input[type='text'],
+.config-field-row input[type='number'],
+.config-field-row select,
+.config-field-row textarea {
+    max-width: 420px;
+    box-sizing: border-box;
+}
+
+.config-field-row input[type='checkbox'] {
+    align-self: flex-start;
+}
+
+.config-inline,
+.config-string-list-row,
+.config-string-list-add,
+.config-flags-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.config-string-list,
+.config-flags {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.config-string-list-row input[type='text'],
+.config-string-list-add input[type='text'] {
+    flex: 0 1 320px;
+}
+
+.config-icon-button {
+    min-width: 0;
+    padding: 2px 4px;
+    margin: 0;
+}
+
+.config-field-row .theia-button {
+    margin-left: 0;
+}
+
+.config-control-note,
+.config-match-count {
+    color: var(--theia-descriptionForeground);
+}
+
+.config-warning {
+    color: var(--theia-editorWarning-foreground);
+}
+
+.config-match-list {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: var(--theia-code-font-family);
+}
+
+.config-json textarea {
+    width: 100%;
+    font-family: var(--theia-code-font-family);
+    resize: vertical;
+}
+
+.config-problems-bar {
+    flex: 0 0 auto;
+    max-height: 30%;
+    overflow-y: auto;
+    border-top: 1px solid var(--theia-panel-border);
+    padding: 4px var(--theia-ui-padding, 6px);
+    background: var(--theia-editor-background);
+}
+
+.config-problems-bar[data-state='ok'] {
+    color: var(--theia-descriptionForeground);
+}
+
+.config-problems-summary {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    color: inherit;
+    padding: 2px 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+.config-problems-list {
+    list-style: none;
+    margin: 2px 0 0;
+    padding: 0 0 0 20px;
+}
+
+.config-problems-list li {
+    padding: 1px 0;
+}
+
+.config-problems-list a {
+    color: var(--theia-foreground);
+    text-decoration: none;
+}
+
+.config-problems-list a:hover {
+    text-decoration: underline;
+}
+
+.config-problems-bar .codicon-error {
+    color: var(--theia-editorError-foreground);
+}
+
+.config-problems-bar .codicon-warning {
+    color: var(--theia-editorWarning-foreground);
+}

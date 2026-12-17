@@ -19,7 +19,7 @@ import { YukibanaConfig } from '../common/yukibana-config';
 import { AssignmentPaneContribution } from './assignment/assignment-pane-contribution';
 import { AssignmentResolver } from './assignment/assignment-resolver';
 import { ConfigProvider } from './config/config-provider';
-import { YukibanaPluginViewRegistry } from './yukibana-plugin-view-registry';
+import { YukibanaPluginViewCatalog, YukibanaPluginViewRegistry } from './yukibana-plugin-view-registry';
 
 interface WithLayout {
     initializeLayout?(app: FrontendApplication): MaybePromise<void>;
@@ -196,5 +196,6 @@ export function bindLayout(bind: interfaces.Bind, rebind: interfaces.Rebind, isB
         rebindWithLayoutToggle(isBound, rebind, contribution, config => config.layout.widgets[widget]);
     }
 
+    bind(YukibanaPluginViewCatalog).toSelf().inSingletonScope();
     rebind(PluginViewRegistry).to(YukibanaPluginViewRegistry).inSingletonScope();
 }

@@ -128,6 +128,7 @@ catalog:
   ignore-styles: 5.0.1
   jose: 6.2.18
   jsdom: 31.0.1
+  jsonc-parser: 3.3.1
   modern-tar: 0.8.7
   oxfmt: 0.80.0
   oxlint: 1.95.0

@@ -33,6 +33,10 @@
       "types": "./lib/tree.d.ts",
       "default": "./lib/tree.js"
     },
+    "./lib/*": {
+      "types": "./lib/lib/*.dt.ts",
+      "default": "./lib/lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
