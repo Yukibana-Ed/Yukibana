@@ -89,5 +89,8 @@
         // App's address.
         "GITHUB_APP_CLIENT_ID": "Iv23lixmcHyL14o0gBmH",
         "GITHUB_APP_SLUG": "yukibana-cloud",
+        // Exams (docs/exams/plan.md): off until an IDE release supports them,
+        // and every exam route answers 404 meanwhile. "true" turns them on.
+        "EXAMS_ENABLED": "false",
     },
 }
