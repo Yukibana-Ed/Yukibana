@@ -32,16 +32,21 @@ export namespace ServerToClient {
     }
 }
 
-/** WebSocket close codes (4000-4999 are application-defined). */
+/**
+ * WebSocket close codes the collector sends (4000-4999 are application-defined). The IDE retries after a code it does not
+ * handle, so a code meant to stop it must be handled by the IDE before the collector sends it.
+ */
 export const CloseCode = {
-    /** A newer connection took over this session */
+    /** A newer connection took over this student session (a second window, or someone else holding the token). */
     Superseded: 4000,
-    /** Handshake missing / malformed / too slow */
+    /** Handshake missing, malformed or too slow. */
     BadHello: 4400,
-    /** Reserved for the auth step added later */
+    /** No valid student token: missing, badly signed, not EdDSA, expired or not yet valid. */
     Unauthorized: 4401,
-    /** Reserved for the auth step added later */
+    /** A valid token that does not open this session: `aud` names another session, `sub` is not (or no longer) in the roster, or the `Hello` names another student. */
     Forbidden: 4403,
+    /** The exam session is over (`endTime` passed): the collector refuses new connections for it. Final: the IDE stops and does not retry. */
+    SessionEnded: 4410,
 } as const;
 
 export type CloseCode = (typeof CloseCode)[keyof typeof CloseCode];
