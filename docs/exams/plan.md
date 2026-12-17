@@ -1,0 +1,195 @@
+# Exam system: implementation plan
+
+Dec 17, 2026 · replaces the plan of Dec 16. The design (glossary, contracts, model, flows) is `claude/Exam system design.md`; this plan refers to it rather than repeating it.
+
+## Order and why
+
+1. **Registry exam setup first** (phase 1), before the change to how projects are stored lands. It is the part that touches the tables being reworked, so it should be settled and merged while they are still known, and carried through the storage change by its author rather than designed around a moving target. It delivers exams without telemetry, useful on their own.
+2. **Collector multi-session** (phase 2) can run in parallel, in the closed repository, once phase 0 has fixed the contracts.
+3. **Integration** (phase 3): arming provisions an exam session, the IDE connects, staff open the dashboard.
+4. **Archive into the registry** (phase 4) and **long-term storage** (phase 5) come late. Until then staff download the archive from the dashboard.
+5. Out of scope: the analysis server, replay.
+
+```text
+Phase 0  C0 contracts                                         (small, blocks everything)
+Phase 1  R1 database   R2 registry server + API   R3 registry pages   I1 IDE exam mode
+Phase 2  T1 sessions + storage   T2 management API   T3 student auth   T4 dashboard per session
+         T5 end of session + archive   T6 simulator + isolation tests
+Phase 3  R4 provisioning + tokens   I2 IDE telemetry   E1 end-to-end run
+Phase 4  R5 close: archive into the registry
+Phase 5  R6 export to long-term storage          Later: analysis server, replay, late-but-close
+```
+
+## Coordination with the project storage change
+
+- Check with the colleague which lands first. If the exam lands first, the storage change carries `exam` along: `exam.project_id` follows the `project → assignment` rename (`docs/platform/plan.md`, phase 8), and `exam.release_id` follows releases when they move to the source repository.
+- Keep everything that knows how a starter is found inside `app.current_starter` and `app.exam_window_for`, so the storage change edits two functions, not the routes.
+- The pgTAP tests of R1 are the contract the storage change must keep green.
+
+## Transition rules
+
+While the telemetry workflow changes, the IDE, the registry and the collector will not all be at the same stage. These rules keep every intermediate state working.
+
+- **Live telemetry v2 never shipped** (the IDE connects to a hard-coded `ws://localhost:5432/ws/student`), so there is no compatibility to keep between today's IDE and the new collector. What must be kept is the ability to test it: a development-only exam settings file (`YUKIBANA_EXAM_SETTINGS=<path>`, I1) and the T6 script that creates a collector session and writes such a file with a valid token. With them, I2 is built against the real collector before R4 exists.
+- **A shared package and its users change in the same pull request**, so `pnpm typecheck` catches what is left behind. The zod source and the generated JSON schemas (`yukibana_student.schema.json`, `yukibana_teacher.schema.json`) change in the same commit.
+- **Removing `liveTypingStats` breaks no file.** The schemas are plain `z.object`s, which drop unknown keys: a `yukibana.json` already published keeps parsing, and an older IDE reading a newer file gets the default (`false`). The flag's only reader is `yukibana-typing-tracker.ts`, the old usage telemetry (Theia's `TelemetryService`, the server's `/telemetry` route), not live v2: decide about the tracker in C0, and tell any teacher who relies on it.
+- **The registry deploys on every merge to `main`, and released IDEs and CLIs use it.** API changes are additive only; the starter and submission routes keep their shape (the database functions follow the exam). An older IDE can download and submit an exam, without the banner, the warnings, automatic submission or telemetry. So the exam UI stays behind `EXAMS_ENABLED` until an IDE release supports exams, and the student view states the minimum IDE version.
+- **Migrations only add** (`cloud/CLAUDE.md`); a removal takes two deploys. This matters again when the project storage change lands.
+- **The collector pins the protocol package** (the `.tgz` in its `libs/`), so its version is independent of the IDE's. The management API is versioned (`/api/v1`). During the switch, the collector accepts a `Hello` whose `studentId` is missing or equal to the token's `sub`.
+- **Before I2**, find what calls `LiveTelemetryService.start()` today: sources start unconditionally and `LiveTelemetryPolicy` is empty, so live telemetry must not start by accident in some build in the meantime.
+
+## Phase 0: contracts (small)
+
+**C0.** Everything in the design doc's three contracts, as code:
+
+- `packages/config/src/exam.ts`: `examSettingsSchema`, `EXAM_SETTINGS_VERSION`, exported from `index.ts`. Remove `telemetry.liveTypingStats` from `ide.ts`, regenerate `yukibana_student.schema.json` and `yukibana_teacher.schema.json`, and update `docs/cloud/yukibana-json.md`. Decide about `yukibana-typing-tracker.ts`, the flag's only reader (old usage telemetry, not live v2): remove it, or keep it under another switch.
+- `packages/telemetry-protocol`: `ExamSessionApi` (management API types), the JWT claim types (`StudentClaims`, `LaunchClaims`), `CloseCode.SessionEnded = 4410`, the archive manifest type.
+- Done when: both packages build, the registry, the IDE and the collector compile against them.
+
+## Phase 1: registry exam setup (priority)
+
+### R1. Database (large)
+
+One migration (house rules: comments say why, `lock_timeout`/`statement_timeout`, squawk-clean).
+
+- Tables `exam`, `exam_participant`; `submission.exam_id`, `submission.trigger`. Columns for the collector (`session_ref`, `websocket_url`, `dashboard_url`) and the archive (`archive_key`, `archive_sha256`) are added now, unused until phases 3 and 4, so phase 3 needs no migration of its own.
+- Functions: `app.exam_window_for`, `app.create_exam` (fills participants with the edition's students), `app.edit_exam`, `app.set_participant` / `app.remove_participant`, `app.arm_exam` (pins the newest release, refuses without one), `app.close_exam`, `app.my_exams` (a student's upcoming and running exams), `app.exam_settings_for` (what the settings endpoint returns, minus the token).
+- Extend `project_open`, `current_starter`, `can_submit`, `deadline_of`, and the submission write so it stamps `exam_id` and `trigger`.
+- Policies: staff read `exam` and `exam_participant` of their editions; students read nothing directly.
+- Realtime: triggers on `exam` and `exam_participant` broadcast on the edition's topics, like `live_signals`, so open pages refresh.
+- pgTAP, written as negatives:
+  - a non-participant cannot see the exam or download its starter;
+  - a participant cannot download before their start, nor before the exam is armed;
+  - a student cannot read another student's extra time, nor the `exam` row;
+  - a participant submitting after their own `closes_at` is refused while a classmate with extra time is accepted;
+  - during an exam the starter is the pinned release even after a newer one is published;
+  - a student cannot be in two overlapping exams of one project;
+  - an assistant can create, arm and close; a student cannot.
+- Done when: `test:db` passes from an empty database.
+
+### R2. Registry server and API (medium)
+
+- `lib/server/exams.ts`: reads and writes through the functions above, inside `asUser`.
+- `GET /api/exams`: the caller's upcoming and running exams.
+- `GET /api/exams/:id/settings`: `requireBearer`; builds the `ExamSettings` for the caller (`serverTime`, `revision`, own timings); `telemetry: null` until phase 3.
+- `decodeProject` in the client gains an optional `exam` hint (title, start) so the IDE's project list can show it.
+- The submission route accepts `trigger=auto` (query parameter) and passes it to the database; anything else is `manual`.
+- `EXAMS_ENABLED`, read in `configOf`: off, the exam routes answer 404 and no exam UI shows.
+- Integration tests (`tests/integration/exams.test.ts`): staff create, edit, arm; a student's settings reflect extra time; submissions are stamped.
+
+### R3. Registry pages (large)
+
+Follows the existing patterns: tabs via `Tabs.svelte`, writes as same-origin form actions, `InlineEdit`, `Confirm`, times in the viewer's zone (`wall-time.ts`).
+
+- **Project page** (`editions/[edition]/projects/[project]`): a new **Exams** tab for staff (count in the tab), listing sittings with title, start, deadline, close, participants, and a status chip (draft, armed, running, ended, closed). A **New exam** button.
+- **New exam** (`…/projects/[project]/exams/new`): title, start, deadline, close (default deadline + 5 min), auto-submit and warnings (default on, 15/5/1 min), proctoring on/off (shown only when a collector is configured; phase 3).
+- **Exam page** (`…/projects/[project]/exams/[exam]`), tabs:
+  - *Overview*: a status line (upcoming in 2 h / running / ended / closed), the dates, big **Arm** and **Close** buttons (`Confirm`), **Start now** and **Delay by…** shortcuts that shift the dates, the pinned release, a warning while not armed close to the start. Phase 3 adds the proctoring status and **Open dashboard**.
+  - *Participants*: the edition's students with a checkbox each, extra time per student (minutes), each student's own deadline shown.
+  - *Submissions*: the existing `HandInsTable`, filtered by `exam_id`, with the auto/manual mark and lateness against each student's own deadline.
+  - *Settings*: edit title, dates, auto-submit, warnings; delete while not armed.
+- **Edition page** (`StaffProjects.svelte`): a chip on projects with an upcoming or running exam.
+- **Students** (`StudentProjects.svelte` and the project page's student view): an **Exams** section above projects: "Exam · starts at 14:00" with a countdown, then "Running · until 16:00 (your deadline)" with an **Open in Yukibana** link (the `yukibana://` handler) and a download button; "Waiting for the teacher" when not armed at the start.
+- Everything above shows only with `EXAMS_ENABLED`; the student view states the minimum IDE version for exams.
+- Done when: an exam can be created, armed, run and closed from the pages; `svelte-check` passes; the sibling-subdomain test (`sibling.test.ts`) still passes over the new routes.
+
+### I1. IDE exam mode, without telemetry (medium)
+
+- `packages/client`: `getExams()`, `getExamSettings(id)` with decoders; `CloudService.getExamSettings`.
+- An exam settings store in the IDE's own storage, keyed by project, never in the workspace; refetched on open and every `refreshAfterSec`.
+- A development-only override: `YUKIBANA_EXAM_SETTINGS=<path>` loads exam settings from a file instead of the registry, so I1 and I2 can be built before R2 and R4.
+- Opening an exam: the welcome page and the `yukibana://` link list running exams; downloading uses the existing starter path.
+- An exam banner: title, countdown corrected with `serverTime`, the student's own deadline; warnings at each `warnBeforeSec`.
+- Automatic submission at the deadline through the existing submission service, marked `auto`, retried while offline; after it, the editor follows open decision 1.
+- Done when: a student runs a whole exam from the IDE against a local registry, including an extension made while the exam runs.
+
+## Phase 2: collector multi-session (closed repository, parallel to phase 1)
+
+Starting point: one Express server serving the dashboard's static files and a WebSocket hub for students and teachers, with one global session. The hub internals from the live telemetry v2 plan (`LiveHub`, student and teacher endpoints, `SessionRegistry`, `JournalStore`, `Purger`) are reused inside each exam session.
+
+### T1. Exam sessions and storage (large)
+
+- `ExamSessionManager`: a map from exam session id to an `ExamSession`, each wrapping today's hub state (student sessions, `SessionState`, `SessionStats`, teacher watchers). Nothing global is left: every lookup goes through the exam session.
+- Routing on one HTTP server: `/ws/student/:examSessionId`, `/ws/teacher/:examSessionId`, `/sessions/:examSessionId/` (dashboard), `/api/v1/…` (management).
+- Storage: `journal/<tenant>/<examSessionId>/session.json` (tenant, external id, title, roster, public key, times, state) and `…/<studentSessionId>/{meta.json,entries.jsonl}` per student session. On start-up the manager reloads every session not yet deleted and re-arms its timers.
+- A scheduler per session: open at `startTime`, end at `endTime`, delete at `expiresAt`.
+- Done when: two exam sessions run side by side, and a restart restores both.
+
+### T2. Management API (medium)
+
+- The routes and types of the design's contract 2, validated at the boundary.
+- `tenantOf(request)`: from the proxy's header in production, from a local key-to-tenant map in development; every route answers 404 for another tenant's session.
+- `POST` idempotent on `(tenant, externalId)`; `PATCH` replaces the roster (disconnecting removed students) and moves times (re-arming timers); `GET` status.
+- Done when: unit tests cover idempotency, cross-tenant 404s, a roster change disconnecting a student, `endTime` in the past ending the session.
+
+### T3. Student authentication (medium)
+
+- On the upgrade: `Authorization: Bearer`, EdDSA only, key of the session in the URL, `aud` equal to it, `sub` in the roster, `nbf`/`exp`. Refuse with 401/403 before accepting, or close with 4401/4403.
+- Identity from `sub`; a `Hello` whose `studentId` differs is refused. Resume (`Hello.sessionId`) only within the same exam session and the same `sub`.
+- Done when: tests cover a token for session A used on B, an `HS256` token made with the public key, an expired token, a student not in the roster.
+
+### T4. Dashboard per session (large)
+
+- The dashboard served under `/sessions/:examSessionId/`, taking the session from its path; its teacher WebSocket and `GET …/sessions` snapshot scoped to that session (the global `GET /live/sessions` goes).
+- Launch: the page reads `#token=`, clears the fragment, posts the token to `POST /sessions/:id/launch`; the collector checks it (EdDSA, `aud`, `role: staff`, `exp`, unused `jti`) and sets a `__Host-` cookie for that session; the teacher WebSocket requires the cookie. A teacher can hold several sessions at once.
+- Roster view: every expected student, connected or not ("expected, not connected" is a flag), names from the roster, each student's own deadline, the session's title and times, `ended` shown once over.
+- A **Download journals** button (the archive), until phase 4 brings it into the registry.
+- Done when: a launch token opens exactly one session; a cookie for A opens nothing of B.
+
+### T5. End of session and archive (medium)
+
+- At `endTime`: close every student connection with 4410, refuse new ones, then build the archive in the design's format and set `state: archived` with its size and hash.
+- `GET …/archive`; `DELETE`; deletion at `expiresAt`.
+- `POST …/export { uploadUrl }` is phase 5.
+- Done when: the archive's manifest matches the journals, and a student offline at the end appears as a gap.
+
+### T6. Simulator and isolation tests (medium)
+
+- The simulator gains `--session` and signs student tokens with a test key; a script creates sessions through the management API.
+- Isolation tests: 3 sessions, 2 tenants, 100 students each; no teacher, student, status or archive of one session ever shows anything of another.
+
+## Phase 3: integration
+
+### R4. Registry: provisioning and tokens (medium)
+
+- Configuration: `TELEMETRY_API_URL`, `TELEMETRY_API_KEY`, `EXAM_SIGNING_KEY` (Ed25519 JWK with `kid`), read in `configOf`; without them, proctoring does not show anywhere.
+- `lib/server/exam-token.ts`: pure signing of student and launch tokens, tested as tables.
+- `lib/server/collector.ts`: a `Collector` interface (create, edit, status, archive, delete), an HTTP implementation and an in-memory fake for integration tests, like `Bucket`.
+- Arming with telemetry: create the exam session, store the references; any later change sends `PATCH`; a failed call is shown on the exam page with a retry.
+- `GET /api/exams/:id/settings` fills `telemetry` with the URL and a fresh student token.
+- Exam page: proctoring status from `GET …/sessions/:id` (ready, students connected), **Open dashboard** (form action → launch token → redirect).
+
+### I2. IDE telemetry from the exam settings (medium)
+
+Can start once T3 is done, with the development settings file and a token from the T6 script; it does not need R4.
+
+- `LiveHubConnection`: URL and token from the settings (the hard-coded `WS_URL` goes); `Authorization` header on connect; refetch the settings before `expiresAt`; 4410 is final.
+- `LiveTelemetryPolicy` decides from the settings; the existing consent dialog opens when `telemetry` is non-null.
+- `Hello` keeps `projectId`; `studentId` matches the token's `sub`. Send a `State` after every `Welcome` (open issue from the live telemetry plan).
+- The banner shows the proctoring connection; a collector that cannot be reached never blocks the exam.
+
+### E1. End-to-end run (medium)
+
+Registry, collector and IDE (or the simulator) together: one student with extra time; one who disconnects across the deadline; one with an expired token; one who edits their local settings to drop telemetry (the dashboard shows them as expected, not connected); two exams at the same time in two editions; a delay made while running reaching both the IDE and the collector.
+
+## Phase 4: close and archive into the registry
+
+**R5.** Close fetches `GET …/archive` once the session is `archived`, streams it into the bucket at `exams/<exam>/archive.tar.gz`, records size and hash, checks the hash against the status, then `DELETE`s the session. Staff download it from the exam page. Check Workers' limits for large archives; multipart upload is the fallback. Decide whether the 30-day purge of archived projects removes exam archives.
+
+## Phase 5 and later
+
+- **R6.** Export straight to the institution's long-term storage: the registry gives a presigned URL at export time (`POST …/export`), the collector pushes and keeps the archive until the registry confirms the hash.
+- Later: the analysis server (flags into the dashboard), replay from archives, accepting late submissions close to the version at the deadline, per-exam restrictions on IDE features, a locally runnable collector.
+
+## Open decisions
+
+| # | Decision | Default proposed |
+| --- | --- | --- |
+| 1 | Editor after the automatic submission | Read-only; late work is not part of exams for now |
+| 2 | Close after the deadline | `deadline + 5 min`, required on every exam |
+| 3 | Margin after the latest `closesAt` for `endTime` | 10 min |
+| 4 | When participants see an upcoming exam | From the day before (title and times only) |
+| 5 | Can a student be removed from an exam that is running? | Yes, staff only; the collector disconnects them |
+| 6 | Collector retention | 30 days after `endTime`, or until `DELETE` |
+| 7 | Do exam archives survive the 30-day purge of archived projects? | Decide before phase 4 |
+| 8 | Who lands first: the exam (phase 1) or the storage change | Ask the colleague; the plan assumes the exam |
