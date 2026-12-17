@@ -6,8 +6,8 @@ import * as React from 'react';
 import { ControlServices, Path } from '../controls/common';
 import { FieldRow } from './field-row';
 import { FieldDescriptor, getAt } from './fields';
-import { ConfigProblem } from './problems';
 import { SectionParams } from './layout';
+import { ConfigProblem } from './problems';
 
 export interface SectionProps {
     section: SectionParams;
@@ -33,11 +33,15 @@ export class Section extends React.Component<SectionProps, SectionState> {
             return undefined;
         }
         const title = nls.localize(`yukibana/authoring/configEditor/section/${this.props.section.id}`, this.props.section.title);
+        const classes = ['config-section-settings'];
+        if (this.props.section.bulkToggle ?? false) {
+            classes.push('bulk-toggle');
+        }
         return (
             <section className='config-section'>
                 <h2>{title}</h2>
 
-                <div className='config-section-settings'>{this.props.fields.map(f => this.renderFieldRow(f))}</div>
+                <div className={classes.join(' ')}>{this.props.fields.map(f => this.renderFieldRow(f))}</div>
             </section>
         );
     }

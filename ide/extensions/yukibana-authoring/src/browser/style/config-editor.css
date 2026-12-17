@@ -18,6 +18,11 @@
     padding-bottom: 4px;
 }
 
+.config-section-settings.bulk-toggle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+}
+
 .config-field-row {
     display: flex;
     flex-direction: column;
@@ -31,6 +36,14 @@
 
 .config-field-row[data-severity='warning'] {
     border-left: 2px solid var(--theia-inputValidation-warningBorder);
+}
+
+.config-field-row.boolean .config-field {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1em;
 }
 
 .config-field-label {

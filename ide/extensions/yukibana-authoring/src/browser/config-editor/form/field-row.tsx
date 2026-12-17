@@ -22,13 +22,19 @@ export interface FieldRowProps {
 export const FieldRow = ({ services, onChange, field, value, problems }: FieldRowProps) => {
     const Control = CONTROLS[field.control];
     const inputId = `config-field-input-${field.key}`;
+    const classes = ['config-field-row'];
+    if (field.control === 'toggle') {
+        classes.push('boolean');
+    }
     return (
-        <div className='config-field-row' id={`config-field-${field.key}`} data-severity={severityOf(problems)}>
+        <div className={classes.join(' ')} id={`config-field-${field.key}`} data-severity={severityOf(problems)}>
             <label className='config-field-label' htmlFor={inputId}>
                 {field.label}
             </label>
-            {field.description && <p className='config-field-description'>{field.description}</p>}
-            <Control inputId={inputId} path={field.path} schema={field.schema} value={value} services={services} onChange={onChange} props={field.props} />
+            <div className='config-field'>
+                {field.description && <p className='config-field-description'>{field.description}</p>}
+                <Control inputId={inputId} path={field.path} schema={field.schema} value={value} services={services} onChange={onChange} props={field.props} />
+            </div>
             {problems.map((problem, i) => (
                 <div key={i} className='config-field-problem' data-severity={problem.severity}>
                     <span className={`codicon codicon-${problem.severity}`} /> {rowMessage(field, problem)}
