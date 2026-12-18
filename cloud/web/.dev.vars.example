@@ -30,3 +30,6 @@ S3_SECRET_ACCESS_KEY=rustfsadmin
 # GITHUB_APP_CLIENT_SECRET=
 # GITHUB_APP_CLIENT_ID=
 # GITHUB_APP_SLUG=
+
+# Exams (docs/exams/plan.md). Off in wrangler.jsonc until an IDE release supports them; on here to work on them.
+EXAMS_ENABLED=true

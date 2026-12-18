@@ -1,8 +1,8 @@
-import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { test } from 'vitest';
 import { assembleSubmission, gzip, readArchive, writeTar, type Entry, type ReleaseRef } from '../src/assembly.js';
 
 const text = (s: string) => new TextEncoder().encode(s);

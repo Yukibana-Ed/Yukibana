@@ -4,6 +4,7 @@
 
 import * as z from 'zod';
 import { fullStudentSchema, fullTeacherSchema, SCHEMA_VERSION, type StudentConfig, type TeacherConfig } from './common.js';
+import { examSettingsSchema, type ExamSettings } from './exam.js';
 import { expectation, fieldOf } from './issues.js';
 import { isObject } from './utils.js';
 
@@ -51,6 +52,10 @@ export function parseStudentSettings(text: string): { ok: true; settings: Studen
 
 export function parseTeacherSettings(text: string): { ok: true; settings: TeacherConfig } | { ok: false; error: string } {
     return parse(text, fullTeacherSchema);
+}
+
+export function parseExamSettings(text: string): { ok: true; settings: ExamSettings } | { ok: false; error: string } {
+    return parse(text, examSettingsSchema);
 }
 
 export const DEFAULT_STUDENT_SETTINGS: StudentConfig = fullStudentSchema.parse({ version: SCHEMA_VERSION });

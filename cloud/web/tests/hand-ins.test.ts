@@ -15,6 +15,7 @@ const handIn = (author: UserId, at: string, late = false, base: HandIn['base'] =
     base,
     fullName: null,
     githubLogin: null,
+    trigger: 'manual',
 });
 const release = (version: number, latest: boolean, label = ''): NonNullable<HandIn['base']> => ({ releaseId: trustId<ReleaseId>(`r${version}`), label, version, latest });
 

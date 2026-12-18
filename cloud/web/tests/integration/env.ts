@@ -33,6 +33,8 @@ export const config: Config = {
     },
     submissionMaxBytes: 1024 * 1024,
     releaseMaxBytes: 1024 * 1024,
+    // On, so the exam suites reach the code; app.ts serves the app with them on too.
+    examsEnabled: true,
 };
 
 /** The local stack's mail catcher (`[local_smtp]` in cloud/db/supabase/config.toml),

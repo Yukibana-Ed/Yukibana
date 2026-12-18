@@ -36,3 +36,19 @@ test('a GitHub App configured by halves leaves linking off and says what is miss
     expect(logged[0]).toMatch(/GITHUB_APP_CLIENT_SECRET is not set, so linking to GitHub is off/);
     expect(logged[1]).toMatch(/GITHUB_APP_SLUG is not set/);
 });
+
+test('exams are off unless EXAMS_ENABLED says true, and a value that is neither is off and said so', () => {
+    expect(configOf(base).examsEnabled).toBe(false);
+    expect(configOf({ ...base, EXAMS_ENABLED: 'false' }).examsEnabled).toBe(false);
+    expect(configOf({ ...base, EXAMS_ENABLED: '0' }).examsEnabled).toBe(false);
+    expect(configOf({ ...base, EXAMS_ENABLED: 'true' }).examsEnabled).toBe(true);
+    expect(configOf({ ...base, EXAMS_ENABLED: '1' }).examsEnabled).toBe(true);
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((line: string) => void logged.push(line));
+    try {
+        expect(configOf({ ...base, EXAMS_ENABLED: 'yes' }).examsEnabled).toBe(false);
+    } finally {
+        spy.mockRestore();
+    }
+    expect(logged[0]).toMatch(/EXAMS_ENABLED is "yes", which is neither true nor false, so it is off/);
+});

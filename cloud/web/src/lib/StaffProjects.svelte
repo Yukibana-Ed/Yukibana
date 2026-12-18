@@ -23,6 +23,11 @@
      *  asked as staff, who see a starter whatever the window. It says
      *  nothing about whether students can download one now. */
     readonly ready: boolean;
+    /** The start of the project's running exam, else of its next upcoming one; null for none (and while exams are
+     *  off). Shown as a chip, so an exam is not forgotten behind a project with no dates of its own. */
+    readonly exam_start: Date | null;
+    /** Whether that exam is running now. */
+    readonly exam_running: boolean;
   }
 
   /** What the edition page passes in. */
@@ -230,6 +235,8 @@
                 <Chip tone="info">{p.kind}</Chip>
                 {#if p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
                 {#if !p.ready}<Chip>no starter yet</Chip>{/if}
+                {#if p.exam_running}<Chip tone="open">exam running</Chip>
+                {:else if p.exam_start !== null}<Chip tone="info" title="Next exam of this project">exam {when(p.exam_start, viewer.zone)}</Chip>{/if}
               </td>
               <td>{when(p.available_after, viewer.zone)}</td>
               <td>{when(p.deadline, viewer.zone)}{#if past(p.deadline) && !past(p.closes_at)} <Chip tone="late">late window</Chip>{/if}</td>

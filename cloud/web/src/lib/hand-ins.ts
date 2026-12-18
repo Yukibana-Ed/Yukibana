@@ -10,7 +10,7 @@
  *  is the newest come from the rows as the database wrote them.
  */
 
-import type { ReleaseId, SubmissionId, UserId } from './ids';
+import { trustId, type ReleaseId, type SubmissionId, type UserId } from './ids';
 
 /** A student enrolled in the project's edition, as the page loads them. */
 export interface EnrolledStudent {
@@ -49,6 +49,48 @@ export interface HandIn {
      *  longer enrolled; the same as their enrolment's otherwise. */
     readonly fullName: string | null;
     readonly githubLogin: string | null;
+    /** Why it was sent, as the IDE said: `auto` when it submitted by itself
+     *  at an exam's deadline, `manual` otherwise (the page's upload, the
+     *  CLI, an IDE from before exams). A claim, shown, never a permission. */
+    readonly trigger: 'manual' | 'auto';
+}
+
+/** A submission as the pages' queries select it, before `handInOf` reads it. */
+export interface SubmissionRow {
+    readonly submission_id: string;
+    readonly submitted_at: Date;
+    readonly byte_size: number;
+    readonly sha256: string;
+    readonly author_id: string;
+    readonly full_name: string | null;
+    readonly github_login: string | null;
+    /** Whether it arrived after the deadline that applies to its author, as
+     *  the query compared them. */
+    readonly late: boolean;
+    /** The release the registry recorded it as started from, or null when it said none. */
+    readonly base_id: string | null;
+    /** `submission.trigger`, as text. */
+    readonly trigger: string;
+}
+
+/** `r` as the page reads it, its base found among `releases` (the
+ *  project's, newest first; empty for a student, who cannot read releases
+ *  and so sees no base). */
+export function handInOf(r: SubmissionRow, releases: readonly Release[]): HandIn {
+    const at = releases.findIndex(x => x.releaseId === r.base_id);
+    const found = releases[at];
+    return {
+        submissionId: trustId<SubmissionId>(r.submission_id),
+        authorId: trustId<UserId>(r.author_id),
+        submittedAt: r.submitted_at,
+        byteSize: r.byte_size,
+        sha256: r.sha256,
+        late: r.late,
+        base: found === undefined ? null : { ...found, version: releases.length - at, latest: at === 0 },
+        fullName: r.full_name,
+        githubLogin: r.github_login,
+        trigger: r.trigger === 'auto' ? 'auto' : 'manual',
+    };
 }
 
 /** A release of the project, as the page knows every one of them. */

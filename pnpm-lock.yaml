@@ -545,6 +545,9 @@ importers:
       '@yukibana/client':
         specifier: 'catalog:'
         version: link:../../packages/client
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../../packages/config
       aws4fetch:
         specifier: 'catalog:'
         version: 1.0.20

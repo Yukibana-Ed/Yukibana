@@ -9,7 +9,6 @@ import { editor } from '@theia/monaco-editor-core';
 import { MonacoEditor } from '@theia/monaco/lib/browser/monaco-editor';
 import { TelemetryService } from '@theia/telemetry/lib/common/telemetry-service';
 import { TypingTelemetry } from '../common/yukibana-telemetry';
-import { ConfigProvider } from './config/config-provider';
 
 interface EditReason {
     metadata?: {
@@ -21,9 +20,9 @@ interface EditReason {
 }
 
 /**
- * Reports each change a student makes in an editor as telemetry ({@link TypingTelemetry.EditPath}), iff the first config
- * applied has `telemetry.liveTypingStats` on. Once on it stays on for the window: a later config change neither starts
- * nor stops it.
+ * Reports each change a student makes in an editor as telemetry ({@link TypingTelemetry.EditPath}), iff {@link enabled}.
+ * It is off, always, for now: its switch was `telemetry.liveTypingStats` in `yukibana.json`, which is gone (exam design,
+ * decision 3), and it has no other one yet.
  *
  * Undo and redo are not reported. It sends sizes, kinds, the command that made a change (Monaco's `detailedSource`) and
  * the file's URI, which names the student's home directory; never the text.
@@ -34,18 +33,18 @@ export class YukibanaTypingTracker implements FrontendApplicationContribution {
     @inject(EditorManager) protected readonly editors!: EditorManager;
     /** Where the reports go. */
     @inject(TelemetryService) protected readonly telemetry!: TelemetryService;
-    /** The config whose `telemetry.liveTypingStats` turns reporting on. */
-    @inject(ConfigProvider) protected readonly config!: ConfigProvider;
     /** The tracker's logger; nothing logs to it yet. */
     @inject(ILogger) @named('yukibana:TypingTracker') protected readonly logger!: ILogger;
 
     protected readonly onDidEditEmitter = new Emitter<TypingTelemetry.Edit>();
     readonly onDidEdit = this.onDidEditEmitter.event;
 
-    /** Waits for the first config and, if it asks for typing stats, follows every editor open now and opened later. */
-    async onStart(): Promise<void> {
-        const config = await this.config.ready;
-        if (config.telemetry.liveTypingStats) {
+    /** Whether changes are reported. False: nothing switches this tracker on until it is given a switch of its own. */
+    protected readonly enabled: boolean = false;
+
+    /** If {@link enabled}, follows every editor open now and opened later. */
+    onStart(): void {
+        if (this.enabled) {
             this.editors.all.forEach(w => this.attach(w));
             this.editors.onCreated(w => this.attach(w));
         }
