@@ -20,7 +20,11 @@
   import { hold, live, refresh } from '#lib/live.svelte.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import { handInsOf } from '#lib/hand-ins.ts';
+  import { followRow } from '#lib/row-link.ts';
   import HandInsTable from '#lib/hand-ins/HandInsTable.svelte';
+  import ExamStatusChip from '#lib/exams/ExamStatusChip.svelte';
+  import StudentExams from '#lib/exams/StudentExams.svelte';
+  import { examStatusOf } from '#lib/exam-times.ts';
   import type { ActionData, PageData } from './$types';
   let { data, form }: { data: PageData; form: ActionData } = $props();
   const p = $derived(data.project);
@@ -34,6 +38,8 @@
         { id: 'overview', label: 'Overview' },
         // Releases and every way of publishing one, tokens among them: a token is one way to publish, not a place of its own.
         { id: 'releases', label: 'Releases', count: data.releases.length },
+        // Sittings of this project, each with its own dates and participants (docs/exams/design.md).
+        ...(data.examsEnabled ? [{ id: 'exams', label: 'Exams', count: data.exams.length }] : []),
         ...(data.project.can_edit ? [{ id: 'settings', label: 'Settings' }] : []),
       ]
     : [{ id: 'overview', label: 'Overview' }]);
@@ -87,6 +93,14 @@
     const shown = setTimeout(() => (saved = false), 2000);
     return () => clearTimeout(shown);
   });
+  // The clock the exams' statuses are read against, taken again whenever the page reloads.
+  const now = $derived.by(() => {
+    void data.exams;
+    return new Date();
+  });
+  const examStatus = (x: (typeof data.exams)[number]) =>
+    examStatusOf({ armedAt: x.armed_at, closedAt: x.closed_at, start: x.start, lastClosesAt: x.last_closes_at }, now);
+
   function discard(): void {
     editing = false;
     refresh();
@@ -245,6 +259,13 @@ jobs:
       {:else}
         <HandInsTable {lines} releases={data.allReleases} slug={p.slug} />
       {/if}
+    </section>
+  {/if}
+
+  {#if !data.staff && data.myExams.length > 0}
+    <section>
+      <h2>Exams</h2>
+      <StudentExams exams={data.myExams} />
     </section>
   {/if}
 
@@ -516,6 +537,37 @@ jobs:
       </div>
     </section>
   {/if}
+{:else if tab === 'exams'}
+  <section>
+    <h2>Exams</h2>
+    {#if data.exams.length === 0}
+      <Empty title="No exams yet">An exam is one sitting of this project: its own dates, participants and settings. Students download the release pinned when you arm it.</Empty>
+    {:else}
+      <div class="scroll">
+        <table class="yk-table">
+          <thead>
+            <tr><th>Exam</th><th>Start</th><th>Deadline</th><th>Closes</th><th>Participants</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {#each data.exams as x (x.exam_id)}
+              {@const href = `/editions/${p.edition_id}/projects/${p.project_id}/exams/${x.exam_id}`}
+              <tr data-href={href} onclick={followRow}>
+                <td><a {href}>{x.title}</a></td>
+                <td class="nowrap">{when(x.start, viewer.zone)}</td>
+                <td class="nowrap">{when(x.deadline, viewer.zone)}</td>
+                <td class="nowrap">{when(x.closes_at, viewer.zone)}</td>
+                <td>{x.participants}</td>
+                <td><ExamStatusChip status={examStatus(x)} /></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+    {#if p.archived_at === null}
+      <p><a class="yk-btn yk-btn--primary" href="/editions/{p.edition_id}/projects/{p.project_id}/exams/new">New exam</a></p>
+    {/if}
+  </section>
 {:else if tab === 'settings'}
   <section>
     <h2>Settings</h2>
