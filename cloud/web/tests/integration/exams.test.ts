@@ -7,7 +7,21 @@ import { s3Bucket } from '../../src/lib/server/storage.js';
 import { publishRelease } from '../../src/lib/server/releases.js';
 import { project as projectOf } from '../../src/lib/server/catalogue.js';
 import { acceptSubmission } from '../../src/lib/server/submissions.js';
-import { armExam, closeExam, createExam, editExam, examSettings, myExams, removeParticipant, requireExams, setParticipant, type ExamInput } from '../../src/lib/server/exams.js';
+import {
+    armExam,
+    closeExam,
+    createExam,
+    deleteExam,
+    editExam,
+    examSettings,
+    myExams,
+    removeParticipant,
+    requireExams,
+    setParticipant,
+    shiftExam,
+    staffExam,
+    type ExamInput,
+} from '../../src/lib/server/exams.js';
 import { trustId, type ExamId, type ProjectId, type ReleaseId } from '../../src/lib/ids.js';
 import type { Context } from '../../src/lib/server/context.js';
 import { ALICE, ASSISTANT, BOB, TEACHER, claimsOf, config, uid } from './env.js';
@@ -126,4 +140,33 @@ test('with exams off, every exam route is a 404 and no project mentions its exam
     expect(await status(Promise.resolve().then(() => requireExams(off)))).toBe(404);
     expect(() => requireExams(ctx)).not.toThrow();
     expect((await projectOf(off, claimsOf(ALICE), project)).exam).toBeNull();
+});
+
+test('staff delay a later sitting or start it now from its page, which moves its three times together, and delete it while it is not armed', async () => {
+    const start = new Date(Date.now() + 30 * 24 * 60 * MINUTE);
+    const later = await createExam(ctx, claimsOf(TEACHER), project, { ...input, title: 'Resit', start, deadline: new Date(start.getTime() + 60 * MINUTE), closesAt: null });
+    const times = async () =>
+        (await asUser(sql, claimsOf(ASSISTANT), async tx => (await staffExam(tx, project, later)) ?? null)) ?? expect.fail('staff cannot read the exam they made');
+
+    await shiftExam(ctx, claimsOf(ASSISTANT), later, { kind: 'delay', ms: 15 * MINUTE });
+    const delayed = await times();
+    expect([delayed.start, delayed.deadline, delayed.closes_at].map(d => d.getTime())).toEqual([
+        start.getTime() + 15 * MINUTE,
+        start.getTime() + 75 * MINUTE,
+        start.getTime() + 80 * MINUTE,
+    ]);
+    expect(delayed.title).toBe('Resit');
+    expect(await status(shiftExam(ctx, claimsOf(ALICE), later, { kind: 'delay', ms: MINUTE }))).toBe(404);
+
+    // Started now, it would meet the Midterm Alice is sitting, which the database refuses; she sits only one.
+    expect(await asUser(sql, claimsOf(TEACHER), tx => tx`select 1 from exam_participant where exam_id = ${later} and user_id = ${uid(ALICE)}`)).toHaveLength(1);
+    await expect(shiftExam(ctx, claimsOf(TEACHER), later, { kind: 'now' })).rejects.toMatchObject({ code: '23514' });
+    await removeParticipant(ctx, claimsOf(TEACHER), later, uid(ALICE));
+    await shiftExam(ctx, claimsOf(TEACHER), later, { kind: 'now' });
+    const now = await times();
+    expect(Math.abs(now.start.getTime() - Date.now())).toBeLessThan(MINUTE);
+    expect(now.deadline.getTime() - now.start.getTime()).toBe(60 * MINUTE);
+
+    await deleteExam(ctx, claimsOf(TEACHER), later);
+    expect(await asUser(sql, claimsOf(TEACHER), tx => staffExam(tx, project, later))).toBeNull();
 });
