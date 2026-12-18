@@ -323,9 +323,19 @@ Designed in
   checked, never copied into grants, so a staff change applies at once and
   deleting the assignment ends it. A co-author outside the course gets an
   ordinary grant.
-- **Naming a source in an assignment takes the right to add people to it:**
-  owner of the repository (admin on GitHub) and staff of the course edition.
-  Nobody can pull another person's repository into a course to read it.
+- **On a GitHub repository, course access is intersected with GitHub
+  access** (Ambrus, 2026-12-17). `core.extra_access` gives nothing on a
+  repository whose backend is GitHub: its contents, its room and pushing need
+  the person's own GitHub access, and the installation token never reads
+  files for course staff. Staff without it still see and do everything on
+  the course side: the assignment, its releases (description, starter and
+  teacher archive with the hidden tests) and who submitted when. Cloud
+  repositories have nothing to intersect with and keep course-derived access.
+- **Naming a source in an assignment takes write on it** (on GitHub, GitHub
+  write) and staff of the course edition, so assistants can add GitHub
+  projects too. Linking gives nobody access to the repository's contents;
+  publishing a release, which copies the starter to students and the
+  teacher archive to staff, is what write is required for.
 - **No registry of sources:** a source is shared only through its own grants
   and course staff.
 - **A repository that an assignment uses** cannot be deleted, only
@@ -376,7 +386,7 @@ education tables stay in `app`. That keeps today's migrations, policies and
 | `core.repository` | id, title, backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | The interface calls it a project. No product and no language is stored: the workbench reads both from the files (below) |
 | `core.grant` | repository, account or link, role (`owner`, `write`, `comment`, `read`), expiry | Named grants only; core knows no teams or editions |
 | `core.anonymous_grant` | repository, account, role, pseudonym, link, expiry | Never selectable by an owner: security-definer functions return a label and a grant id |
-| `core.access(repository, account)` | function | The highest role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine: course staff get write on their assignments' sources and student repositories, team members on their team's; Papers alone leaves it empty |
+| `core.access(repository, account)` | function | The highest role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine: course staff get write on their assignments' sources and student repositories, team members on their team's, never on a GitHub-backed repository (there GitHub access decides); Papers alone leaves it empty |
 | `core.member_activity` | repository, account, last_opened_at | The home page's recent projects, across products; readable by its own account only, and not written for anonymous identities |
 | `core.share_link`, `core.pseudonym` | as in the review plan | |
 | `core.commit` | id, repository, parent, author, message, created_at, tree key | Cloud backend only |
@@ -826,9 +836,13 @@ from R2 and cached by Cloudflare.
   2026-12-14).
 - `app.project` becomes `app.assignment`; the interface says project for
   repositories and assignment for course work (Ambrus, 2026-12-14).
-- Course staff, owners and assistants alike, can edit course content; a
-  source joins a course only by someone who could add people to it; no
+- Course staff, owners and assistants alike, can edit course content; no
   registry of sources (Ambrus, 2026-12-14).
+- On GitHub repositories, course access is intersected with GitHub access:
+  staff without GitHub access do everything on the course side but cannot
+  open the contents or push; a source joins a course by someone with write
+  on it, so assistants can add GitHub projects (Ambrus, 2026-12-17;
+  replaces "only by someone who could add people to it").
 - Students gain nothing from config files in their repository (Ambrus,
   2026-12-14).
 - A description is one file in Markdown, Typst or LaTeX, shown the same way
