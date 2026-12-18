@@ -7,7 +7,7 @@
   import { inWords } from '../exam-times';
   import { actionIn } from '../tabs';
 
-  /** The banner above an exam's tabs while it is not armed, with the Arm button: arming is the one step an exam cannot
+  /** The banner at the head of a project's Exam tab while the exam is not armed, with the Arm button: arming is the one step an exam cannot
    *  run without, and it used to be a button among others that said nothing of that.
    *
    *  - `start`: the exam's start; from then on students are waiting, and the banner says so.
@@ -42,7 +42,7 @@
       </Hint>
     </p>
     {#if release !== null}
-      <Confirm label="Arm" title="Arm “{title}”?" action={actionIn('overview', 'arm')} fields={{}} primary>
+      <Confirm label="Arm" title="Arm “{title}”?" action={actionIn('exam', 'armExam')} fields={{}} primary>
         This locks in {pinned} for the exam. Students can download it from {when(start, viewer.zone)}. The release cannot be
         changed afterwards; a resit with a newer release is a new exam.
       </Confirm>

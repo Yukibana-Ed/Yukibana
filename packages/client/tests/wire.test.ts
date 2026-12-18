@@ -85,17 +85,16 @@ test('a release by a linked repository says which repository, and a registry fro
 });
 
 test('a project with an exam of the caller carries its hint, and a registry from before exams reads as none', () => {
-    const hinted = { ...project, exam: { examId: '01a0b563-aeff-7c42-ae73-5aab2f2b5e01', title: 'Midterm', start: '2026-12-18T13:00:00.000Z' } };
+    const hinted = { ...project, exam: { start: '2026-12-18T13:00:00.000Z' } };
     assert.deepEqual(decodeProject(hinted), hinted);
     const { exam: _, ...older } = project;
     assert.equal(decodeProject(older).exam, null);
-    assert.throws(() => decodeProject({ ...project, exam: { examId: 'x', title: 'Midterm' } }), /project\.exam\.start as undefined, not text/);
+    assert.throws(() => decodeProject({ ...project, exam: { title: 'Midterm' } }), /project\.exam\.start as undefined, not text/);
 });
 
 const exam = {
-    examId: '01a0b563-aeff-7c42-ae73-5aab2f2b5e01',
-    editionId: 'e',
     projectId: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
+    editionId: 'e',
     projectSlug: 'warmup',
     title: 'Midterm',
     start: '2026-12-18T13:00:00.000Z',
@@ -112,7 +111,6 @@ test("the caller's exams are read as the registry lists them, and a wrong field 
 
 const settings = {
     version: 1,
-    examId: '01a0b563-aeff-7c42-ae73-5aab2f2b5e01',
     projectId: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
     title: 'Midterm',
     revision: 3,

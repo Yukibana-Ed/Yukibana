@@ -90,20 +90,19 @@ export interface ProjectJson {
     readonly mySubmissions: number;
     /** When the caller's newest submission to it arrived; null when they have none. */
     readonly myLastSubmittedAt: string | null;
-    /** The caller's own exam of this project that is upcoming or running
-     *  (as `GET /api/exams` lists it, the earliest when there are several),
-     *  so a project list can say so; null when there is none, for staff, and
+    /** The project's exam, when it is one the caller sits that is upcoming
+     *  or running for them (as `GET /api/exams` lists it), so a project list
+     *  can say so; null when there is none, for staff, and
      *  always while exams are off (`EXAMS_ENABLED`). A hint for showing:
      *  what the caller may do is still `canSubmit` and `starterReady`. */
     readonly exam: ExamHintJson | null;
 }
 
-/** An exam of a project, as `ProjectJson.exam` hints at it. */
+/** A project's exam, as `ProjectJson.exam` hints at it. A project has at
+ *  most one exam, so it has no id of its own (`GET
+ *  /api/projects/:id/exam/settings` takes the project's) and its title is
+ *  the project's. */
 export interface ExamHintJson {
-    /** The exam's id, for `GET /api/exams/:id/settings`. */
-    readonly examId: string;
-    /** The exam's title. */
-    readonly title: string;
     /** When it starts for the caller. */
     readonly start: string;
 }
@@ -114,15 +113,13 @@ export interface ExamHintJson {
  *  time is the caller's own, extra time included. Staff are listed none:
  *  they sit no exam. */
 export interface ExamJson {
-    /** The exam's id. */
-    readonly examId: string;
+    /** The project sat as this exam, and so the exam's id: the starter and the submissions are this project's. */
+    readonly projectId: string;
     /** The edition the exam's project belongs to. */
     readonly editionId: string;
-    /** The project the exam is a sitting of: the starter and the submissions are this project's. */
-    readonly projectId: string;
     /** That project's slug. */
     readonly projectSlug: string;
-    /** The exam's title. */
+    /** The project's title, which is the exam's. */
     readonly title: string;
     /** From when the caller may download and work, once the exam is armed. */
     readonly start: string;

@@ -105,20 +105,19 @@ export interface Project {
     readonly mySubmissions: number;
     /** When the caller's newest submission to it arrived; null when they have none. */
     readonly myLastSubmittedAt: string | null;
-    /** The caller's own exam of this project that is upcoming or running (the
-     *  earliest), for a project list to say so. Null when there is none, for
+    /** The caller's own exam of this project, when it is one that is
+     *  upcoming or running for them, for a project list to say so. A
+     *  project has at most one exam, identified by the project's id. Null when there is none, for
      *  staff, while the registry has exams off, and from a registry older
      *  than exams. A hint for showing: what the caller may do is still
      *  `canSubmit` and `starterReady`. */
     readonly exam: ExamHint | null;
 }
 
-/** An exam of a project, as `Project.exam` hints at it. */
+/** A project's exam, as `Project.exam` hints at it. Its id is the
+ *  project's (`getExamSettings(project.projectId)`) and its title the
+ *  project's. */
 export interface ExamHint {
-    /** The exam's id, for `getExamSettings`. */
-    readonly examId: string;
-    /** The exam's title. */
-    readonly title: string;
     /** When it starts for the caller. */
     readonly start: string;
 }
@@ -127,15 +126,14 @@ export interface ExamHint {
  *  they sit as a student, not closed, from a day before their start until
  *  their own close. Every time is the caller's own, extra time included. */
 export interface Exam {
-    /** The exam's id, for `getExamSettings`. */
-    readonly examId: string;
+    /** The project sat as this exam, and so the exam's id, for
+     *  `getExamSettings`: download and submit as for any project. */
+    readonly projectId: string;
     /** The edition its project belongs to. */
     readonly editionId: string;
-    /** The project it is a sitting of: download and submit as for any project. */
-    readonly projectId: string;
     /** That project's slug. */
     readonly projectSlug: string;
-    /** The exam's title. */
+    /** The project's title, which is the exam's. */
     readonly title: string;
     /** From when the caller may download and work, once the exam is armed. */
     readonly start: string;
@@ -338,12 +336,11 @@ const project = z.object({
     canSubmit: z.boolean(),
     mySubmissions: count,
     myLastSubmittedAt: maybeText,
-    exam: withDefault(z.nullable(z.object({ examId: text, title: text, start: text })), null),
+    exam: withDefault(z.nullable(z.object({ start: text })), null),
 });
 const exam = z.object({
-    examId: text,
-    editionId: text,
     projectId: text,
+    editionId: text,
     projectSlug: text,
     title: text,
     start: text,

@@ -6,6 +6,8 @@
   import WaitForRepository from '#lib/github/WaitForRepository.svelte';
   import type { Pickable } from '#lib/github/types.ts';
   import { newRepositoryUrl, type NewRepository } from '#lib/templates.ts';
+  import ExamFields from '#lib/exams/ExamFields.svelte';
+  import Hint from '#lib/Hint.svelte';
   import type { ActionData, PageData } from './$types';
 
   /** New project: a title, a slug, a kind, and where its releases come from: a new repository made from a template, a
@@ -25,6 +27,8 @@
   let slugTouched = $state(form?.slug !== undefined);
   // svelte-ignore state_referenced_locally
   let kind = $state(form?.kind ?? data.kinds[0]);
+  // "This is an exam": the project is made an exam at once, its dates the exam's (#lib/server/exams `examFormOf`).
+  let exam = $state(false);
   let existing = $state('');
   let plan = $state<NewRepository | null>(null);
   let failure = $state<string | null>(null);
@@ -81,7 +85,9 @@
     busy = true;
     openGitHubWindow(url);
     try {
-      const answer = await postAction('?/create', { title, slug, kind: chosen.template.kind ?? kind, answer: 'id' });
+      // Everything the form holds (the exam's fields among it), with what this page decided.
+      const typed = Object.fromEntries([...new FormData(e.currentTarget as HTMLFormElement)].filter((f): f is [string, string] => typeof f[1] === 'string'));
+      const answer = await postAction('?/create', { ...typed, title, slug, kind: chosen.template.kind ?? kind, answer: 'id' });
       const project = typeof answer['project'] === 'string' ? answer['project'] : null;
       if (project === null) throw new Error('the project was made, but its page did not say where');
       waiting = { project, plan: chosen, url };
@@ -139,6 +145,18 @@
       </label>
     {/if}
 
+    {#if data.examsEnabled}
+      <label class="row">
+        <input class="yk-check" type="checkbox" name="exam" bind:checked={exam} />
+        This is an exam
+        <Hint label="an exam project">
+          Students see an exam only as participants, once you arm it, and only between their own start and close. Every
+          student of the edition starts as a participant; the project's Exam tab adjusts that, and arms it.
+        </Hint>
+      </label>
+      {#if exam}<ExamFields exam={null} />{/if}
+    {/if}
+
     {#if data.github !== null}
       <div class="field">
         <span>Repository</span>
@@ -165,5 +183,7 @@
       </button>
     {/if}
   </form>
-  <p class="note">A project starts as a draft: students see it once you set its dates on its page.</p>
+  <p class="note">
+    {exam ? 'An exam opens to its participants once you arm it, from its project’s Exam tab.' : 'A project starts as a draft: students see it once you set its dates on its page.'}
+  </p>
 </section>

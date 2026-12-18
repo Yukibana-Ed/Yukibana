@@ -188,16 +188,17 @@ export class YukibanaClient {
         return this.#json('GET', '/api/exams', decodeList(decodeExam, 'exams'));
     }
 
-    /** Returns the person's settings for exam `exam` (contract 1 of
+    /** Returns the person's settings for the exam of `project` (contract 1 of
      *  docs/exams/design.md): their own times, extra time included, the
      *  registry's clock, and a revision that moves on every change, checked
      *  against `examSettingsSchema`; settings of a version this client does
-     *  not know fail with `Unexpected`. Fails with 404 when they do not sit
-     *  the exam, more than a day before their start, with exams off, and
+     *  not know fail with `Unexpected`. A project has at most one exam, so
+     *  the project's id names it. Fails with 404 when the project is no
+     *  exam or they do not sit it, more than a day before their start, with exams off, and
      *  from a registry older than exams; with 401 for a session not sent as
      *  a bearer, which this client always does. */
-    getExamSettings(exam: string): Promise<ExamSettings> {
-        return this.#json('GET', `/api/exams/${seg(exam)}/settings`, decodeExamSettings);
+    getExamSettings(project: string): Promise<ExamSettings> {
+        return this.#json('GET', `/api/projects/${seg(project)}/exam/settings`, decodeExamSettings);
     }
 
     /** Sends a bundle as a new submission to `project` (the one the bundle

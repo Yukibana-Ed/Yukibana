@@ -44,8 +44,9 @@ export interface Accepted {
  *
  *  `trigger` is why it was sent (`auto`: the IDE submitted at the exam's
  *  deadline by itself), recorded as it is and deciding nothing either.
- *  Whether the submission belongs to an exam is not the caller's to say:
- *  the database stamps the exam that runs for them (`app.stamp_submission`). */
+ *  A submission to a project that is an exam is a submission to that exam:
+ *  nothing is stamped or filtered by exam, and the database decides whether
+ *  the exam runs for the caller (`app.can_submit`). */
 export async function acceptSubmission(
     ctx: Context,
     claims: Claims,

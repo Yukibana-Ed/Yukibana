@@ -42,6 +42,7 @@
           <tr data-href={page(r)} onclick={followRow}>
             <td>
               <a href={page(r)}>{r.title}</a>
+              {#if r.exam}<a href={page(r)}><Chip tone="open">exam</Chip></a>{/if}
               {#if showCourse}<div class="muted small">{r.course_code} · {r.edition_label}</div>{/if}
             </td>
             <td>

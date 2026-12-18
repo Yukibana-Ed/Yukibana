@@ -11,7 +11,7 @@
    *    keeps its length; Start now only before the start.
    *  - Close ends it for everybody and cannot be undone, so it asks first.
    *
-   *  Forms post to the exam page's own actions, on the Overview tab. */
+   *  Forms post to the project page's actions, on its Exam tab. */
   let { title, status }: { title: string; status: ExamStatus } = $props();
   const started = $derived(status === 'running' || status === 'ended');
 </script>
@@ -26,7 +26,7 @@
           everyone is ready ahead of time.
         </Hint>
       </div>
-      <form method="POST" action={actionIn('overview', 'startNow')}>
+      <form method="POST" action={actionIn('exam', 'startNow')}>
         <button class="yk-btn yk-btn--secondary">Start now</button>
       </form>
     </li>
@@ -39,7 +39,7 @@
         ended (it then runs again until the new close). Students' IDEs pick up the new times within a minute.
       </Hint>
     </div>
-    <form method="POST" action={actionIn('overview', 'delay')} class="delay">
+    <form method="POST" action={actionIn('exam', 'delay')} class="delay">
       <label class="sr-only" for="delay-minutes">Minutes</label>
       <input id="delay-minutes" class="yk-input" name="minutes" type="number" min="1" max="10080" value="15" required />
       <span>min</span>
@@ -54,7 +54,7 @@
         more changes. Close it once everyone is done. It cannot be reopened.
       </Hint>
     </div>
-    <Confirm label="Close" title="Close “{title}”?" action={actionIn('overview', 'close')} fields={{}}>
+    <Confirm label="Close" title="Close “{title}”?" action={actionIn('exam', 'closeExam')} fields={{}}>
       {status === 'running' ? 'Students still working can no longer download or submit. ' : ''}A closed exam cannot be reopened or changed.
     </Confirm>
   </li>

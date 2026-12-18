@@ -20,11 +20,15 @@
   import { hold, live, refresh } from '#lib/live.svelte.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import { handInsOf } from '#lib/hand-ins.ts';
-  import { followRow } from '#lib/row-link.ts';
   import HandInsTable from '#lib/hand-ins/HandInsTable.svelte';
   import ExamStatusChip from '#lib/exams/ExamStatusChip.svelte';
   import StudentExams from '#lib/exams/StudentExams.svelte';
-  import { examStatusOf } from '#lib/exam-times.ts';
+  import ExamFields from '#lib/exams/ExamFields.svelte';
+  import ExamActions from '#lib/exams/ExamActions.svelte';
+  import ArmBanner from '#lib/exams/ArmBanner.svelte';
+  import ExamParticipants from '#lib/exams/ExamParticipants.svelte';
+  import Hint from '#lib/Hint.svelte';
+  import { examStatusOf, minutesOf, statusLine } from '#lib/exam-times.ts';
   import type { ActionData, PageData } from './$types';
   let { data, form }: { data: PageData; form: ActionData } = $props();
   const p = $derived(data.project);
@@ -38,8 +42,8 @@
         { id: 'overview', label: 'Overview' },
         // Releases and every way of publishing one, tokens among them: a token is one way to publish, not a place of its own.
         { id: 'releases', label: 'Releases', count: data.releases.length },
-        // Sittings of this project, each with its own dates and participants (docs/exams/design.md).
-        ...(data.examsEnabled ? [{ id: 'exams', label: 'Exams', count: data.exams.length }] : []),
+        // The project's exam, or making it one (docs/exams/design.md): at most one, whose dates are the project's.
+        ...(data.examsEnabled ? [{ id: 'exam', label: 'Exam' }] : []),
         ...(data.project.can_edit ? [{ id: 'settings', label: 'Settings' }] : []),
       ]
     : [{ id: 'overview', label: 'Overview' }]);
@@ -50,6 +54,11 @@
     ['closes_at', 'Closes', p.closes_at],
   ] as const);
   const pastDeadline = $derived(p.deadline !== null && new Date(p.deadline).getTime() <= Date.now());
+  // The exam, for staff while exams are on; null when the project is no exam. Its dates are the project's, and once it
+  // is closed they say when it ran and no longer change (the database refuses), so the page offers no way to.
+  const x = $derived(data.exam);
+  const examClosed = $derived(x !== null && x.closed_at !== null);
+  const datesEditable = $derived(p.can_edit && !examClosed);
   // Staff see one line per student, including those who sent nothing.
   const lines = $derived(handInsOf(data.students, data.submissions));
   const handedIn = $derived(lines.filter((l) => l.latest !== null).length);
@@ -93,13 +102,25 @@
     const shown = setTimeout(() => (saved = false), 2000);
     return () => clearTimeout(shown);
   });
-  // The clock the exams' statuses are read against, taken again whenever the page reloads.
-  const now = $derived.by(() => {
-    void data.exams;
-    return new Date();
+  // The clock the exam's status is read against: every 15 seconds on a page left open, and whenever the page reloads.
+  let now = $state(new Date());
+  $effect(() => {
+    void data;
+    now = new Date();
+    const tick = setInterval(() => (now = new Date()), 15_000);
+    return () => clearInterval(tick);
   });
-  const examStatus = (x: (typeof data.exams)[number]) =>
-    examStatusOf({ armedAt: x.armed_at, closedAt: x.closed_at, start: x.start, lastClosesAt: x.last_closes_at }, now);
+  // The status reads the first participant's start and the last one's close, start shifts and extra time included.
+  const clock = $derived(x === null ? null : { armedAt: x.armed_at, closedAt: x.closed_at, start: x.first_start, deadline: x.deadline, lastClosesAt: x.last_closes_at });
+  const examStatus = $derived(clock === null ? null : examStatusOf(clock, now));
+  const included = $derived(data.examStudents.filter((s) => s.included));
+  const auto = $derived(data.submissions.filter((s) => s.trigger === 'auto').length);
+  // The exam's Settings form follows the exam live until somebody types in it, as the project's Settings form does.
+  let editingExam = $state(false);
+  $effect(() => {
+    if (tab !== 'exam') editingExam = false;
+  });
+  $effect(() => (editingExam ? hold() : undefined));
 
   function discard(): void {
     editing = false;
@@ -209,6 +230,7 @@ jobs:
   <p class="row">
     <Chip tone="info">{p.kind}</Chip>
     {#if data.staff && p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
+    {#if x !== null && examStatus !== null}<Chip tone="info">exam</Chip> <ExamStatusChip status={examStatus} />{/if}
     {#if p.archived_at !== null}<Chip tone="warn">archived</Chip>{/if}
     {#if pastDeadline}<Chip tone="late">past the deadline</Chip>{/if}
   </p>
@@ -238,7 +260,7 @@ jobs:
         {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
         <div>
           <strong>
-            {#if p.can_edit}
+            {#if datesEditable}
               <InlineEdit label={label.toLowerCase()} type="datetime-local" value={local(at, viewer.zone)} action={actionIn('overview', 'update')} fields={(typed) => updateFields({ [name]: typed })}>{shown}</InlineEdit>
             {:else}{shown}{/if}
           </strong>
@@ -246,18 +268,26 @@ jobs:
         </div>
       {/each}
     </div>
-    {#if submissions}
+    {#if x !== null}
+      <p class="note">
+        These are the exam's dates. Each participant's start is moved by their start shift, and their deadline and close
+        by it and their extra time too (the Exam tab).{examClosed ? ' The exam is closed, so they no longer change.' : ''}
+      </p>
+    {:else if submissions}
       <p class="note">Late submissions are accepted until the project closes.</p>
     {/if}
   </section>
 
   {#if data.staff && submissions}
     <section>
-      <h2>Submissions <span class="count">{handedIn} of {lines.length} students{late > 0 ? ` · ${late} late` : ''}</span></h2>
+      <h2>
+        Submissions <span class="count">{handedIn} of {lines.length} students{late > 0 ? ` · ${late} late` : ''}{x !== null && auto > 0 ? ` · ${auto} sent automatically` : ''}</span>
+        {#if x !== null}<Hint label="these marks">“Late” is against each student's own deadline, start shift and extra time included. “auto” is what the IDE sent by itself at the deadline; “manual” is what the student sent.</Hint>{/if}
+      </h2>
       {#if lines.length === 0}
         <Empty title="No students yet">Submissions appear here, one row per student, once students are enrolled.</Empty>
       {:else}
-        <HandInsTable {lines} releases={data.allReleases} slug={p.slug} />
+        <HandInsTable {lines} releases={data.allReleases} slug={p.slug} triggers={x !== null} />
       {/if}
     </section>
   {/if}
@@ -537,37 +567,113 @@ jobs:
       </div>
     </section>
   {/if}
-{:else if tab === 'exams'}
-  <section>
-    <h2>Exams</h2>
-    {#if data.exams.length === 0}
-      <Empty title="No exams yet">An exam is one sitting of this project: its own dates, participants and settings. Students download the release pinned when you arm it.</Empty>
-    {:else}
-      <div class="scroll">
-        <table class="yk-table">
-          <thead>
-            <tr><th>Exam</th><th>Start</th><th>Deadline</th><th>Closes</th><th>Participants</th><th>Status</th></tr>
-          </thead>
-          <tbody>
-            {#each data.exams as x (x.exam_id)}
-              {@const href = `/editions/${p.edition_id}/projects/${p.project_id}/exams/${x.exam_id}`}
-              <tr data-href={href} onclick={followRow}>
-                <td><a {href}>{x.title}</a></td>
-                <td class="nowrap">{when(x.start, viewer.zone)}</td>
-                <td class="nowrap">{when(x.deadline, viewer.zone)}</td>
-                <td class="nowrap">{when(x.closes_at, viewer.zone)}</td>
-                <td>{x.participants}</td>
-                <td><ExamStatusChip status={examStatus(x)} /></td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+{:else if tab === 'exam'}
+  {#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+  {#if x === null}
+    <section>
+      <h2>
+        Make this an exam
+        <Hint label="an exam">
+          The project becomes an exam: its dates become the exam's, and every student of the edition starts as a
+          participant. From then on students see it only as participants, once you arm it, and only between their own
+          start and close. Students see it listed from the day before.
+        </Hint>
+      </h2>
+      {#if p.archived_at !== null}
+        <p class="note">This project is archived: restore it before making it an exam.</p>
+      {:else}
+        <form method="POST" action={actionIn('exam', 'makeExam')} class="stack">
+          <ExamFields exam={null} dates={{ start: p.available_after, deadline: p.deadline, closes_at: p.closes_at }} />
+          <button class="yk-btn yk-btn--primary">Make this an exam</button>
+        </form>
+      {/if}
+    </section>
+  {:else if clock !== null && examStatus !== null}
+    {#if x.armed_at === null && !examClosed}
+      <ArmBanner title={p.title} start={x.first_start} release={p.newest_id === null ? null : (p.newest_label ?? '')} releasesHref="?tab=releases" {now} />
+    {/if}
+
+    <section>
+      <h2>{statusLine(clock, now)}</h2>
+      <div class="stats">
+        <div><strong>{when(x.start, viewer.zone)}</strong><span>Start</span></div>
+        <div>
+          <strong>{when(x.deadline, viewer.zone)}</strong>
+          <span>Deadline <Hint label="the deadline">Work submitted after it is marked late. Students with extra time or a start shift have their own, shown under Participants.</Hint></span>
+        </div>
+        <div>
+          <strong>{when(x.closes_at, viewer.zone)}</strong>
+          <span>Closes <Hint label="the close">After it, submissions are refused. Extra time and start shifts move it too{x.last_closes_at.getTime() > x.closes_at.getTime() ? `: the last student's close is ${when(x.last_closes_at, viewer.zone)}` : ''}.</Hint></span>
+        </div>
+        <div><strong>{included.length}</strong><span>Participants</span></div>
       </div>
+      <p class="row">
+        <Chip tone={x.auto_submit ? 'info' : 'plain'}>{x.auto_submit ? 'auto-submit at the deadline' : 'no auto-submit'}</Chip>
+        <Chip tone={x.warn_before.length > 0 ? 'info' : 'plain'}>{x.warn_before.length > 0 ? `warnings ${minutesOf(x.warn_before)} min before` : 'no warnings'}</Chip>
+      </p>
+      <p class="note">The exam's submissions are the project's, on the Overview tab.</p>
+    </section>
+
+    <section>
+      <h2>
+        Release
+        <Hint label="the release">The starter students download for this exam. Arming locks in the project's newest release; anything published afterwards does not reach the exam.</Hint>
+      </h2>
+      {#if x.release_id !== null}
+        <p>
+          <strong>{x.release_label === '' || x.release_label === null ? 'Unlabelled release' : x.release_label}</strong>, locked in {when(x.armed_at, viewer.zone)}.
+          <a href="/api/releases/{x.release_id}/starter">Starter</a> · <a href="/api/releases/{x.release_id}/teacher">Teacher archive</a>
+        </p>
+      {:else if p.newest_id !== null}
+        <p>Not locked in yet. Arming will use <strong>{p.newest_label === '' ? 'the newest release (unlabelled)' : p.newest_label}</strong>.</p>
+      {:else}
+        <p class="error">The project has no release yet. <a href="?tab=releases">Publish one</a> before arming.</p>
+      {/if}
+    </section>
+
+    {#if !examClosed}
+      <section>
+        <h2>Actions</h2>
+        <ExamActions title={p.title} status={examStatus} />
+      </section>
     {/if}
-    {#if p.archived_at === null}
-      <p><a class="yk-btn yk-btn--primary" href="/editions/{p.edition_id}/projects/{p.project_id}/exams/new">New exam</a></p>
+
+    <section>
+      <h2>Participants <span class="count">{included.length} of {data.examStudents.length} students</span></h2>
+      <ExamParticipants students={data.examStudents} closed={examClosed} />
+    </section>
+
+    <section>
+      <h2>Exam settings</h2>
+      {#if examClosed}
+        <p class="note">This exam is closed: neither it nor the project's dates can change any more.</p>
+      {:else}
+        {#if editingExam && live.stale && !saving}
+          <p class="error" role="alert">
+            Somebody else changed this exam while you were editing. Saving replaces their change.
+            <button type="button" class="yk-btn yk-btn--secondary" onclick={() => { editingExam = false; refresh(); }}>Discard my edits and show theirs</button>
+          </p>
+        {/if}
+        {#key x}
+          <form method="POST" action={actionIn('exam', 'updateExam')} class="stack" oninput={() => (editingExam = true)} onsubmit={() => (saving = true)}>
+            <ExamFields exam={x} />
+            <p class="note">The start, deadline and close are the project's dates, also on its Overview and Settings.</p>
+            <button class="yk-btn yk-btn--primary" data-done={saved ? '' : undefined}>{saved ? '✓ Saved' : 'Save'}</button>
+          </form>
+        {/key}
+      {/if}
+    </section>
+
+    {#if x.armed_at === null}
+      <section>
+        <h2>Turn back into a project <Hint label="removing the exam">Only an exam that was never armed can be removed. Once armed, students may have downloaded it, so it is closed instead.</Hint></h2>
+        <Confirm label="Remove the exam" title="Make “{p.title}” an ordinary project?" action={actionIn('exam', 'deleteExam')} fields={{}}>
+          The exam settings and the list of participants are deleted. The project and its dates stay, and from then on
+          every student of the edition sees it while it is open.
+        </Confirm>
+      </section>
     {/if}
-  </section>
+  {/if}
 {:else if tab === 'settings'}
   <section>
     <h2>Settings</h2>
@@ -586,9 +692,12 @@ jobs:
         <input type="hidden" name="zone" value={viewer.zone} />
         {#each times as [name, label, at] (name)}
           <input type="hidden" name="{name}_was" value={at === null ? '' : new Date(at).toISOString()} />
-          <label>{label} <input class="yk-input" type="datetime-local" {name} value={local(at, viewer.zone)} /></label>
+          <label>{label} <input class="yk-input" type="datetime-local" {name} value={local(at, viewer.zone)} readonly={examClosed} required={x !== null} /></label>
         {/each}
         <p class="note">Times are in {viewer.zone}{viewer.zone === 'UTC' ? '' : ', this browser’s time zone'}.</p>
+        {#if x !== null}
+          <p class="note">{examClosed ? 'These are the dates of a closed exam: they no longer change.' : 'These are the exam’s dates: all three are required, and changing them reaches the participants’ IDEs.'}</p>
+        {/if}
         <button class="yk-btn yk-btn--primary" data-done={saved ? '' : undefined}>{saved ? '✓ Saved' : 'Save'}</button>
       </form>
     {/key}

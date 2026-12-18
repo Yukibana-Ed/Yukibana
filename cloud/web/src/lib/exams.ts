@@ -21,7 +21,6 @@ export const triggerOf = (value: string | null): SubmissionTrigger => (value ===
 /** One row of `app.exam_settings_for`, as the query in #lib/server/exams
  *  selects it (the revision as text, the warnings as JSON). */
 export interface ExamSettingsRow {
-    readonly exam_id: string;
     readonly project_id: string;
     readonly title: string;
     /** A bigint, as text, so that postgres.js need not guess. */
@@ -60,7 +59,6 @@ export function examSettingsOf(row: ExamSettingsRow): ExamSettings {
     const revision = Number(row.revision);
     const parsed = examSettingsSchema.safeParse({
         version: EXAM_SETTINGS_VERSION,
-        examId: row.exam_id,
         projectId: row.project_id,
         title: row.title,
         revision: Number.isSafeInteger(revision) ? revision : Number.NaN,
@@ -72,5 +70,5 @@ export function examSettingsOf(row: ExamSettingsRow): ExamSettings {
     } satisfies ExamSettings);
     if (parsed.success) return parsed.data;
     const fields = parsed.error.issues.map(i => `${i.path.map(String).join('.')}: ${i.message}`).join('; ');
-    throw new InvalidExamSettings(`the exam settings of ${row.exam_id} break the contract (${fields})`);
+    throw new InvalidExamSettings(`the exam settings of project ${row.project_id} break the contract (${fields})`);
 }

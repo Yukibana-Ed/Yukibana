@@ -48,11 +48,12 @@ export interface ExamClock {
     readonly armedAt: Date | null;
     /** When staff closed it; null while they have not. */
     readonly closedAt: Date | null;
-    /** When it starts, for everyone (extra time never moves the start). */
+    /** When it starts for the first participant: the exam's start, moved
+     *  by the earliest start shift. */
     readonly start: Date;
-    /** When it closes for the participant with the most extra time: the
-     *  exam's `closes_at` plus that extra time. Until then somebody may
-     *  still be working. */
+    /** When it closes for the last participant: the exam's `closes_at`
+     *  moved by the largest start shift plus extra time. Until then
+     *  somebody may still be working. */
     readonly lastClosesAt: Date;
 }
 
@@ -155,6 +156,15 @@ export function extraTimeOf(typed: string): Parsed<number> {
     const t = typed.trim();
     if (t === '') return { ok: true, value: 0 };
     if (!/^\d+$/.test(t)) return { ok: false, why: `"${t}" is not a number of minutes.` };
+    return { ok: true, value: Number(t) * 60 };
+}
+
+/** Reads a start-shift field: whole minutes, negative for earlier, as
+ *  seconds. Empty is 0. */
+export function shiftOf(typed: string): Parsed<number> {
+    const t = typed.trim();
+    if (t === '') return { ok: true, value: 0 };
+    if (!/^-?\d+$/.test(t)) return { ok: false, why: `"${t}" is not a number of minutes: a start shift is whole minutes, negative for earlier.` };
     return { ok: true, value: Number(t) * 60 };
 }
 

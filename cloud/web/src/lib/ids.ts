@@ -33,10 +33,6 @@ export type InviteId = string & { readonly [TABLE]: 'teacher_invite' };
 /** A submission's id: `submission.submission_id`, also the name of its
  *  object (`submissionKey`). */
 export type SubmissionId = string & { readonly [TABLE]: 'submission' };
-/** An exam's id: `exam.exam_id`. One sitting of a project, not the project:
- *  a project may have several, and an `ExamId` where a `ProjectId` was
- *  expected names nothing there. */
-export type ExamId = string & { readonly [TABLE]: 'exam' };
 
 /** Where bytes live in the bucket. Never a URL: see the submission table.
  *

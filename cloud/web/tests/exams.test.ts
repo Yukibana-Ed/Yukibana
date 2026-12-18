@@ -14,7 +14,6 @@ test.each([
 });
 
 const row: ExamSettingsRow = {
-    exam_id: '01a0b563-aeff-7c42-ae73-5aab2f2b5e01',
     project_id: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
     title: 'Midterm',
     revision: '4',
@@ -34,7 +33,6 @@ test("a student's exam settings carry their own times in UTC, the registry's clo
     const settings = examSettingsOf(row);
     expect(settings).toEqual({
         version: 1,
-        examId: row.exam_id,
         projectId: row.project_id,
         title: 'Midterm',
         revision: 4,

@@ -4,7 +4,7 @@ Dec 17, 2026 · registry (`cloud/`), IDE (`ide/`), shared packages (`packages/`)
 
 ## Goal
 
-A teacher creates exam sittings from any assignment (project). Each sitting has its own dates, participants and settings. Students get settings made for them; the IDE downloads the assignment as usual, applies the exam settings and, when the sitting has telemetry, connects to the telemetry server. Yukibana works fully without the telemetry server.
+A teacher makes an assignment (project) an exam. The exam's dates are the project's own window; it adds participants, settings and a state. Students get settings made for them; the IDE downloads the assignment as usual, applies the exam settings and, when the exam has telemetry, connects to the telemetry server. Yukibana works fully without the telemetry server.
 
 ## Glossary
 
@@ -12,7 +12,7 @@ The words below are used the same way in the registry, the IDE and the telemetry
 
 | Word | Meaning |
 | --- | --- |
-| **Exam** (registry) | One sitting of a project: dates, participants, settings, state. A project can have several. |
+| **Exam** (registry) | A project sat as an exam: its participants, settings and state. A project has at most one, identified by the project's id; its title and its dates (start, deadline, close) are the project's. |
 | **Exam session** (telemetry server) | What the telemetry server holds for one exam: roster, public key, times, journals. Created when the exam is armed. |
 | **Student session** (telemetry server) | One IDE connection's resumable journal, as in the hub protocol today (`Hello.sessionId`, `Welcome.sessionId`). An exam session holds many. |
 | **Collector** | The telemetry server: management API, student and teacher WebSockets, dashboard. |
@@ -22,7 +22,7 @@ The words below are used the same way in the registry, the IDE and the telemetry
 
 | # | Decision |
 | --- | --- |
-| 1 | An exam is separate from its project and links to it. Several exams per project (resits, two sittings of one class); a project can be reused as an exercise. |
+| 1 | A project has at most one exam (1 : 0..1), an extension of the project keyed by it; the exam's dates are the project's window. A resit is another project (duplicate it). Later an exam becomes a kind of project. (Decided 2026-12-18; until then an exam was separate from its project, with several per project: plan, R7.) |
 | 2 | Settings are per student: the registry returns each student's own times, extra time included. |
 | 3 | `telemetry.liveTypingStats` is removed from `yukibana.json`; the exam settings are the only switch for live telemetry. |
 | 4 | The collector stays closed source and optional; the registry is replaceable by another backend. They share only public contracts: the exam settings, the collector's management API, the JWT claims, and the telemetry protocol. |
@@ -61,9 +61,8 @@ export const EXAM_SETTINGS_VERSION = 1;
 
 export const examSettingsSchema = z.object({
     version: z.literal(EXAM_SETTINGS_VERSION),
-    examId: z.uuid(),
-    projectId: projectIdSchema,
-    title: z.string(),
+    projectId: projectIdSchema,          // the project sat as the exam, and so the exam's id
+    title: z.string(),                   // the project's title
     revision: z.int().nonnegative(),     // bumps on any change to this student's settings
     serverTime: z.iso.datetime(),        // the IDE's countdown corrects the laptop's clock with it
     refreshAfterSec: z.int().positive(), // how often the IDE refetches
@@ -86,6 +85,7 @@ export const examSettingsSchema = z.object({
 });
 ```
 
+- Served by `GET /api/projects/:id/exam/settings`. There is no `examId`: a project has at most one exam, so `projectId` names it. Nothing was released with an `examId`, so the version stays 1; an older file that still has one parses, and the field is dropped.
 - The block `telemetry` being non-null is the only switch; the consent dialog opens when it is.
 - The IDE stores the settings outside the workspace (the student can edit the workspace), and refetches them when the project opens and every `refreshAfterSec`. Polling the registry is how delays and extensions reach the IDE, with or without telemetry.
 
@@ -103,7 +103,7 @@ export namespace ExamSessionApi {
     }
 
     export interface CreateRequest {
-        externalId: string;    // the backend's exam id; POST is idempotent on (tenant, externalId)
+        externalId: string;    // the backend's exam id (the registry's: the project's id); POST is idempotent on (tenant, externalId)
         title: string;
         students: Student[];
         publicKey: JsonWebKey; // Ed25519 (`kty: OKP`, `crv: Ed25519`, `alg: EdDSA`); only EdDSA is accepted
@@ -172,30 +172,30 @@ A shared student token lets someone in as that student; the existing "superseded
 ## Registry model
 
 ```text
-project ──< exam ──< exam_participant
+project ──○ exam ──< exam_participant
    │          │
-   │          └── pinned release, its own dates, settings, state, collector references
-   └── its own window (null = hidden as an exercise)
-submission.exam_id, submission.trigger
+   │          └── pinned release, settings, state, collector references
+   └── its window (available_after, deadline, closes_at) = the exam's start, deadline, close; its title = the exam's
+submission.trigger
 ```
 
-- **`exam`**: `exam_id`, `project_id`, `title`; `release_id` (pinned when armed; a push during the exam or a release for next year's exercise never changes what students download; a resit can pin a newer one); `start`, `deadline`, `closes_at` (all required); `telemetry` (bool), `auto_submit` (bool), `warn_before` (seconds); state `armed_at`, `closed_at`; from the collector `session_ref`, `websocket_url`, `dashboard_url`; later `archive_key`, `archive_sha256`; `created_by`, `created_at`.
-- **`exam_participant`**: `(exam_id, user_id, extra_time interval)`. Filled with every student of the edition on creation; staff can remove some (two sittings of one class) or add extra time. A student is in at most one exam of a project whose window overlaps.
-- **`submission`**: `exam_id` (nullable), `trigger` (`manual` | `auto`).
+- **`exam`**, keyed by `project_id` (no id, title or dates of its own): `release_id` (pinned when armed; a push during the exam never changes what students download); `telemetry` (bool), `auto_submit` (bool), `warn_before` (seconds); state `armed_at`, `closed_at`; `revision`; from the collector `session_ref`, `websocket_url`, `dashboard_url`; later `archive_key`, `archive_sha256`; `created_by`, `created_at`. When exams become a kind of project, these columns move into `project`.
+- **`exam_participant`**: `(project_id, user_id)`, `extra_time`, `start_shift`, `revision`. Filled with every student of the edition when the project is made an exam; staff remove some, add extra time (on the deadline and the close), or shift one student's whole window (start, deadline and close; open decision 9).
+- **`submission.trigger`** (`manual` | `auto`). A submission to a project that has an exam is a submission to that exam; nothing is stamped.
+- An exam always has its three dates, in order: making a project an exam writes them into its window, and a trigger on `project` refuses a missing date or a wrong order, and any move once the exam is closed, whichever way the dates change (the Exam tab or the project's own Settings form); every move bumps every participant's revision.
 - Only teacher actions are stored (`armed_at`, `closed_at`). "Upcoming", "running", "ended" follow from the time, as lateness already does.
-- Functions: `app.exam_window_for(exam, user)` (a student's own times); `project_open`, `current_starter`, `can_submit`, `deadline_of` extended with "or the student is a participant of a running, armed exam of this project", the exam taking precedence; during an exam `current_starter` returns the pinned release and `app.submit` stamps `exam_id` itself. Writes (`app.create_exam`, `app.edit_exam`, `app.arm_exam`, `app.close_exam`, participants) are `security definer`, staff only, with an audit row each.
+- Functions: `app.exam_window_for(project, user)` (a student's own times: the project's window moved by their shift, plus their extra time on the deadline and close); `app.running_exam(project)`. For a project with an exam, `project_open`, `can_submit`, `current_starter`, `current_release`, `release_starter`, `deadline_of` and `submit_refusal` follow the exam's rule only: a student sees, downloads and submits as a participant of the armed, not closed exam, within their own window, and downloads the pinned release. The project's plain window rule no longer applies to them. For any other project nothing changes. Writes (`app.create_exam`, `app.edit_exam`, `app.arm_exam`, `app.close_exam`, `app.delete_exam`, participants) take the project's id, are `security definer`, staff only, with an audit row each.
 - Students read their own exam through a `security definer` function; the `exam` row (collector references, settings) is readable by staff only.
-- A project used only as an exam leaves its own window empty: students see it only through the exam.
 
-The IDE's starter download and submission routes do not change: `/api/projects/:id/starter` and `/api/projects/:id/submissions` follow the exam through the functions above. The new IDE-facing routes are `GET /api/exams` (the student's upcoming and running exams) and `GET /api/exams/:id/settings` (bearer only: a cookie never yields a telemetry token).
+The IDE's starter download and submission routes do not change: `/api/projects/:id/starter` and `/api/projects/:id/submissions` follow the exam through the functions above. The new IDE-facing routes are `GET /api/exams` (the student's upcoming and running exams, each by its project's id) and `GET /api/projects/:id/exam/settings` (bearer only: a cookie never yields a telemetry token).
 
 ## Flows
 
-**Setup.** Staff create an exam from a project's Exams tab: title, start, deadline, close, telemetry on/off, auto-submit. Participants default to the edition's students.
+**Setup.** Staff make a project an exam from its Exam tab ("Make this an exam"), or with "This is an exam" on New project: start, deadline and close (the project's own dates, all three required), telemetry on/off, auto-submit, warnings. Participants default to the edition's students.
 
 **Arming** (before the start). The registry pins the release. With telemetry, it calls `POST /api/v1/sessions` with the roster (ids and names only), its public key, the times and the title, and stores `session_ref`, `websocket_url`, `dashboard_url`. Arming is idempotent. Until an exam is armed, participants see "waiting for the teacher" from the start time on, and staff see a warning.
 
-**Changes.** Any change to dates, extra time or participants bumps the affected students' `revision` and, with telemetry, sends `PATCH` (times, roster).
+**Changes.** Any change to the dates (from the Exam tab or the project's Settings), extra time, start shifts or participants bumps the affected students' `revision` and, with telemetry, sends `PATCH` (times, roster). Once the exam is closed its dates no longer change.
 
 **Start.** Participants see the exam listed as upcoming before the start (title, times), and can download only from the start. The IDE fetches the settings, downloads the starter, stores the settings, shows the exam banner and, with telemetry, asks for consent and connects.
 
@@ -203,9 +203,9 @@ The IDE's starter download and submission routes do not change: `/api/projects/:
 
 **End.** At `endTime` the collector closes every connection with 4410, refuses new ones, and builds the archive. A student offline at the end shows as a gap (last acknowledged sequence number per student session in the manifest).
 
-**Close** (staff). Marks the exam closed. Later: fetch the archive into the registry's bucket (`exams/<exam>/archive.tar.gz`, hash recorded), then `DELETE` on the collector; later still, export straight to long-term storage with a presigned URL given at export time (never at arming: it would have to outlive the exam).
+**Close** (staff). Marks the exam closed, and fixes the project's dates. Later: fetch the archive into the registry's bucket (`exams/<project>/archive.tar.gz`, hash recorded), then `DELETE` on the collector; later still, export straight to long-term storage with a presigned URL given at export time (never at arming: it would have to outlive the exam).
 
-**Dashboard.** "Open dashboard" on the exam page is a form: the registry mints a launch token for the staff member and redirects to `dashboardURL#token=…`.
+**Dashboard.** "Open dashboard" on the project's Exam tab is a form: the registry mints a launch token for the staff member and redirects to `dashboardURL#token=…`.
 
 ## Archive format (public, defined before replay exists)
 

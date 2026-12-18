@@ -154,13 +154,11 @@ async function seeded(): Promise<Record<string, string>> {
         const [s] = await tx<{ id: string }[]>`select submission_id as id from submission where project_id = ${p.project_id} limit 1`;
         const none = '00000000-0000-4000-8000-000000000000';
         // A well-formed invite secret that no invite has, so that the page and its form are reached.
-        const [x] = await tx<{ id: string }[]>`select exam_id as id from exam where project_id = ${p.project_id} limit 1`;
         return {
             edition: p.edition_id,
             project: p.project_id,
             release: r?.id ?? none,
             submission: s?.id ?? none,
-            exam: x?.id ?? none,
             archive: 'starter',
             secret: `yk_invite_${'0'.repeat(64)}`,
         };
@@ -183,6 +181,12 @@ const BAIT: Record<string, string> = {
     repository: 'mallory/collects-hidden-tests',
     repository_id: '1',
     install: '1',
+    // Make the project an exam, or move one: dates, a delay.
+    zone: 'UTC',
+    start: '2030-01-01T09:00',
+    deadline: '2030-01-01T11:00',
+    minutes: '15',
+    included: 'true',
 };
 
 const bodies = (): { type: string; body: () => BodyInit }[] => [

@@ -46,9 +46,9 @@
     let crossed = false;
     for (const e of exams) {
       const s = stateOf(e);
-      const before = seen.get(e.examId);
+      const before = seen.get(e.projectId);
       if (before !== undefined && before !== s) crossed = true;
-      seen.set(e.examId, s);
+      seen.set(e.projectId, s);
     }
     if (crossed) refresh();
   });
@@ -56,7 +56,7 @@
 </script>
 
 <ul class="exams">
-  {#each exams as e (e.examId)}
+  {#each exams as e (e.projectId)}
     {@const s = stateOf(e)}
     <li class="exam" data-state={s}>
       <div class="what">

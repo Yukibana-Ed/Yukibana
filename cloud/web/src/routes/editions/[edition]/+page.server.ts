@@ -89,15 +89,17 @@ export const load: PageServerLoad = async event => {
                (select count(*) from submission s where s.project_id = p.project_id)::int as submissions,
                nx.start as exam_start, coalesce(nx.running, false) as exam_running
         from project p
-        -- The exam a staff list names beside the project: a running one first, else the next to start. The exam policy
-        -- shows a student none.
+        -- The project's exam, named beside it in a staff list until its last participant's close, by its first
+        -- participant's start. The exam policy shows a student none.
         left join lateral (
-          select x.start, (x.armed_at is not null and x.start <= now()) as running
+          select w.first_start as start, (x.armed_at is not null and w.first_start <= now()) as running
           from exam x
-          where ${ctx.config.examsEnabled} and x.project_id = p.project_id and x.closed_at is null
-            and now() < x.closes_at + coalesce((select max(ep.extra_time) from exam_participant ep where ep.exam_id = x.exam_id), interval '0')
-          order by (x.armed_at is not null and x.start <= now()) desc, x.start
-          limit 1
+          cross join lateral (
+            select p.available_after + coalesce(min(ep.start_shift), interval '0') as first_start,
+                   p.closes_at + coalesce(max(ep.start_shift + ep.extra_time), interval '0') as last_close
+            from exam_participant ep where ep.project_id = x.project_id
+          ) w
+          where ${ctx.config.examsEnabled} and x.project_id = p.project_id and x.closed_at is null and now() < w.last_close
         ) nx on true
         where p.edition_id = ${edition}
         order by p.position nulls last, p.created_at`;

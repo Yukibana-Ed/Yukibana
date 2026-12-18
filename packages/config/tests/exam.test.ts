@@ -7,10 +7,9 @@ import { SCHEMA_VERSION } from '../src/common.js';
 import { EXAM_SETTINGS_VERSION } from '../src/exam.js';
 import { parseExamSettings, parseStudentSettings } from '../src/parsing.js';
 
-/** A student's settings as the registry sends them for a sitting with telemetry. */
+/** A student's settings as the registry sends them for an exam with telemetry. */
 const VALID = {
     version: EXAM_SETTINGS_VERSION,
-    examId: '3f0c2a5e-8f1d-4b7a-9c3e-2d6b1a0f4e57',
     projectId: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
     title: 'Algorithms, final exam',
     revision: 3,
@@ -37,9 +36,9 @@ function endpoint(url: string): Draft['telemetry'] {
 }
 
 const ACCEPTED: { name: string; text: string }[] = [
-    { name: 'settings for a sitting with telemetry', text: JSON.stringify(VALID) },
+    { name: 'settings for an exam with telemetry', text: JSON.stringify(VALID) },
     {
-        name: 'settings for a sitting without telemetry (null)',
+        name: 'settings for an exam without telemetry (null)',
         text: variant(s => {
             s.telemetry = null;
         }),
@@ -137,6 +136,17 @@ test('settings keep the times as the registry wrote them and lowercase the proje
     assert.ok(p.ok, p.ok ? '' : p.error);
     assert.equal(p.settings.projectId, '01a0b563-aeff-7c42-ae73-5aab2f2b5a01');
     assert.deepEqual(p.settings.timings, VALID.timings);
+});
+
+test('an exam is identified by its project: settings that still carry an examId parse, and the field is dropped', () => {
+    const p = parseExamSettings(
+        variant(s => {
+            s['examId'] = '3f0c2a5e-8f1d-4b7a-9c3e-2d6b1a0f4e57';
+        }),
+    );
+    assert.ok(p.ok, p.ok ? '' : p.error);
+    assert.equal('examId' in p.settings, false);
+    assert.equal(p.settings.projectId, VALID.projectId);
 });
 
 test('a yukibana.json that still has telemetry.liveTypingStats parses, and the flag switches nothing on', () => {

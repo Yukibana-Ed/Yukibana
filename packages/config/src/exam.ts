@@ -12,8 +12,9 @@ import { projectIdSchema } from './assignment.js';
 export const EXAM_SETTINGS_VERSION = 1;
 
 /**
- * One student's settings for one exam sitting, as the registry's `GET /api/exams/:id/settings` returns them (contract 1 of
- * `docs/exams/design.md`). Another backend can serve them in place of the registry: this schema is the whole contract.
+ * One student's settings for one exam, as the registry's `GET /api/projects/:id/exam/settings` returns them (contract 1 of
+ * `docs/exams/design.md`). A project has at most one exam, so the project's id identifies it, and the exam's title is the
+ * project's. Another backend can serve them in place of the registry: this schema is the whole contract.
  *
  * They are per student: the times are this student's own, extra time included, so the IDE never adds anything to them.
  * Every time is an ISO 8601 date-time in UTC with a `Z` (an offset such as `+01:00` is refused), as the registry writes
@@ -26,11 +27,9 @@ export const EXAM_SETTINGS_VERSION = 1;
 export const examSettingsSchema = z.object({
     /** Always `EXAM_SETTINGS_VERSION`. */
     version: z.literal(EXAM_SETTINGS_VERSION),
-    /** The registry's id of the sitting (the `exam` row), not of the project; a project may have several sittings. */
-    examId: z.uuid(),
-    /** The project the sitting is of: the starter downloaded and the submissions sent are this project's. Lowercased. */
+    /** The project that is sat as this exam, and so the exam's id: the starter downloaded and the submissions sent are this project's. Lowercased. */
     projectId: projectIdSchema,
-    /** The sitting's title, for the IDE's banner. Not unique. */
+    /** The project's title, for the IDE's banner. Not unique. */
     title: z.string(),
     /** Bumped by the registry on any change to this student's settings, so the IDE can tell new settings from a repeat. Never decreases. */
     revision: z.int().nonnegative(),
@@ -55,7 +54,7 @@ export const examSettingsSchema = z.object({
         warnBeforeSec: z.array(z.int().positive()),
     }),
     /**
-     * Live telemetry for this sitting, or `null` for none. Non-null is the only switch: the IDE asks for consent and connects
+     * Live telemetry for this exam, or `null` for none. Non-null is the only switch: the IDE asks for consent and connects
      * when it is, and never otherwise (`yukibana.json` no longer has a say, design decision 3). A collector that cannot be
      * reached never blocks the exam.
      */

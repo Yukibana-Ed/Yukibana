@@ -79,8 +79,6 @@ interface ProjectRow {
     can_submit: boolean;
     my_submissions: number;
     my_last: Date | null;
-    exam_id: string | null;
-    exam_title: string | null;
     exam_start: Date | null;
 }
 
@@ -95,15 +93,14 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
            app.can_submit(p.project_id) as can_submit,
            (select count(*)::int from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as my_submissions,
            (select max(s.submitted_at) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as my_last,
-           x.exam_id, x.title as exam_title, x.start as exam_start
+           x.start as exam_start
     from project p
     join course_edition e on e.edition_id = p.edition_id
     join course c on c.course_id = e.course_id
-    -- The caller's own upcoming or running exam of the project, the earliest; app.my_exams decides which those are.
+    -- The project's exam, when the caller sits it and it is upcoming or running for them; app.my_exams decides that.
     left join lateral (
-      select m.exam_id, m.title, m.start from app.my_exams() m
+      select m.start from app.my_exams() m
       where ${exams} and m.project_id = p.project_id
-      order by m.start, m.exam_id limit 1
     ) x on true
     where (${edition}::uuid is null or p.edition_id = ${edition}::uuid)
       and (${only}::uuid is null or p.project_id = ${only}::uuid)
@@ -129,7 +126,7 @@ async function projectRows(tx: Tx, claims: Claims, edition: EditionId | null, on
         canSubmit: r.can_submit,
         mySubmissions: r.my_submissions,
         myLastSubmittedAt: iso(r.my_last),
-        exam: r.exam_id === null || r.exam_title === null || r.exam_start === null ? null : { examId: r.exam_id, title: r.exam_title, start: r.exam_start.toISOString() },
+        exam: r.exam_start === null ? null : { start: r.exam_start.toISOString() },
     }));
 }
 

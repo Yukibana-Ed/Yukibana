@@ -1,30 +1,38 @@
--- Exams: sittings of a project, each with its own dates, participants and settings (docs/exams/design.md, "Registry
--- model"; docs/exams/plan.md, R1).
+-- Exams: a project that is sat as an exam, with participants, a pinned release and exam settings (docs/exams/design.md,
+-- "Registry model"; docs/exams/plan.md, R1, R3b and R7).
 --
--- An exam is not a kind of project. A project is the assignment; an exam is one sitting of it, so a project can have
--- several (a resit, two sittings of one class) and stay usable as an exercise. A project used only as an exam leaves
--- its own window empty, and its students see it only through the exam.
+-- A project has at most one exam, and the exam is an extension of its project: `exam` is keyed by `project_id`, has
+-- no id, title or dates of its own, and `exam_participant` is keyed by `(project_id, user_id)`. The exam's start,
+-- deadline and close are the project's `available_after`, `deadline` and `closes_at`; its title is the project's.
+-- Later an exam becomes a kind of project, and folding this table into `project` is then a matter of moving columns.
+-- (A first version of this migration, never deployed, had several exams per project, each with its own id, title and
+-- dates, and an overlap check to keep a student out of two at once. It was rewritten in place, plan R7.)
 --
 -- Only what a teacher did is stored: `armed_at`, `closed_at`. Whether an exam is upcoming, running or over follows
 -- from the time, as lateness already does (20261007120000), so that moving a date moves everything with it.
 --
--- What a participant gets while their exam runs, and why it is decided here. The IDE's routes do not change
--- (`/api/projects/:id/starter`, `/api/projects/:id/submissions`): `app.project_open`, `app.can_submit`,
--- `app.current_starter`, `app.deadline_of` and the submission stamp follow the exam. The exam takes precedence over
--- the project's own window while it runs for that student: they download the release pinned when the exam was armed,
--- not the newest (a push during the exam, or next year's exercise, never changes what they get), their deadline is
--- the exam's plus their extra time, and their submissions carry the exam's id. Outside their exam the project's own
--- window decides, as before.
+-- What a project with an exam means for its students, and why it is decided here. The project's plain window rule no
+-- longer applies to them: they see it, download its starter and submit only as participants of the armed, not closed
+-- exam, within their own window (the project's, moved by their start shift and lengthened by their extra time).
+-- Without that, every student of the edition would see an exam project as soon as its window opened, armed or not,
+-- participant or not. The IDE's routes do not change (`/api/projects/:id/starter`, `/api/projects/:id/submissions`):
+-- `app.project_open`, `app.can_submit`, `app.current_starter`, `app.current_release`, `app.release_starter`,
+-- `app.deadline_of` and `app.submit_refusal` follow the exam. During it a participant downloads the release pinned
+-- when it was armed, not the newest (a push during the exam never changes what they get). A project without an exam
+-- is exactly as before.
 --
--- Which starter a student gets is decided in `app.current_starter` (and its twins `app.current_release` and
--- `app.release_starter`, which must agree with it) from `app.running_exam`, which asks `app.exam_window_for`. The
--- project storage change edits those, not the routes (plan, "Coordination with the project storage change"); the
--- pgTAP file `exams.test.sql` is the contract it keeps green.
+-- Which starter a student gets is decided in `app.current_starter` (and its twins, which must agree with it) from
+-- `app.running_exam`, which asks `app.exam_window_for`. The project storage change edits those, not the routes (plan,
+-- "Coordination with the project storage change"); the pgTAP file `exams.test.sql` is the contract it keeps green.
 --
--- Archiving (decided 2026-12-17): a project cannot be archived while one of its exams is armed and not closed; staff
--- close the exam first. An archived project's exams count for nobody (no listing, no download, no submission) and
--- cannot be armed or created; restoring brings them back as they were, and the purge deletes them with the project.
--- Arming needs a release to pin (decided 2026-12-17): without one it is refused.
+-- Two ways change an exam's dates: `app.edit_exam`, and the project's own Settings form, which updates `project`
+-- directly under its policy. The trigger `project_exam_dates` makes both obey the same rules (refused once the exam is
+-- closed, all three dates required and in order) and tell the IDE (every participant's revision moves).
+--
+-- Archiving (decided 2026-12-17): a project cannot be archived while its exam is armed and not closed; staff close it
+-- first. An archived project's exam counts for nobody (no listing, no download, no submission) and cannot be armed;
+-- restoring brings it back as it was, and the purge deletes it with the project. Arming needs a release to pin
+-- (decided 2026-12-17): without one it is refused.
 --
 -- The collector's columns (`session_ref`, `websocket_url`, `dashboard_url`) and the archive's (`archive_key`,
 -- `archive_sha256`) are added now and written by nothing yet, so phases 3 and 4 need no migration of their own.
@@ -37,18 +45,11 @@ set local statement_timeout = '5min';
 create type app.submission_trigger as enum ('manual', 'auto');
 
 create table public.exam (
-  exam_id        uuid primary key default app.uuidv7(),
-  -- Both, as in `submission`: the pair references the project, so an exam can only name a project of the edition it
-  -- claims, and policies and realtime topics read the edition without a join.
+  -- The exam is its project's: one at most, found by the project's id everywhere, inside the database and out.
+  project_id     uuid primary key,
+  -- As in `submission`: the pair references the project, so policies and realtime topics read the edition without a
+  -- join, and the two cannot disagree. Dropped when the table is folded into `project`.
   edition_id     uuid not null,
-  project_id     uuid not null,
-  title          text not null check (btrim(title) <> ''),
-  -- Every participant's times are these plus their own extra time on `deadline` and `closes_at`. All three are
-  -- required: an exam always ends (open decision 2), and `closes_at` (default deadline + 5 min) gives a slow upload
-  -- room after the deadline.
-  start          timestamptz not null,
-  deadline       timestamptz not null,
-  closes_at      timestamptz not null,
   telemetry      boolean not null default false,
   auto_submit    boolean not null default true,
   -- Seconds before the deadline at which the IDE warns. Empty means no warnings.
@@ -58,8 +59,8 @@ create table public.exam (
   release_id     uuid,
   armed_at       timestamptz,
   closed_at      timestamptz,
-  -- Counts every change to the exam or its participants; each participant's `revision` is the value of the last
-  -- change that touched them, which is the settings' `revision` (design, contract 1).
+  -- Counts every change to the exam, its dates or its participants; each participant's `revision` is the value of the
+  -- last change that touched them, which is the settings' `revision` (design, contract 1).
   revision       bigint not null default 0,
   -- From the collector, at arming with telemetry (phase 3).
   session_ref    text,
@@ -70,49 +71,40 @@ create table public.exam (
   archive_sha256 bytea check (octet_length(archive_sha256) = 32),
   created_by     uuid not null references public.app_user (user_id) on delete restrict,
   created_at     timestamptz not null default now(),
-  constraint exam_deadline_after_start check (deadline > start),
-  constraint exam_closes_after_deadline check (closes_at >= deadline),
   -- Armed means pinned, and the other way round.
   constraint exam_armed_pins check ((armed_at is null) = (release_id is null)),
-  -- What `submission` references, so a submission can only name an exam of its own project.
-  unique (project_id, exam_id),
-  -- Cascade: an exam belongs to its project, and goes when the project is deleted (`app.remove_project` deletes the
-  -- submissions first, which reference the exam).
+  -- Cascade: an exam belongs to its project, and goes when the project is deleted.
   foreign key (edition_id, project_id) references public.project (edition_id, project_id) on delete cascade,
   -- The pinned release is one of the exam's own project. No action rather than restrict: deleting the project
-  -- cascades to its releases and its exams in one statement, and only a check at the statement's end sees both gone.
+  -- cascades to its releases and its exam in one statement, and only a check at the statement's end sees both gone.
   foreign key (project_id, release_id) references public.project_release (project_id, release_id)
 );
 
--- Who sits an exam. Filled with the edition's students when the exam is created; staff remove some (two sittings of
--- one class) or give extra time. Only people with an account: an enrolment still waiting for its first login has no
--- user id, and staff add that student once they have logged in.
+-- Who sits an exam. Filled with the edition's students when the exam is made; staff remove some or give extra time
+-- or another start. Only people with an account: an enrolment still waiting for its first login has no user id, and
+-- staff add that student once they have logged in.
 create table public.exam_participant (
-  exam_id    uuid not null references public.exam (exam_id) on delete cascade,
-  user_id    uuid not null references public.app_user (user_id) on delete cascade,
-  -- Added to the deadline and to `closes_at`, never to the start.
-  extra_time interval not null default interval '0' check (extra_time >= interval '0'),
-  revision   bigint not null default 0,
-  primary key (exam_id, user_id)
+  project_id  uuid not null references public.exam (project_id) on delete cascade,
+  user_id     uuid not null references public.app_user (user_id) on delete cascade,
+  -- Added to the deadline and to the close, never to the start.
+  extra_time  interval not null default interval '0' check (extra_time >= interval '0'),
+  -- Moves this student's whole window (start, deadline and close; open decision 9): somebody who sits in another
+  -- room, arrives later, or starts early under a support arrangement, so negative is allowed. The student keeps the
+  -- exam's length; extra time lengthens it separately. (R3b, folded in here.)
+  start_shift interval not null default interval '0',
+  revision    bigint not null default 0,
+  primary key (project_id, user_id)
 );
--- What every student request asks: "is an exam of this project running for me?", from the participant's side.
-create index exam_participant_by_user on public.exam_participant (user_id, exam_id);
+-- What `app.my_exams` asks: "which exams do I sit?", from the participant's side.
+create index exam_participant_by_user on public.exam_participant (user_id, project_id);
 
 alter table public.exam             enable row level security;
 alter table public.exam_participant enable row level security;
 revoke all on public.exam, public.exam_participant from public, anon, authenticated;
 
--- Submissions say which exam they were made in, and how. `exam_id` is stamped by the server (`app.stamp_submission`
--- below), never taken from the client; null outside an exam and for every row made before this migration.
-alter table public.submission add column exam_id uuid;
--- As 20261021130000's base release: NOT VALID spares only the rows already there, all null, so there is nothing a
--- validation could find; every row written from now on is checked.
-alter table public.submission
-  add constraint submission_exam foreign key (project_id, exam_id)
-  references public.exam (project_id, exam_id) on delete restrict not valid;
+-- How a submission was made. The client's to say, 'manual' when it says nothing (`app.stamp_submission`). A submission
+-- to a project with an exam is a submission to that exam: there is no exam column to stamp.
 alter table public.submission add column trigger app.submission_trigger not null default 'manual';
--- The exam's Submissions tab lists one exam's rows.
-create index submission_by_exam on public.submission (exam_id, author_id, submitted_at desc) where exam_id is not null;
 
 -- Who manages exams: staff of the edition, owners and assistants alike (design, decision 7). Named once, as
 -- `app.may_edit_projects` is, so the pages ask it to decide whether to draw the controls.
@@ -147,69 +139,92 @@ create policy exam_read on public.exam for select to authenticated using (
 );
 
 -- Staff read the participants of their editions' exams. A student does not read even their own row: their times
--- come from `app.exam_window_for`, and nobody else's extra time is theirs to know.
+-- come from `app.exam_window_for`, and nobody else's extra time or shift is theirs to know.
 create policy exam_participant_read on public.exam_participant for select to authenticated using (
-  exists (select 1 from public.exam e where e.exam_id = exam_participant.exam_id and app.is_staff(e.edition_id))
+  exists (select 1 from public.exam e where e.project_id = exam_participant.project_id and app.is_staff(e.edition_id))
 );
 
 grant select on public.exam, public.exam_participant to authenticated;
 
--- One participant's own times in `exam`: the start, and the deadline and close moved by their extra time. No row when
--- they are not a participant, and none unless the caller is that participant or staff of the exam's edition.
--- Nothing else here knows how extra time applies: every question about a student's exam times asks this.
+-- Returns whether `project` has an exam, for somebody enrolled in its edition; false for anybody else, and for a
+-- project that does not exist. The fork every student rule below takes: with an exam, the exam's rule only.
+--
+-- Security definer, because a student cannot read `exam`; executable by `authenticated` because `app.project_open`,
+-- which the project policy calls as the caller, asks it.
+create or replace function app.has_exam(project uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.exam e
+    where e.project_id = has_exam.project and app.role_in(e.edition_id) is not null
+  )
+$$;
+revoke execute on function app.has_exam(uuid) from public, anon;
+grant execute on function app.has_exam(uuid) to authenticated;
+
+-- One participant's own times in the exam of `project`: the project's window moved by their start shift, with their
+-- extra time added to the deadline and the close. No row when they are not a participant, and none unless the caller
+-- is that participant or staff of the edition. Nothing else here knows how the shift and extra time apply: every
+-- question about a student's exam times asks this.
 --
 -- Security definer: a student cannot read `exam_participant`, and this is how they read their own times.
-create or replace function app.exam_window_for(exam uuid, participant uuid)
+create or replace function app.exam_window_for(project uuid, participant uuid)
 returns table (start timestamptz, deadline timestamptz, closes_at timestamptz)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select e.start, e.deadline + p.extra_time, e.closes_at + p.extra_time
+  select p.available_after + ep.start_shift,
+         p.deadline + ep.start_shift + ep.extra_time,
+         p.closes_at + ep.start_shift + ep.extra_time
   from public.exam e
-  join public.exam_participant p on p.exam_id = e.exam_id
-  where e.exam_id = exam_window_for.exam
-    and p.user_id = exam_window_for.participant
-    and (p.user_id = (select auth.uid()) or app.is_staff(e.edition_id))
+  join public.project p on p.project_id = e.project_id
+  join public.exam_participant ep on ep.project_id = e.project_id
+  where e.project_id = exam_window_for.project
+    and ep.user_id = exam_window_for.participant
+    and (ep.user_id = (select auth.uid()) or app.is_staff(e.edition_id))
 $$;
 revoke execute on function app.exam_window_for(uuid, uuid) from public, anon;
 grant execute on function app.exam_window_for(uuid, uuid) to authenticated;
 
--- The exam of `project` running for the caller now, or null. Running means: the caller is a student of the edition
--- and a participant, the exam is armed and not closed, the project is not archived, and now is in the caller's own
--- window, from the start to their `closes_at`. At most one can be: `app.exam_overlaps` refuses a student two exams
--- of one project whose windows meet. The one definition of "running"; everything that lets the exam take precedence
--- asks it.
+-- Returns whether the exam of `project` runs for the caller now: they are a student of the edition and a participant,
+-- the exam is armed and not closed, the project is not archived, and now is in their own window, from their start to
+-- their close. False for a project without an exam. The one definition of "running"; everything that lets a student
+-- at an exam project asks it.
 --
--- Security definer, as `app.exam_window_for`. Executable by `authenticated` because `app.project_open`, which the
--- project policy calls as the caller, asks it; it tells a student only the id of their own running exam.
+-- Security definer, as `app.exam_window_for`. Executable by `authenticated` because `app.project_open` asks it; it
+-- tells a student only about their own exam.
 create or replace function app.running_exam(project uuid)
-returns uuid
+returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select e.exam_id
-  from public.exam e
-  join public.project p on p.project_id = e.project_id
-  cross join lateral app.exam_window_for(e.exam_id, (select auth.uid())) w
-  where e.project_id = running_exam.project
-    and e.armed_at is not null
-    and e.closed_at is null
-    and p.archived_at is null
-    and app.role_in(e.edition_id) = 'student'
-    and w.start <= now() and now() < w.closes_at
-  order by e.start desc
-  limit 1
+  select exists (
+    select 1
+    from public.exam e
+    join public.project p on p.project_id = e.project_id
+    cross join lateral app.exam_window_for(e.project_id, (select auth.uid())) w
+    where e.project_id = running_exam.project
+      and e.armed_at is not null
+      and e.closed_at is null
+      and p.archived_at is null
+      and app.role_in(e.edition_id) = 'student'
+      and w.start <= now() and now() < w.closes_at
+  )
 $$;
 revoke execute on function app.running_exam(uuid) from public, anon;
 grant execute on function app.running_exam(uuid) to authenticated;
 
--- Returns whether the caller, as a student, may see `project` now: enrolled as a student, not archived, and either its
--- own window open or an exam of it running for them. Replaces the four-argument version (20261203090000), which could
--- not ask about exams because it was not told which project it was asked about.
+-- Returns whether the caller, as a student, may see `project` now: enrolled as a student, not archived, and then for
+-- a project with an exam, that exam running for them; for any other, its window open. Replaces the four-argument
+-- version (20261203090000), which could not ask about exams because it was not told which project it was asked about.
 create or replace function app.project_open(project uuid, edition uuid, available_after timestamptz, closes_at timestamptz, archived_at timestamptz)
 returns boolean
 language sql
@@ -218,7 +233,8 @@ set search_path = ''
 as $$
   select archived_at is null
      and app.role_in(edition) = 'student'
-     and (app.window_open(available_after, closes_at) or app.running_exam(project) is not null)
+     and case when app.has_exam(project) then app.running_exam(project)
+              else app.window_open(available_after, closes_at) end
 $$;
 revoke execute on function app.project_open(uuid, uuid, timestamptz, timestamptz, timestamptz) from public, anon;
 grant execute on function app.project_open(uuid, uuid, timestamptz, timestamptz, timestamptz) to authenticated;
@@ -228,8 +244,8 @@ create policy project_read on public.project for select to authenticated using (
   app.is_staff(edition_id) or app.project_open(project_id, edition_id, available_after, closes_at, archived_at)
 );
 
--- As in 20261203090000, under the new predicate: open to them by its window, or by their running exam. A participant
--- past their own `closes_at` is no longer running, so they are refused unless the project's own window is open.
+-- As in 20261203090000, under the new predicate: for an exam project, while the exam runs for them; a participant past
+-- their own close is refused even if the project's window is still open (their own may have closed earlier).
 create or replace function app.can_submit(project uuid)
 returns boolean
 language sql
@@ -244,9 +260,10 @@ as $$
   )
 $$;
 
--- The starter a student may download now. During their exam, the release pinned when it was armed, whatever has been
--- published since; otherwise, as in 20261203090000, the newest release while the project is open to them. Staff
--- always get the newest. The one place that decides which starter a student gets.
+-- The starter a student may download now. Staff always get the newest. For a project with an exam, a student gets
+-- the release pinned when it was armed, and only while the exam runs for them, whatever has been published since;
+-- for any other project, as in 20261203090000, the newest while it is open to them. The one place that decides which
+-- starter a student gets.
 create or replace function app.current_starter(project uuid)
 returns text
 language sql
@@ -255,23 +272,16 @@ security definer
 set search_path = ''
 as $$
   select case
-    when x.exam is not null then (
-      select r.starter_key
-      from public.exam e
-      join public.project_release r on r.release_id = e.release_id
-      where e.exam_id = x.exam
+    when app.is_staff(p.edition_id) or (e.project_id is null and app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at)) then (
+      select r.starter_key from public.project_release r where r.project_id = p.project_id order by r.seq desc limit 1
     )
-    else (
-      select r.starter_key
-      from public.project p
-      join public.project_release r on r.project_id = p.project_id
-      where p.project_id = current_starter.project
-        and (app.is_staff(p.edition_id) or app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at))
-      order by r.seq desc
-      limit 1
+    when e.project_id is not null and app.running_exam(p.project_id) then (
+      select r.starter_key from public.project_release r where r.release_id = e.release_id
     )
   end
-  from (select app.running_exam(current_starter.project) as exam) x
+  from public.project p
+  left join public.exam e on e.project_id = p.project_id
+  where p.project_id = current_starter.project
 $$;
 
 -- The release whose starter `app.current_starter` hands out, under the same rule: the pinned one during an exam, so
@@ -284,23 +294,19 @@ security definer
 set search_path = ''
 as $$
   select case
-    when x.exam is not null then (select e.release_id from public.exam e where e.exam_id = x.exam)
-    else (
-      select r.release_id
-      from public.project p
-      join public.project_release r on r.project_id = p.project_id
-      where p.project_id = current_release.project
-        and (app.is_staff(p.edition_id) or app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at))
-      order by r.seq desc
-      limit 1
+    when app.is_staff(p.edition_id) or (e.project_id is null and app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at)) then (
+      select r.release_id from public.project_release r where r.project_id = p.project_id order by r.seq desc limit 1
     )
+    when e.project_id is not null and app.running_exam(p.project_id) then e.release_id
   end
-  from (select app.running_exam(current_release.project) as exam) x
+  from public.project p
+  left join public.exam e on e.project_id = p.project_id
+  where p.project_id = current_release.project
 $$;
 
--- The starter of `release`, as in 20261203090000, except that during their exam a student gets the pinned release's
--- starter and no other: the release ids a student holds from an earlier exercise must not open another version
--- during the exam.
+-- The starter of `release`, as in 20261203090000, except that for a project with an exam a student gets the pinned
+-- release's starter while the exam runs for them, and no other: the release ids a student holds from an earlier
+-- exercise must not open another version during the exam.
 create or replace function app.release_starter(release uuid)
 returns text
 language sql
@@ -311,18 +317,19 @@ as $$
   select r.starter_key
   from public.project_release r
   join public.project p on p.project_id = r.project_id
-  cross join lateral (select app.running_exam(p.project_id) as exam) x
+  left join public.exam e on e.project_id = p.project_id
   where r.release_id = release_starter.release
     and (
       app.is_staff(p.edition_id)
-      or (x.exam is not null and r.release_id = (select e.release_id from public.exam e where e.exam_id = x.exam))
-      or (x.exam is null and app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at))
+      or (e.project_id is null and app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at))
+      or (e.project_id is not null and r.release_id = e.release_id and app.running_exam(p.project_id))
     )
 $$;
 
--- The deadline of `project` for the caller: during their exam, their own (the exam's, plus their extra time);
--- otherwise as in 20261203090000. After an exam a submission's lateness is a question about that exam, and staff ask
--- it with `app.exam_window_for(submission.exam_id, submission.author_id)`.
+-- The deadline of `project` for the caller. Staff get the project's. For a project with an exam, a student gets their
+-- own (`app.exam_window_for`) while the exam runs for them or once they have submitted to it, and nothing if they are
+-- not a participant; for any other project, as in 20261203090000. Staff ask a submission's lateness with
+-- `app.exam_window_for(submission.project_id, submission.author_id)`.
 create or replace function app.deadline_of(project uuid)
 returns timestamptz
 language sql
@@ -330,24 +337,28 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(
-    (select w.deadline from app.exam_window_for(app.running_exam(deadline_of.project), (select auth.uid())) w),
-    (select p.deadline
-     from public.project p
-     where p.project_id = deadline_of.project
-       and (
-         app.is_staff(p.edition_id)
-         or app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at)
+  select case
+    when app.is_staff(p.edition_id) then p.deadline
+    when e.project_id is not null then (
+      select w.deadline from app.exam_window_for(p.project_id, (select auth.uid())) w
+      where app.running_exam(p.project_id)
          or (p.archived_at is null
              and exists (select 1 from public.submission s where s.project_id = p.project_id and s.author_id = (select auth.uid())))
-       ))
-  )
+    )
+    when app.project_open(p.project_id, p.edition_id, p.available_after, p.closes_at, p.archived_at)
+      or (p.archived_at is null
+          and exists (select 1 from public.submission s where s.project_id = p.project_id and s.author_id = (select auth.uid())))
+      then p.deadline
+  end
+  from public.project p
+  left join public.exam e on e.project_id = p.project_id
+  where p.project_id = deadline_of.project
 $$;
 
--- As in 20261203090000, with exams. A student with a running exam is not refused. One who sits, or sat, an exam of
--- the project is told about the exam rather than the project's own window: 'not_open' at their start while it is
--- upcoming or not yet armed, 'closed' at their own close (or when staff closed it) once it is over. An upcoming exam
--- is told before one that is over. The reasons stay the three the Worker knows.
+-- As in 20261203090000, with exams. For a project with an exam a student is told about the exam, never the project's
+-- own window: nothing while it runs for them; 'not_open' at their own start while it is upcoming or not yet armed;
+-- 'closed' at their own close (or when staff closed it) once it is over; 'not_open' with no date for a student who is
+-- not a participant, as for a draft. The reasons stay the three the Worker knows.
 create or replace function app.submit_refusal(project uuid)
 returns table (
   reason text,
@@ -367,15 +378,25 @@ as $$
       case
         when m.role <> 'student' then 'staff'
         when p.archived_at is not null then 'not_open'
-        when app.running_exam(p.project_id) is not null then null
+        when x.project_id is not null then
+          case
+            when app.running_exam(p.project_id) then null
+            when w.closes_at is null then 'not_open'
+            when x.closed_at is not null or w.closes_at <= now() then 'closed'
+            else 'not_open'
+          end
         when app.window_open(p.available_after, p.closes_at) then null
-        when x.reason is not null then x.reason
         when p.closes_at is not null and p.closes_at <= now() then 'closed'
         else 'not_open'
       end as reason,
       case
         when m.role <> 'student' or p.archived_at is not null then null
-        when x.reason is not null then x.at
+        when x.project_id is not null then
+          case
+            when w.closes_at is null then null
+            when x.closed_at is not null or w.closes_at <= now() then least(w.closes_at, x.closed_at)
+            else w.start
+          end
         when p.closes_at is not null and p.closes_at <= now() then p.closes_at
         else p.available_after
       end as at,
@@ -383,19 +404,8 @@ as $$
     from public.project p
     join public.course_edition e on e.edition_id = p.edition_id
     cross join lateral (select app.role_in(p.edition_id) as role) m
-    left join lateral (
-      select s.reason, s.at
-      from (
-        select
-          case when ex.closed_at is null and now() < w.closes_at then 'not_open' else 'closed' end as reason,
-          case when ex.closed_at is null and now() < w.closes_at then w.start else least(w.closes_at, ex.closed_at) end as at
-        from public.exam ex
-        cross join lateral app.exam_window_for(ex.exam_id, (select auth.uid())) w
-        where ex.project_id = p.project_id
-      ) s
-      order by s.reason desc, case when s.reason = 'not_open' then s.at end asc, s.at desc
-      limit 1
-    ) x on true
+    left join public.exam x on x.project_id = p.project_id
+    left join lateral app.exam_window_for(p.project_id, (select auth.uid())) w on true
     where p.project_id = submit_refusal.project
       and m.role is not null
   ) r
@@ -407,8 +417,7 @@ $$;
 -- squawk-ignore ban-drop-function
 drop function app.project_open(uuid, timestamptz, timestamptz, timestamptz);
 
--- As in 20261021130000, and the exam: a submission made while the author's exam runs carries its id, whatever the
--- client sent. The trigger column is the client's to say, 'manual' when it says nothing.
+-- As in 20261021130000, and the trigger column, which is the client's to say: 'manual' when it says nothing.
 create or replace function app.stamp_submission()
 returns trigger
 language plpgsql
@@ -421,42 +430,64 @@ begin
   if new.base_release_id is not null and not app.is_release_of(new.project_id, new.base_release_id) then
     new.base_release_id := null;
   end if;
-  new.exam_id := app.running_exam(new.project_id);
   new.trigger := coalesce(new.trigger, 'manual');
   return new;
 end
 $$;
 revoke execute on function app.stamp_submission() from public, anon, authenticated;
 
--- Whether `participant`, in `exam`, would sit two exams of one project at once: their window there meets their
--- window in another exam of the same project that is not closed. Two would make "which exam is running" ambiguous,
--- and a student is in at most one sitting at a time (design, "Registry model"). Asked by every write that adds a
--- participant or moves a window, after the write, with the project row locked so two writes take turns. The windows
--- are `app.exam_window_for`'s, which answers the staff member asking.
-create or replace function app.exam_overlaps(exam uuid, participant uuid)
-returns boolean
-language sql
-stable
+-- An exam project's dates are the exam's, whichever way they change: through `app.edit_exam`, or the project's own
+-- Settings form, which updates `project` directly under its policy. So the rules live on the row, not in one of the
+-- two paths: once the exam is closed its dates no longer move (they say when it ran); an exam always has a start, a
+-- deadline and a close, in that order (open decision 2), where an ordinary project may leave any of them empty; and
+-- every participant's revision moves, so their IDE picks the new times up at its next poll, while the exam's own
+-- trigger tells staff and participants that it changed, as every exam change does. A project without an exam is not
+-- touched.
+--
+-- Security definer: the caller may update the project, but not `exam` or `exam_participant`. Runs as the project row
+-- is written, with it locked, so it takes turns with the exam writes, which lock the project row first.
+create or replace function app.guard_exam_dates()
+returns trigger
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  select exists (
-    select 1
-    from public.exam a
-    cross join lateral app.exam_window_for(a.exam_id, exam_overlaps.participant) wa
-    join public.exam b on b.project_id = a.project_id and b.exam_id <> a.exam_id and b.closed_at is null
-    cross join lateral app.exam_window_for(b.exam_id, exam_overlaps.participant) wb
-    where a.exam_id = exam_overlaps.exam
-      and wa.start < wb.closes_at
-      and wb.start < wa.closes_at
-  )
+declare
+  x public.exam;
+  rev bigint;
+begin
+  if (new.available_after, new.deadline, new.closes_at) is not distinct from (old.available_after, old.deadline, old.closes_at) then
+    return new;
+  end if;
+  select * into x from public.exam e where e.project_id = new.project_id for update;
+  if not found then
+    return new;
+  end if;
+  if x.closed_at is not null then
+    raise exception 'This exam is closed; its dates can no longer change.' using errcode = '23514';
+  end if;
+  if new.available_after is null or new.deadline is null or new.closes_at is null then
+    raise exception 'An exam needs a start, a deadline and a close.' using errcode = '23514';
+  end if;
+  if not (new.available_after < new.deadline and new.deadline <= new.closes_at) then
+    raise exception 'An exam''s deadline comes after its start, and its close not before its deadline.' using errcode = '23514';
+  end if;
+  update public.exam e set revision = e.revision + 1 where e.project_id = new.project_id returning e.revision into rev;
+  update public.exam_participant ep set revision = rev where ep.project_id = new.project_id;
+  perform app.audit('move_exam', jsonb_build_object('project_id', new.project_id, 'start', new.available_after,
+                                                    'deadline', new.deadline, 'closes_at', new.closes_at));
+  return new;
+end
 $$;
-revoke execute on function app.exam_overlaps(uuid, uuid) from public, anon, authenticated;
+revoke execute on function app.guard_exam_dates() from public, anon, authenticated;
+create trigger project_exam_dates before update of available_after, deadline, closes_at on public.project
+  for each row execute function app.guard_exam_dates();
 
--- Locks the project of `exam` and returns it, if the caller may manage the edition's exams; raises 42501 otherwise,
--- the same for an exam that does not exist. Every exam write starts here, so concurrent writes to one project's exams
--- (and archiving it) take turns.
-create or replace function app.lock_exam_project(exam uuid)
+-- Locks `project`, if it has an exam and the caller may manage the edition's exams, and returns the project row;
+-- raises 42501 otherwise, the same for a project that does not exist or has no exam. Every exam write but its
+-- creation starts here, so concurrent writes to one exam (and archiving its project, and moving its dates) take
+-- turns.
+create or replace function app.lock_exam_project(project uuid)
 returns public.project
 language plpgsql
 security definer
@@ -468,7 +499,7 @@ begin
   select pr.* into p
   from public.exam e
   join public.project pr on pr.project_id = e.project_id
-  where e.exam_id = lock_exam_project.exam and app.may_manage_exams(e.edition_id)
+  where e.project_id = lock_exam_project.project and app.may_manage_exams(e.edition_id)
   for update of pr;
   if not found then
     raise exception 'Only staff of this edition can manage its exams.' using errcode = '42501';
@@ -478,66 +509,70 @@ end
 $$;
 revoke execute on function app.lock_exam_project(uuid) from public, anon, authenticated;
 
--- Staff create an exam of `project`. `closes_at` defaults to the deadline plus five minutes (open decision 2). Every
--- student of the edition with an account becomes a participant, except those already in an exam of this project
--- whose window meets this one, who stay in theirs. Returns the exam id.
+-- Staff make `project` an exam: its window becomes the exam's start, deadline and close (`closes_at` null is the
+-- deadline plus five minutes, open decision 2), and every student of the edition with an account becomes a
+-- participant. From then on the project's students see it only through the exam.
 --
 -- Requires: the caller may manage the edition's exams, else 42501 (the same for a project that does not exist); the
--- project is not archived, else 23514; the dates in order, else 23514 from the table's checks.
+-- project is not archived and has no exam yet, else 23514; a start and a deadline, in order, else 23514.
 create or replace function app.create_exam(
-  project uuid, title text, start timestamptz, deadline timestamptz, closes_at timestamptz default null,
+  project uuid, start timestamptz, deadline timestamptz, closes_at timestamptz default null,
   telemetry boolean default false, auto_submit boolean default true, warn_before bigint[] default '{900,300,60}'
 )
-returns uuid
+returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   p public.project;
-  eid uuid;
   added bigint;
 begin
   select * into p from public.project pr
   where pr.project_id = create_exam.project and app.may_manage_exams(pr.edition_id)
   for update;
   if not found then
-    raise exception 'Only staff of this edition can create its exams.' using errcode = '42501';
+    raise exception 'Only staff of this edition can make its projects exams.' using errcode = '42501';
   end if;
   if p.archived_at is not null then
-    raise exception 'This project is archived; restore it before creating an exam.' using errcode = '23514';
+    raise exception 'This project is archived; restore it before making it an exam.' using errcode = '23514';
   end if;
-  insert into public.exam (edition_id, project_id, title, start, deadline, closes_at, telemetry, auto_submit, warn_before,
-                           revision, created_by)
-  values (p.edition_id, p.project_id, create_exam.title, create_exam.start, create_exam.deadline,
-          coalesce(create_exam.closes_at, create_exam.deadline + interval '5 minutes'),
-          create_exam.telemetry, create_exam.auto_submit, create_exam.warn_before, 1, (select auth.uid()))
-  returning exam_id into eid;
+  if exists (select 1 from public.exam e where e.project_id = p.project_id) then
+    raise exception 'This project is already an exam.' using errcode = '23514';
+  end if;
+  if create_exam.start is null or create_exam.deadline is null then
+    raise exception 'An exam needs a start and a deadline.' using errcode = '23514';
+  end if;
+  -- Before the exam row exists, so `project_exam_dates` lets the move through; the order is then checked by the
+  -- project's own constraints, and by the trigger on every later move.
+  update public.project pr
+  set available_after = create_exam.start, deadline = create_exam.deadline,
+      closes_at = coalesce(create_exam.closes_at, create_exam.deadline + interval '5 minutes')
+  where pr.project_id = p.project_id;
+  insert into public.exam (project_id, edition_id, telemetry, auto_submit, warn_before, revision, created_by)
+  values (p.project_id, p.edition_id, create_exam.telemetry, create_exam.auto_submit, create_exam.warn_before, 1, (select auth.uid()));
 
-  -- Everyone, then out again whoever that puts in two exams at once, so that overlapping is decided in one place.
-  insert into public.exam_participant (exam_id, user_id, revision)
-  select eid, en.user_id, 1
+  insert into public.exam_participant (project_id, user_id, revision)
+  select p.project_id, en.user_id, 1
   from public.enrollment en
   where en.edition_id = p.edition_id and en.role = 'student' and en.user_id is not null;
-  delete from public.exam_participant ep where ep.exam_id = eid and app.exam_overlaps(eid, ep.user_id);
-  select count(*) into added from public.exam_participant ep where ep.exam_id = eid;
+  get diagnostics added = row_count;
 
-  perform app.audit('create_exam', jsonb_build_object('exam_id', eid, 'project_id', p.project_id, 'title', create_exam.title,
-                                                      'participants', added));
-  return eid;
+  perform app.audit('create_exam', jsonb_build_object('project_id', p.project_id, 'start', create_exam.start,
+                                                      'deadline', create_exam.deadline, 'participants', added));
 end
 $$;
-revoke execute on function app.create_exam(uuid, text, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) from public, anon;
-grant execute on function app.create_exam(uuid, text, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) to authenticated;
+revoke execute on function app.create_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) from public, anon;
+grant execute on function app.create_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) to authenticated;
 
--- Staff replace an exam's title, dates and settings: the Settings form sends them all, and "Start now" or "Delay
--- by" are this with shifted dates. Allowed while it runs (delays and extensions reach the IDE through the settings'
--- `revision`). `closes_at` null means the deadline plus five minutes, as at creation.
+-- Staff replace the exam's dates (the project's window) and settings: the Exam tab's Settings form sends them all,
+-- and "Start now" or "Delay by" are this with shifted dates. Allowed while it runs (delays and extensions reach the
+-- IDE through the settings' `revision`). `closes_at` null means the deadline plus five minutes, as at creation.
 --
 -- Requires: may manage, else 42501; not closed, else 23514; `telemetry` unchanged once armed (the collector session
--- is made at arming), else 23514; no participant left in two overlapping exams of the project, else 23514.
+-- is made at arming), else 23514; the dates in order, else 23514 (`project_exam_dates`).
 create or replace function app.edit_exam(
-  exam uuid, title text, start timestamptz, deadline timestamptz, closes_at timestamptz,
+  project uuid, start timestamptz, deadline timestamptz, closes_at timestamptz,
   telemetry boolean, auto_submit boolean, warn_before bigint[]
 )
 returns void
@@ -549,39 +584,41 @@ declare
   x public.exam;
   rev bigint;
 begin
-  perform app.lock_exam_project(edit_exam.exam);
-  select * into x from public.exam e where e.exam_id = edit_exam.exam;
+  perform app.lock_exam_project(edit_exam.project);
+  select * into x from public.exam e where e.project_id = edit_exam.project;
   if x.closed_at is not null then
     raise exception 'This exam is closed; it can no longer be changed.' using errcode = '23514';
   end if;
   if x.armed_at is not null and x.telemetry is distinct from edit_exam.telemetry then
     raise exception 'Telemetry is decided before arming; this exam is armed.' using errcode = '23514';
   end if;
+  update public.project pr
+  set available_after = edit_exam.start, deadline = edit_exam.deadline,
+      closes_at = coalesce(edit_exam.closes_at, edit_exam.deadline + interval '5 minutes')
+  where pr.project_id = edit_exam.project;
   update public.exam e
-  set title = edit_exam.title, start = edit_exam.start, deadline = edit_exam.deadline,
-      closes_at = coalesce(edit_exam.closes_at, edit_exam.deadline + interval '5 minutes'),
-      telemetry = edit_exam.telemetry, auto_submit = edit_exam.auto_submit, warn_before = edit_exam.warn_before,
+  set telemetry = edit_exam.telemetry, auto_submit = edit_exam.auto_submit, warn_before = edit_exam.warn_before,
       revision = e.revision + 1
-  where e.exam_id = edit_exam.exam
+  where e.project_id = edit_exam.project
   returning e.revision into rev;
-  update public.exam_participant ep set revision = rev where ep.exam_id = edit_exam.exam;
-  if exists (select 1 from public.exam_participant ep where ep.exam_id = edit_exam.exam and app.exam_overlaps(edit_exam.exam, ep.user_id)) then
-    raise exception 'With these dates a participant would sit two exams of this project at once.' using errcode = '23514';
-  end if;
-  perform app.audit('edit_exam', jsonb_build_object('exam_id', edit_exam.exam, 'title', edit_exam.title, 'start', edit_exam.start,
+  update public.exam_participant ep set revision = rev where ep.project_id = edit_exam.project;
+  perform app.audit('edit_exam', jsonb_build_object('project_id', edit_exam.project, 'start', edit_exam.start,
                                                     'deadline', edit_exam.deadline, 'closes_at', edit_exam.closes_at,
                                                     'telemetry', edit_exam.telemetry, 'auto_submit', edit_exam.auto_submit,
                                                     'warn_before', edit_exam.warn_before));
 end
 $$;
-revoke execute on function app.edit_exam(uuid, text, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) from public, anon;
-grant execute on function app.edit_exam(uuid, text, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) to authenticated;
+revoke execute on function app.edit_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) from public, anon;
+grant execute on function app.edit_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) to authenticated;
 
--- Staff add `participant` to an exam, or change their extra time. Allowed while the exam runs (an extension).
+-- Staff add `participant` to the exam of `project`, or change their extra time and start shift. Allowed while the
+-- exam runs (an extension, a late arrival).
 --
--- Requires: may manage, else 42501; not closed, else 23514; `participant` a student of the edition, else 23514; not
--- then in two overlapping exams of the project, else 23514; extra time not negative, else 23514 from the table.
-create or replace function app.set_participant(exam uuid, participant uuid, extra_time interval default interval '0')
+-- Requires: may manage, else 42501; not closed, else 23514; `participant` a student of the edition, else 23514; extra
+-- time not negative, else 23514 from the table.
+create or replace function app.set_participant(
+  project uuid, participant uuid, extra_time interval default interval '0', start_shift interval default interval '0'
+)
 returns void
 language plpgsql
 security definer
@@ -591,8 +628,8 @@ declare
   x public.exam;
   rev bigint;
 begin
-  perform app.lock_exam_project(set_participant.exam);
-  select * into x from public.exam e where e.exam_id = set_participant.exam;
+  perform app.lock_exam_project(set_participant.project);
+  select * into x from public.exam e where e.project_id = set_participant.project;
   if x.closed_at is not null then
     raise exception 'This exam is closed; its participants can no longer change.' using errcode = '23514';
   end if;
@@ -600,54 +637,53 @@ begin
                  where en.edition_id = x.edition_id and en.user_id = set_participant.participant and en.role = 'student') then
     raise exception 'Only a student of this edition can sit its exams.' using errcode = '23514';
   end if;
-  update public.exam e set revision = e.revision + 1 where e.exam_id = x.exam_id returning e.revision into rev;
-  insert into public.exam_participant (exam_id, user_id, extra_time, revision)
-  values (x.exam_id, set_participant.participant, coalesce(set_participant.extra_time, interval '0'), rev)
-  on conflict (exam_id, user_id) do update set extra_time = excluded.extra_time, revision = excluded.revision;
-  if app.exam_overlaps(x.exam_id, set_participant.participant) then
-    raise exception 'This student would sit two exams of this project at once.' using errcode = '23514';
-  end if;
-  perform app.audit('set_participant', jsonb_build_object('exam_id', x.exam_id, 'user_id', set_participant.participant,
-                                                          'extra_time', coalesce(set_participant.extra_time, interval '0')));
+  update public.exam e set revision = e.revision + 1 where e.project_id = x.project_id returning e.revision into rev;
+  insert into public.exam_participant (project_id, user_id, extra_time, start_shift, revision)
+  values (x.project_id, set_participant.participant, coalesce(set_participant.extra_time, interval '0'),
+          coalesce(set_participant.start_shift, interval '0'), rev)
+  on conflict (project_id, user_id) do update
+    set extra_time = excluded.extra_time, start_shift = excluded.start_shift, revision = excluded.revision;
+  perform app.audit('set_participant', jsonb_build_object('project_id', x.project_id, 'user_id', set_participant.participant,
+                                                          'extra_time', coalesce(set_participant.extra_time, interval '0'),
+                                                          'start_shift', coalesce(set_participant.start_shift, interval '0')));
 end
 $$;
-revoke execute on function app.set_participant(uuid, uuid, interval) from public, anon;
-grant execute on function app.set_participant(uuid, uuid, interval) to authenticated;
+revoke execute on function app.set_participant(uuid, uuid, interval, interval) from public, anon;
+grant execute on function app.set_participant(uuid, uuid, interval, interval) to authenticated;
 
--- Staff remove `participant` from an exam, also while it runs (open decision 5): they stop downloading and
--- submitting as of now. Removing somebody who is not a participant changes nothing and writes nothing. Their
--- submissions keep the exam's id: they are evidence.
+-- Staff remove `participant` from the exam of `project`, also while it runs (open decision 5): they stop seeing,
+-- downloading and submitting as of now. Removing somebody who is not a participant changes nothing and writes
+-- nothing. Their submissions stay: they are evidence.
 --
 -- Requires: may manage, else 42501; not closed, else 23514.
-create or replace function app.remove_participant(exam uuid, participant uuid)
+create or replace function app.remove_participant(project uuid, participant uuid)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  perform app.lock_exam_project(remove_participant.exam);
-  if exists (select 1 from public.exam e where e.exam_id = remove_participant.exam and e.closed_at is not null) then
+  perform app.lock_exam_project(remove_participant.project);
+  if exists (select 1 from public.exam e where e.project_id = remove_participant.project and e.closed_at is not null) then
     raise exception 'This exam is closed; its participants can no longer change.' using errcode = '23514';
   end if;
-  delete from public.exam_participant ep where ep.exam_id = remove_participant.exam and ep.user_id = remove_participant.participant;
+  delete from public.exam_participant ep where ep.project_id = remove_participant.project and ep.user_id = remove_participant.participant;
   if found then
-    update public.exam e set revision = e.revision + 1 where e.exam_id = remove_participant.exam;
-    perform app.audit('remove_participant', jsonb_build_object('exam_id', remove_participant.exam, 'user_id', remove_participant.participant));
+    update public.exam e set revision = e.revision + 1 where e.project_id = remove_participant.project;
+    perform app.audit('remove_participant', jsonb_build_object('project_id', remove_participant.project, 'user_id', remove_participant.participant));
   end if;
 end
 $$;
 revoke execute on function app.remove_participant(uuid, uuid) from public, anon;
 grant execute on function app.remove_participant(uuid, uuid) to authenticated;
 
--- Staff arm an exam: pin the project's newest release, which is what participants download from their start on.
--- Idempotent: arming an armed exam returns the release it pinned and changes nothing, so a resit that needs a newer
--- release is a new exam. Arming after the start is allowed (participants were "waiting for the teacher"). Returns
--- the pinned release.
+-- Staff arm the exam of `project`: pin the project's newest release, which is what participants download from their
+-- start on. Idempotent: arming an armed exam returns the release it pinned and changes nothing. Arming after the start
+-- is allowed (participants were "waiting for the teacher"). Returns the pinned release.
 --
 -- Requires: may manage, else 42501; not closed, else 23514; the project not archived, else 23514; a release to pin,
 -- else 23514.
-create or replace function app.arm_exam(exam uuid)
+create or replace function app.arm_exam(project uuid)
 returns uuid
 language plpgsql
 security definer
@@ -659,8 +695,8 @@ declare
   rid uuid;
   rev bigint;
 begin
-  p := app.lock_exam_project(arm_exam.exam);
-  select * into x from public.exam e where e.exam_id = arm_exam.exam;
+  p := app.lock_exam_project(arm_exam.project);
+  select * into x from public.exam e where e.project_id = arm_exam.project;
   if x.armed_at is not null then
     return x.release_id;
   end if;
@@ -675,21 +711,21 @@ begin
     raise exception 'This project has no release yet; publish one before arming the exam.' using errcode = '23514';
   end if;
   update public.exam e set armed_at = now(), release_id = rid, revision = e.revision + 1
-  where e.exam_id = x.exam_id returning e.revision into rev;
-  update public.exam_participant ep set revision = rev where ep.exam_id = x.exam_id;
-  perform app.audit('arm_exam', jsonb_build_object('exam_id', x.exam_id, 'release_id', rid));
+  where e.project_id = x.project_id returning e.revision into rev;
+  update public.exam_participant ep set revision = rev where ep.project_id = x.project_id;
+  perform app.audit('arm_exam', jsonb_build_object('project_id', x.project_id, 'release_id', rid));
   return rid;
 end
 $$;
 revoke execute on function app.arm_exam(uuid) from public, anon;
 grant execute on function app.arm_exam(uuid) to authenticated;
 
--- Staff close an exam: from now on it runs for nobody, whatever its dates, and it can no longer change. Closing a
--- closed exam keeps when it was first closed and writes nothing. An exam that was never armed can be closed too,
--- which is how one is called off once deleting is no longer the right word.
+-- Staff close the exam of `project`: from now on it runs for nobody, whatever its dates, and neither it nor its dates
+-- change any more. Closing a closed exam keeps when it was first closed and writes nothing. An exam that was never
+-- armed can be closed too, which is how one is called off once deleting is no longer the right word.
 --
 -- Requires: may manage, else 42501.
-create or replace function app.close_exam(exam uuid)
+create or replace function app.close_exam(project uuid)
 returns void
 language plpgsql
 security definer
@@ -698,24 +734,25 @@ as $$
 declare
   rev bigint;
 begin
-  perform app.lock_exam_project(close_exam.exam);
+  perform app.lock_exam_project(close_exam.project);
   update public.exam e set closed_at = now(), revision = e.revision + 1
-  where e.exam_id = close_exam.exam and e.closed_at is null
+  where e.project_id = close_exam.project and e.closed_at is null
   returning e.revision into rev;
   if found then
-    update public.exam_participant ep set revision = rev where ep.exam_id = close_exam.exam;
-    perform app.audit('close_exam', jsonb_build_object('exam_id', close_exam.exam));
+    update public.exam_participant ep set revision = rev where ep.project_id = close_exam.project;
+    perform app.audit('close_exam', jsonb_build_object('project_id', close_exam.project));
   end if;
 end
 $$;
 revoke execute on function app.close_exam(uuid) from public, anon;
 grant execute on function app.close_exam(uuid) to authenticated;
 
--- Staff delete an exam that was never armed (R3's Settings tab: "delete while not armed"). An armed exam has been
--- downloaded and may have submissions: it is closed, never deleted.
+-- Staff turn `project` back into an ordinary project, while its exam was never armed: the exam and its participants
+-- go, the project and its window stay, and from then on the window alone decides who sees it, as for any project.
+-- An armed exam has been downloaded and may have submissions: it is closed, never deleted.
 --
 -- Requires: may manage, else 42501; not armed, else 23514.
-create or replace function app.delete_exam(exam uuid)
+create or replace function app.delete_exam(project uuid)
 returns void
 language plpgsql
 security definer
@@ -724,13 +761,13 @@ as $$
 declare
   x public.exam;
 begin
-  perform app.lock_exam_project(delete_exam.exam);
-  select * into x from public.exam e where e.exam_id = delete_exam.exam;
+  perform app.lock_exam_project(delete_exam.project);
+  select * into x from public.exam e where e.project_id = delete_exam.project;
   if x.armed_at is not null then
     raise exception 'This exam is armed; close it instead of deleting it.' using errcode = '23514';
   end if;
-  delete from public.exam e where e.exam_id = delete_exam.exam;
-  perform app.audit('delete_exam', jsonb_build_object('exam_id', x.exam_id, 'project_id', x.project_id, 'title', x.title));
+  delete from public.exam e where e.project_id = delete_exam.project;
+  perform app.audit('delete_exam', jsonb_build_object('project_id', x.project_id));
 end
 $$;
 revoke execute on function app.delete_exam(uuid) from public, anon;
@@ -739,11 +776,11 @@ grant execute on function app.delete_exam(uuid) to authenticated;
 -- The caller's upcoming and running exams (`GET /api/exams`): those they take part in as a student of the edition,
 -- not closed, not of an archived project, from `app.exam_notice()` before their start until their own close. Times
 -- are the caller's own. `armed` false at or after the start is "waiting for the teacher"; `running` is what
--- `app.running_exam` says. Title, times and the project's id and slug only, which the student sees anyway once it
--- starts.
+-- `app.running_exam` says. The project's id, slug and title and the times only, which the student sees anyway once
+-- it starts.
 create or replace function app.my_exams()
 returns table (
-  exam_id uuid, edition_id uuid, project_id uuid, project_slug text, title text,
+  project_id uuid, edition_id uuid, project_slug text, title text,
   start timestamptz, deadline timestamptz, closes_at timestamptz, armed boolean, running boolean
 )
 language sql
@@ -751,34 +788,34 @@ stable
 security definer
 set search_path = ''
 as $$
-  select e.exam_id, e.edition_id, e.project_id, p.slug, e.title, w.start, w.deadline, w.closes_at,
+  select e.project_id, e.edition_id, p.slug, p.title, w.start, w.deadline, w.closes_at,
          e.armed_at is not null,
          e.armed_at is not null and w.start <= now()
   from public.exam_participant ep
-  join public.exam e on e.exam_id = ep.exam_id
+  join public.exam e on e.project_id = ep.project_id
   join public.project p on p.project_id = e.project_id
-  cross join lateral app.exam_window_for(e.exam_id, ep.user_id) w
+  cross join lateral app.exam_window_for(e.project_id, ep.user_id) w
   where ep.user_id = (select auth.uid())
     and app.role_in(e.edition_id) = 'student'
     and e.closed_at is null
     and p.archived_at is null
     and now() >= w.start - app.exam_notice()
     and now() < w.closes_at
-  order by w.start, e.exam_id
+  order by w.start, e.project_id
 $$;
 revoke execute on function app.my_exams() from public, anon;
 grant execute on function app.my_exams() to authenticated;
 
--- What `GET /api/exams/:id/settings` returns for the caller (design, contract 1), except the token, which the Worker
--- signs: one row while the caller is a participant and a student of the edition, the project is not archived, and
--- `app.exam_notice()` before their start has come, also after the exam ended, so the IDE learns that it did. No row
--- otherwise. Times are the caller's own; once staff closed the exam, the deadline and close are capped at that
+-- What `GET /api/projects/:id/exam/settings` returns for the caller (design, contract 1), except the token, which the
+-- Worker signs: one row while the caller is a participant and a student of the edition, the project is not archived,
+-- and `app.exam_notice()` before their start has come, also after the exam ended, so the IDE learns that it did. No
+-- row otherwise. Times are the caller's own; once staff closed the exam, the deadline and close are capped at that
 -- moment, so an IDE that knows nothing of closing stops there. `websocket_url` is the collector's student endpoint,
 -- null without telemetry or before arming. `refresh_after_sec` is how often the IDE polls (polling is how delays
 -- and extensions reach it).
-create or replace function app.exam_settings_for(exam uuid)
+create or replace function app.exam_settings_for(project uuid)
 returns table (
-  exam_id uuid, project_id uuid, title text, revision bigint, server_time timestamptz, refresh_after_sec integer,
+  project_id uuid, title text, revision bigint, server_time timestamptz, refresh_after_sec integer,
   start timestamptz, deadline timestamptz, closes_at timestamptz,
   auto_submit boolean, warn_before bigint[], telemetry boolean, websocket_url text, armed boolean
 )
@@ -787,7 +824,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select e.exam_id, e.project_id, e.title, ep.revision, now(), 60,
+  select e.project_id, p.title, ep.revision, now(), 60,
          w.start,
          case when e.closed_at is null then w.deadline else least(w.deadline, e.closed_at) end,
          case when e.closed_at is null then w.closes_at else least(w.closes_at, e.closed_at) end,
@@ -795,10 +832,10 @@ as $$
          case when e.telemetry and e.armed_at is not null then e.websocket_url end,
          e.armed_at is not null
   from public.exam e
-  join public.exam_participant ep on ep.exam_id = e.exam_id and ep.user_id = (select auth.uid())
+  join public.exam_participant ep on ep.project_id = e.project_id and ep.user_id = (select auth.uid())
   join public.project p on p.project_id = e.project_id
-  cross join lateral app.exam_window_for(e.exam_id, ep.user_id) w
-  where e.exam_id = exam_settings_for.exam
+  cross join lateral app.exam_window_for(e.project_id, ep.user_id) w
+  where e.project_id = exam_settings_for.project
     and app.role_in(e.edition_id) = 'student'
     and p.archived_at is null
     and now() >= w.start - app.exam_notice()
@@ -806,10 +843,10 @@ $$;
 revoke execute on function app.exam_settings_for(uuid) from public, anon;
 grant execute on function app.exam_settings_for(uuid) to authenticated;
 
--- As in 20261203090000, and refused while the project has an exam that is armed and not closed (decided
--- 2026-12-17): archiving hides a project from its students, and an exam they are sitting or about to sit must not
--- vanish under them. Staff close the exam first. The project row is locked first, as every exam write locks it, so
--- an exam cannot be armed between the question and the archiving.
+-- As in 20261203090000, and refused while the project's exam is armed and not closed (decided 2026-12-17): archiving
+-- hides a project from its students, and an exam they are sitting or about to sit must not vanish under them. Staff
+-- close the exam first. The project row is locked first, as every exam write locks it, so the exam cannot be armed
+-- between the question and the archiving.
 create or replace function app.archive_project(project uuid, archived boolean)
 returns void
 language plpgsql
@@ -836,9 +873,52 @@ begin
 end
 $$;
 
--- Live pages (20261008110000). An exam is staff's to hear about on the edition's staff topic, and each participant's
--- on their own topic, so a student's open page refreshes its Exams section and nobody else's does: the edition topic
--- would tell every student that some exam changed. As there, the payload is the table's name and nothing else.
+-- Live pages (20261008110000). As there, with an exam project kept off the edition's student topic: its students hear
+-- about it through the exam's own signals below, on their own topics, and the rest of the class has no reason to
+-- hear that it changed. A deleted project's exam may already be gone, which only means the edition topic hears it.
+create or replace function app.signal_project()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  row_now public.project := case when tg_op = 'DELETE' then old else new end;
+  visible boolean :=
+       (tg_op <> 'INSERT' and app.window_open(old.available_after, old.closes_at))
+    or (tg_op <> 'DELETE' and app.window_open(new.available_after, new.closes_at));
+begin
+  perform app.signal('edition:' || row_now.edition_id || ':staff', tg_table_name);
+  if visible and not exists (select 1 from public.exam e where e.project_id = row_now.project_id) then
+    perform app.signal('edition:' || row_now.edition_id, tg_table_name);
+  end if;
+  return null;
+end
+$$;
+
+-- As in 20261008110000, and an exam project's release is staff's alone: participants download the pinned release,
+-- which a new one does not change.
+create or replace function app.signal_release()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p public.project;
+begin
+  select * into p from public.project where project_id = new.project_id;
+  perform app.signal('edition:' || p.edition_id || ':staff', tg_table_name);
+  if app.window_open(p.available_after, p.closes_at) and not exists (select 1 from public.exam e where e.project_id = p.project_id) then
+    perform app.signal('edition:' || p.edition_id, tg_table_name);
+  end if;
+  return null;
+end
+$$;
+
+-- An exam is staff's to hear about on the edition's staff topic, and each participant's on their own topic, so a
+-- student's open page refreshes its Exams section and nobody else's does: the edition topic would tell every student
+-- that some exam changed. As there, the payload is the table's name and nothing else.
 create or replace function app.signal_exam()
 returns trigger
 language plpgsql
@@ -850,7 +930,7 @@ declare
   who uuid;
 begin
   perform app.signal('edition:' || row_now.edition_id || ':staff', tg_table_name);
-  for who in select ep.user_id from public.exam_participant ep where ep.exam_id = row_now.exam_id loop
+  for who in select ep.user_id from public.exam_participant ep where ep.project_id = row_now.project_id loop
     perform app.signal('user:' || who, tg_table_name);
   end loop;
   return null;
@@ -874,14 +954,14 @@ declare
 begin
   if tg_op = 'DELETE' then
     for t in
-      select distinct 'edition:' || e.edition_id || ':staff' from old_rows o join public.exam e on e.exam_id = o.exam_id
+      select distinct 'edition:' || e.edition_id || ':staff' from old_rows o join public.exam e on e.project_id = o.project_id
       union select distinct 'user:' || o.user_id from old_rows o
     loop
       perform app.signal(t, tg_table_name);
     end loop;
   else
     for t in
-      select distinct 'edition:' || e.edition_id || ':staff' from new_rows n join public.exam e on e.exam_id = n.exam_id
+      select distinct 'edition:' || e.edition_id || ':staff' from new_rows n join public.exam e on e.project_id = n.project_id
       union select distinct 'user:' || n.user_id from new_rows n
     loop
       perform app.signal(t, tg_table_name);

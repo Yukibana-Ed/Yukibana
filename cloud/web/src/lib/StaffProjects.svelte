@@ -23,8 +23,9 @@
      *  asked as staff, who see a starter whatever the window. It says
      *  nothing about whether students can download one now. */
     readonly ready: boolean;
-    /** The start of the project's running exam, else of its next upcoming one; null for none (and while exams are
-     *  off). Shown as a chip, so an exam is not forgotten behind a project with no dates of its own. */
+    /** The start of the project's exam while it is upcoming or running (its first participant's); null when the
+     *  project is no exam, its exam is over or closed, and while exams are off. Shown as a chip that links to the
+     *  project's Exam tab, so an exam is not forgotten among projects. */
     readonly exam_start: Date | null;
     /** Whether that exam is running now. */
     readonly exam_running: boolean;
@@ -235,8 +236,8 @@
                 <Chip tone="info">{p.kind}</Chip>
                 {#if p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
                 {#if !p.ready}<Chip>no starter yet</Chip>{/if}
-                {#if p.exam_running}<Chip tone="open">exam running</Chip>
-                {:else if p.exam_start !== null}<Chip tone="info" title="Next exam of this project">exam {when(p.exam_start, viewer.zone)}</Chip>{/if}
+                {#if p.exam_running}<a href="/editions/{editionId}/projects/{p.project_id}?tab=exam"><Chip tone="open">exam running</Chip></a>
+                {:else if p.exam_start !== null}<a href="/editions/{editionId}/projects/{p.project_id}?tab=exam"><Chip tone="info" title="This project's exam">exam {when(p.exam_start, viewer.zone)}</Chip></a>{/if}
               </td>
               <td>{when(p.available_after, viewer.zone)}</td>
               <td>{when(p.deadline, viewer.zone)}{#if past(p.deadline) && !past(p.closes_at)} <Chip tone="late">late window</Chip>{/if}</td>
