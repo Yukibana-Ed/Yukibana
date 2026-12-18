@@ -53,7 +53,7 @@ catalog:
   '@date-fns/tz': 1.5.0
   '@playwright/test': 1.65.1
   '@supabase/ssr': 0.12.7
-  '@supabase/supabase-js': 2.119.2
+  '@supabase/supabase-js': 2.120.0
   '@sveltejs/adapter-cloudflare': 9.0.1
   '@sveltejs/kit': 3.4.1
   '@sveltejs/vite-plugin-svelte': 7.3.2
