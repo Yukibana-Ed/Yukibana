@@ -93,6 +93,17 @@ Follows the existing patterns: tabs via `Tabs.svelte`, writes as same-origin for
 - Everything above shows only with `EXAMS_ENABLED`; the student view states the minimum IDE version for exams.
 - Done when: an exam can be created, armed, run and closed from the pages; `svelte-check` passes; the sibling-subdomain test (`sibling.test.ts`) still passes over the new routes.
 
+### R3b. Per-student start (medium)
+
+Asked for while testing R3: staff move one student's start, as they already move their deadline with extra time (a student who sits in another room, arrives later, or starts early with a support arrangement). Not in the design's model, so it needs the database; the pages are the small part.
+
+- **Database** (one new migration; R1's is pushed and stays as it is): `exam_participant.start_shift interval not null default '0'`; `app.exam_window_for` adds it to the start, and to the deadline and close as well under the default of open decision 9. Every question about a student's times already goes through `app.exam_window_for` (`running_exam`, `my_exams`, `exam_settings_for`, `submit_refusal`, `exam_overlaps`), so nothing else changes how it decides. `app.set_participant` takes the shift (a new signature: the three-argument one is dropped, as R1 dropped the old `project_open`, so that no call is ambiguous), audits it, and bumps the student's revision.
+- **pgTAP**, as negatives: a shifted student cannot download before their own start while a classmate can; a student cannot read another's shift; a shift that makes two exams of a project overlap is refused.
+- **R2**: `setParticipant` takes the shift; the settings endpoint needs nothing (its `timings.start` is already the student's own).
+- **R3 pages**: a start column on the Participants tab next to extra time; the exam's status and "last close" read the earliest start and the latest close across participants rather than the exam's own times; "Start now" and "Delay by…" keep shifting the exam's times, so every student's moves with them.
+- **R4 follows it**: the collector session's `startTime` becomes the earliest student start (its `endTime` is already the latest `closesAt` plus the margin). The roster's per-student times are display only, so contract 2 does not change.
+- Done when: a shifted student sees their own start in the student view and in the settings, the countdown and the download follow it, and `test:db` and the integration suite pass.
+
 ### I1. IDE exam mode, without telemetry (medium)
 
 - `packages/client`: `getExams()`, `getExamSettings(id)` with decoders; `CloudService.getExamSettings`.
@@ -193,3 +204,4 @@ Registry, collector and IDE (or the simulator) together: one student with extra 
 | 6 | Collector retention | 30 days after `endTime`, or until `DELETE` |
 | 7 | Do exam archives survive the 30-day purge of archived projects? | Decide before phase 4 |
 | 8 | Who lands first: the exam (phase 1) or the storage change | Ask the colleague; the plan assumes the exam |
+| 9 | Does moving one student's start (R3b) move their deadline and close too? | Yes: the whole window moves, so the student keeps the exam's length; extra time stays separate and lengthens it |
