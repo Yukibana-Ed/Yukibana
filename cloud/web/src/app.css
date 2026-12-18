@@ -740,6 +740,10 @@
     tr.over td {
         box-shadow: inset 0 2px 0 var(--yk-ink);
     }
+    /* A number of minutes (an exam's delay, a student's extra time) is a few digits, not a line of text. */
+    input[type='number'].yk-input {
+        width: 7rem;
+    }
     .row {
         display: flex;
         flex-wrap: wrap;
