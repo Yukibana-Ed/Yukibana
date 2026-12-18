@@ -1,13 +1,14 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { TEMPLATES, type Template } from '#lib/templates.ts';
 import type { Actions, PageServerLoad } from './$types';
-import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type SubmissionId, type TokenId, type UserId } from '#lib/ids.ts';
-import type { EnrolledStudent, HandIn, Release } from '#lib/hand-ins.ts';
+import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type TokenId, type UserId } from '#lib/ids.ts';
+import { handInOf, type EnrolledStudent, type Release, type SubmissionRow } from '#lib/hand-ins.ts';
 import { asUser, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
 import { archiveProject, deleteProject } from '#lib/server/projects.ts';
+import { myExamRows, projectExams } from '#lib/server/exams.ts';
 import { workerConfig } from '#lib/server/worker.ts';
 import { siteOrigin } from '#lib/server/connect.ts';
 import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
@@ -43,44 +44,11 @@ interface ProjectRow {
     submission_count: number;
 }
 
-interface SubmissionRow {
-    submission_id: string;
-    submitted_at: Date;
-    byte_size: number;
-    sha256: string;
-    author_id: string;
-    full_name: string | null;
-    github_login: string | null;
-    late: boolean;
-    /** The release the registry recorded the submission as started from,
-     *  or null when it said none. */
-    base_id: string | null;
-}
-
 interface StudentRow {
     email: string;
     user_id: string | null;
     full_name: string | null;
     github_login: string | null;
-}
-
-/** `r` as the page reads it (#lib/hand-ins), its base found among
- *  `releases` (the project's, newest first; empty for a student, who cannot
- *  read releases and so sees no base). */
-function handInOf(r: SubmissionRow, releases: readonly Release[]): HandIn {
-    const at = releases.findIndex(x => x.releaseId === r.base_id);
-    const found = releases[at];
-    return {
-        submissionId: trustId<SubmissionId>(r.submission_id),
-        authorId: trustId<UserId>(r.author_id),
-        submittedAt: r.submitted_at,
-        byteSize: r.byte_size,
-        sha256: r.sha256,
-        late: r.late,
-        base: found === undefined ? null : { ...found, version: releases.length - at, latest: at === 0 },
-        fullName: r.full_name,
-        githubLogin: r.github_login,
-    };
 }
 
 interface ReleaseRow {
@@ -135,7 +103,10 @@ function ids(params: { edition: string; project: string }): { edition: EditionId
  *  for an owner (never their secrets, which are not stored). Where the
  *  GitHub App is configured, staff also get the Repository section
  *  (`github`; null otherwise and for students): the link, and what an
- *  owner needs to choose a repository. GitHub is not asked here: the page
+ *  owner needs to choose a repository. While exams are on, staff also get
+ *  the project's exams (`exams`) and a student their own upcoming or
+ *  running exams of it (`myExams`); both are empty while they are off.
+ *  GitHub is not asked here: the page
  *  asks `/auth/github/repositories` itself, once a repository is wanted, so
  *  GitHub never slows or fails the page. A 404 for a
  *  project the caller cannot see, for one that is not in the edition the
@@ -169,7 +140,7 @@ export const load: PageServerLoad = async event => {
             const owner = p.role === 'owner';
             const rows = await tx<SubmissionRow[]>`
         select s.submission_id, s.submitted_at, s.byte_size, encode(s.sha256, 'hex') as sha256, s.author_id, u.full_name, u.github_login,
-               coalesce(s.submitted_at > ${p.deadline}::timestamptz, false) as late, s.base_release_id as base_id
+               coalesce(s.submitted_at > ${p.deadline}::timestamptz, false) as late, s.base_release_id as base_id, s.trigger::text as trigger
         from submission s
         left join app_user u on u.user_id = s.author_id
         where s.project_id = ${project}
@@ -221,7 +192,13 @@ export const load: PageServerLoad = async event => {
             // snippet copied from the workers.dev address would publish
             // nothing (docs/cloud/github.md).
             const origin = siteOrigin(workerConfig().siteUrl, event.url);
-            return { project: p, staff, owner, submissions, students, allReleases: all, releases, tokens, link, origin };
+            // Exams, only while they are on (`EXAMS_ENABLED`): staff get the
+            // project's sittings for the Exams tab, a student their own
+            // upcoming or running ones of this project, above the starter.
+            const examsEnabled = ctx.config.examsEnabled;
+            const exams = examsEnabled && staff ? await projectExams(tx, project) : [];
+            const myExams = examsEnabled && !staff ? (await myExamRows(tx)).filter(x => x.projectId === project) : [];
+            return { project: p, staff, owner, submissions, students, allReleases: all, releases, tokens, link, origin, examsEnabled, exams, myExams };
         });
         const { link, ...rest } = page;
         if (app === null || !page.staff) return { ...rest, github: null };
