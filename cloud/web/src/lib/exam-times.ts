@@ -1,0 +1,191 @@
+/** What the exam pages say about an exam's times, decided without the
+ *  database: its status, a status line, the countdown a student sees, the
+ *  dates "Start now" and "Delay by…" make, and the warnings and extra time
+ *  as staff type them. Pure, so it is tested as tables, and free of zod, so
+ *  a page can import it without shipping the contract's schema to the
+ *  browser (#lib/exams holds that side).
+ *
+ *  Only what a teacher did is stored (`armed_at`, `closed_at`); upcoming,
+ *  running and ended follow from the time, here as in the database
+ *  (20261217090000_exams.sql), so moving a date moves everything with it.
+ */
+
+/** The oldest Yukibana IDE release that knows exams: the banner, the
+ *  warnings, submitting by itself at the deadline. An older IDE still
+ *  downloads and submits an exam, without any of that (docs/exams/plan.md,
+ *  "Transition rules"), which is why the student view says so. The release
+ *  after ide-v0.4.0, the last without exams; change it here if exams ship
+ *  in another. */
+export const EXAM_MIN_IDE_VERSION = '0.5.0';
+
+/** The warnings a new exam starts with, in minutes before the deadline. */
+export const DEFAULT_WARNINGS_MIN: readonly number[] = [15, 5, 1];
+
+/** How long after the deadline an exam closes when nobody says: five
+ *  minutes, as `app.create_exam` defaults it, for a slow upload. */
+export const CLOSE_GRACE_MS = 5 * 60_000;
+
+/** How long before an exam's start staff are warned that it is not armed:
+ *  from then on, forgetting is a room of students waiting. */
+export const ARM_WARNING_MS = 60 * 60_000;
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** An exam's status as staff see it, one word each:
+ *  - `closed`: staff closed it; nothing runs or changes any more.
+ *  - `draft`: not armed, whatever the time (participants see "waiting for
+ *    the teacher" from the start on).
+ *  - `armed`: armed, before the start.
+ *  - `running`: armed, from the start until the last participant's close.
+ *  - `ended`: armed, after the last participant's close, not yet closed. */
+export type ExamStatus = 'draft' | 'armed' | 'running' | 'ended' | 'closed';
+
+/** What `examStatusOf` reads of an exam. */
+export interface ExamClock {
+    /** When it was armed; null while it is not. */
+    readonly armedAt: Date | null;
+    /** When staff closed it; null while they have not. */
+    readonly closedAt: Date | null;
+    /** When it starts, for everyone (extra time never moves the start). */
+    readonly start: Date;
+    /** When it closes for the participant with the most extra time: the
+     *  exam's `closes_at` plus that extra time. Until then somebody may
+     *  still be working. */
+    readonly lastClosesAt: Date;
+}
+
+/** Returns `e`'s status at `now` (see `ExamStatus`). */
+export function examStatusOf(e: ExamClock, now: Date): ExamStatus {
+    if (e.closedAt !== null) return 'closed';
+    if (e.armedAt === null) return 'draft';
+    const t = now.getTime();
+    if (t < new Date(e.start).getTime()) return 'armed';
+    if (t < new Date(e.lastClosesAt).getTime()) return 'running';
+    return 'ended';
+}
+
+/** A duration in words, coarse enough to read at a glance: "3 days", "2 h
+ *  5 min", "12 min", "under a minute". Negative durations are read as
+ *  their size. */
+export function inWords(ms: number): string {
+    const abs = Math.abs(ms);
+    if (abs >= 2 * DAY) return `${Math.floor(abs / DAY)} days`;
+    if (abs >= HOUR) {
+        const h = Math.floor(abs / HOUR);
+        const m = Math.floor((abs % HOUR) / MINUTE);
+        return m === 0 ? `${h} h` : `${h} h ${m} min`;
+    }
+    if (abs >= MINUTE) return `${Math.floor(abs / MINUTE)} min`;
+    return 'under a minute';
+}
+
+/** The Overview's status line for `e` at `now`: "Upcoming · starts in 2 h",
+ *  "Not armed · starts in 20 min", "Running · ends in 45 min", "Ended",
+ *  "Closed". `deadline` is the exam's own (participants with extra time
+ *  end later, which the Participants tab shows). */
+export function statusLine(e: ExamClock & { readonly deadline: Date }, now: Date): string {
+    const status = examStatusOf(e, now);
+    const until = (d: Date) => new Date(d).getTime() - now.getTime();
+    switch (status) {
+        case 'closed':
+            return 'Closed';
+        case 'ended':
+            return 'Ended · close it to stop all changes';
+        case 'running':
+            return until(e.deadline) > 0 ? `Running · deadline in ${inWords(until(e.deadline))}` : 'Running · past the deadline, until the last close';
+        case 'armed':
+            return `Upcoming · starts in ${inWords(until(e.start))}`;
+        case 'draft':
+            return until(e.start) > 0 ? `Not armed · starts in ${inWords(until(e.start))}` : 'Not armed · participants are waiting for the teacher';
+    }
+}
+
+/** Returns whether staff should be warned that `e` is not armed: not
+ *  closed, not armed, and starting within `ARM_WARNING_MS` of `now` or
+ *  already started. */
+export function needsArming(e: ExamClock, now: Date): boolean {
+    return e.closedAt === null && e.armedAt === null && new Date(e.start).getTime() - now.getTime() < ARM_WARNING_MS;
+}
+
+/** An exam's three times. */
+export interface ExamTimes {
+    readonly start: Date;
+    readonly deadline: Date;
+    readonly closesAt: Date;
+}
+
+/** `times`, each moved by `ms` (negative is earlier): what "Delay by…"
+ *  saves. The exam's length and its grace after the deadline stay. */
+export function shiftedBy(times: ExamTimes, ms: number): ExamTimes {
+    const move = (d: Date) => new Date(new Date(d).getTime() + ms);
+    return { start: move(times.start), deadline: move(times.deadline), closesAt: move(times.closesAt) };
+}
+
+/** `times` moved so that the start is `now`: what "Start now" saves. The
+ *  exam keeps its length, so starting early ends early. */
+export const startingAt = (times: ExamTimes, now: Date): ExamTimes => shiftedBy(times, now.getTime() - new Date(times.start).getTime());
+
+/** What reading staff's typing gives: the value, or why not, in a sentence. */
+export type Parsed<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly why: string };
+
+/** Reads the warnings field: minutes before the deadline, separated by
+ *  commas or spaces ("15, 5, 1"), each a positive whole number, as seconds,
+ *  largest first and without repeats. Empty is no warnings. */
+export function warningsOf(typed: string): Parsed<number[]> {
+    const words = typed.split(/[\s,]+/).filter(w => w !== '');
+    const minutes: number[] = [];
+    for (const w of words) {
+        if (!/^\d+$/.test(w) || Number(w) === 0) return { ok: false, why: `"${w}" is not a number of minutes: warnings are whole minutes before the deadline, like "15, 5, 1".` };
+        minutes.push(Number(w));
+    }
+    return { ok: true, value: [...new Set(minutes)].toSorted((a, b) => b - a).map(m => m * 60) };
+}
+
+/** The warnings field's text for `seconds` ("15, 5, 1"). A warning that is
+ *  not a whole minute (made through the API) is written in minutes with
+ *  its fraction, so saving the form unchanged keeps it as near as the
+ *  field can. */
+export const minutesOf = (seconds: readonly number[]): string => seconds.map(s => String(Math.round((s / 60) * 100) / 100)).join(', ');
+
+/** Reads an extra-time field: whole minutes, 0 or more, as seconds. Empty
+ *  is 0. */
+export function extraTimeOf(typed: string): Parsed<number> {
+    const t = typed.trim();
+    if (t === '') return { ok: true, value: 0 };
+    if (!/^\d+$/.test(t)) return { ok: false, why: `"${t}" is not a number of minutes.` };
+    return { ok: true, value: Number(t) * 60 };
+}
+
+/** A countdown to the second, for a student watching their start come:
+ *  "2 days 03:04:05", "1:02:03", "04:05"; "00:00" once it has passed. */
+export function countdown(ms: number): string {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const days = Math.floor(total / 86_400);
+    const h = Math.floor((total % 86_400) / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (days > 0) return `${days} day${days === 1 ? '' : 's'} ${pad(h)}:${pad(m)}:${pad(s)}`;
+    if (h > 0) return `${h}:${pad(m)}:${pad(s)}`;
+    return `${pad(m)}:${pad(s)}`;
+}
+
+/** Where a student stands with one of their exams at `now`:
+ *  - `upcoming`: before their start;
+ *  - `waiting`: their start has come and staff have not armed it
+ *    ("Waiting for the teacher");
+ *  - `running`: armed, from their start until their own close;
+ *  - `over`: past their own close (the list drops it at its next load). */
+export type SittingState = 'upcoming' | 'waiting' | 'running' | 'over';
+
+/** Returns `e`'s state for the student whose times these are, at `now`.
+ *  The server's `running` is the same rule at the moment it answered; this
+ *  follows the clock between loads. */
+export function sittingStateOf(e: { readonly armed: boolean; readonly start: Date; readonly closesAt: Date }, now: Date): SittingState {
+    const t = now.getTime();
+    if (t >= new Date(e.closesAt).getTime()) return 'over';
+    if (t < new Date(e.start).getTime()) return 'upcoming';
+    return e.armed ? 'running' : 'waiting';
+}
