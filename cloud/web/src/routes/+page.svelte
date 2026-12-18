@@ -5,6 +5,7 @@
   import Empty from '#lib/Empty.svelte';
   import { followRow } from '#lib/row-link.ts';
   import StudentProjects from '#lib/StudentProjects.svelte';
+  import StudentExams from '#lib/exams/StudentExams.svelte';
   import { byUrgency, outstanding, progressOf } from '#lib/progress.ts';
   import { actionIn, tabOf, type Tab } from '#lib/tabs.ts';
   import type { PageData } from './$types';
@@ -55,6 +56,12 @@
   <Tabs {tabs} current={tab} />
 
   {#if tab === 'todo'}
+    {#if data.exams.length > 0}
+      <section>
+        <h2>Exams</h2>
+        <StudentExams exams={data.exams} links />
+      </section>
+    {/if}
     <section>
       <h2>Still to hand in</h2>
       <StudentProjects rows={todo} showCourse empty={{ title: 'Nothing outstanding', text: 'Projects appear here once they open.' }} />
