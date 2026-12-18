@@ -1,0 +1,50 @@
+# Builds the LuaTeX the preview runs: LuaHBTeX of TeX Live's sources as a WebAssembly module that the host can pause and
+# go on with, with the patches of packages/luatex-wasm and what it shares with packages/pdftex-wasm (the host
+# interface, the kpathsea patch, write tracking). See packages/luatex-wasm/README.md.
+#
+# For every TeX Live year of upstream.json. On a pull request that touches the recipe: two builds of each year, which
+# must give the same archive, and nothing is published.
+# By hand on main with `release`: the same, and then each year's archive becomes the release
+# `luatex-wasm-<LuaTeX version>-yb.<build>` (engine-wasm.yml).
+name: Papers LuaTeX engine
+
+on:
+  pull_request:
+    paths:
+      - papers/packages/luatex-wasm/**
+      - papers/packages/pdftex-wasm/patches/0002-kpathsea-asks-the-host.patch
+      - papers/packages/pdftex-wasm/sources.sh
+      - papers/packages/pdftex-wasm/src/host.c
+      - papers/packages/pdftex-wasm/src/inc.h
+      - papers/packages/pdftex-wasm/src/dirty.mjs
+      - .github/workflows/papers-luatex-wasm.yml
+      - .github/workflows/papers-engine-wasm.yml
+  workflow_dispatch:
+    inputs:
+      years:
+        description: The TeX Live years to build, separated by spaces (all of upstream.json's when empty)
+        type: string
+        default: ''
+      release:
+        description: Publish the archives as releases (main only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Engine
+    uses: ./.github/workflows/papers-engine-wasm.yml
+    permissions:
+      contents: write
+    with:
+      package: luatex-wasm
+      programs: LuaHBTeX
+      years: ${{ github.event_name == 'workflow_dispatch' && inputs.years || '' }}
+      release: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}

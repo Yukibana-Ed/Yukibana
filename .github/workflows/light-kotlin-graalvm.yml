@@ -1,0 +1,151 @@
+# Builds GraalVM Community with Web Image from source
+# (light/packs/kotlin/graalvm/build.sh) and publishes it, with its
+# corresponding source, as a GitHub release: the GraalVM the Kotlin pack's
+# kotlinc/build.sh downloads (GRAALVM_RELEASE, pinned by GRAALVM_SHA256)
+# to compile kotlinc to WebAssembly. Oracle ships Web Image prebuilt only
+# under terms that do not allow shipping the pack (graalvm/build.sh says
+# more), so this is the licence-clean way to have it.
+#
+# A push to main that changes graalvm/ or kotlinc/build.sh publishes the
+# release kotlinc/build.sh's GRAALVM_RELEASE names when there is none yet,
+# built from that commit: changing the GraalVM means naming a new release
+# there, and the merge that does so makes it. Pushing that tag does the
+# same. "Run workflow" builds it as a draft instead, which nobody else sees
+# until it is published with `gh release edit <tag> --draft=false
+# --latest=false`, as the run's summary says (from its page, publishing
+# makes it the latest release unless that box is cleared). A release of
+# that name that exists already is left alone, and the run fails saying
+# so: a release that build.sh pins by hash is never replaced. Only gh's
+# "release not found" counts as none; any other error fails the run. A
+# push to main also finds it in the old repository (pack-store.sh
+# legacy-repo: tothambrus11/yukibana-cloud, where Light was until it moved
+# here), and builds nothing then.
+#
+# The release is never this repository's latest: the IDE's updater and its
+# electron-builder read releases/latest, which must stay the IDE's.
+name: Kotlin pack GraalVM release
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Make the release a draft (publish it with gh release edit <tag> --draft=false --latest=false)
+        type: boolean
+        default: true
+  push:
+    branches:
+      - main
+    tags:
+      - kotlin-graalvm-*
+    # Branch pushes only (GitHub applies no path filter to a tag push).
+    paths:
+      - light/packs/kotlin/graalvm/**
+      - light/packs/kotlin/kotlinc/build.sh
+      - .github/workflows/light-kotlin-graalvm.yml
+
+permissions:
+  contents: write # the release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Which release
+        id: pin
+        run: |
+          tag=$(sed -n 's/^GRAALVM_RELEASE=\(.*\)$/\1/p' light/packs/kotlin/kotlinc/build.sh)
+          file=$(sed -n 's/^GRAALVM_FILE=\(.*\)$/\1/p' light/packs/kotlin/kotlinc/build.sh)
+          if [ -z "$tag" ] || [ -z "$file" ]; then
+            echo "::error::kotlinc/build.sh pins no GRAALVM_RELEASE or GRAALVM_FILE" >&2
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::tag $GITHUB_REF_NAME is not the release kotlinc/build.sh pins ($tag)" >&2
+            exit 1
+          fi
+          { echo "tag=$tag"; echo "file=$file"; } >> "$GITHUB_OUTPUT"
+
+      # A push to main finds it here or in the old repository unless it
+      # names a new one, and does nothing; a tag or "Run workflow" asked for
+      # it here, and fails when this repository has it.
+      - name: Is there a release already?
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pin.outputs.tag }}
+          LIGHT_PACKS_REPO: ${{ github.repository }}
+        run: |
+          repos=("$GITHUB_REPOSITORY")
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
+            legacy=$(light/scripts/pack-store.sh legacy-repo)
+            [ -z "$legacy" ] || repos+=("$legacy")
+          fi
+          # Only "release not found" (a 404, gh's ErrReleaseNotFound) means
+          # there is none: any other error stops the run rather than build
+          # and release what may exist.
+          for repo in "${repos[@]}"; do
+            if ! out=$(gh release view "$TAG" --repo "$repo" --json tagName 2>&1); then
+              if [ "$out" = "release not found" ]; then
+                echo "release $TAG is not in $repo"
+                continue
+              fi
+              echo "::error::could not tell whether $repo has the release $TAG: $out" >&2
+              exit 1
+            else
+              if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
+                echo "release $TAG exists in $repo; nothing to do"
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::error::release $TAG exists already; nothing to do" >&2
+              exit 1
+            fi
+          done
+
+      - name: Build
+        if: steps.exists.outputs.skip != 'true'
+        env:
+          YK_CACHE: ${{ runner.temp }}/graalvm-cache
+        run: light/packs/kotlin/graalvm/build.sh "$RUNNER_TEMP/dist"
+
+      # The file kotlinc/build.sh downloads must be one this build made.
+      - name: Check
+        if: steps.exists.outputs.skip != 'true'
+        env:
+          FILE: ${{ steps.pin.outputs.file }}
+        working-directory: ${{ runner.temp }}/dist
+        run: |
+          test -f "$FILE"
+          sha256sum -c SHA256SUMS
+          echo "GRAALVM_SHA256=$(sha256sum "$FILE" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Release
+        if: steps.exists.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pin.outputs.tag }}
+          DRAFT: ${{ inputs.draft }}
+        working-directory: ${{ runner.temp }}/dist
+        run: |
+          {
+            echo "GraalVM Community with Web Image, built from source for the Kotlin pack of Yukibana Light (light/packs/kotlin), which compiles kotlinc to WebAssembly with it."
+            echo
+            echo '```'
+            cat SOURCES.txt
+            echo '```'
+          } > notes.md
+          as_draft=()
+          if [ "$DRAFT" = true ]; then as_draft=(--draft); fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Kotlin pack: GraalVM Community with Web Image ($TAG)" --notes-file notes.md \
+            "${as_draft[@]}" --latest=false \
+            ./*.tar.gz SOURCES.txt SHA256SUMS
+          if [ "$DRAFT" = true ]; then
+            # Publishing a draft from its page makes it the latest release unless that box is cleared.
+            echo "Draft release $TAG: publish it with \`gh release edit $TAG --repo $GITHUB_REPOSITORY --draft=false --latest=false\`, not from its page, which would make it this repository's latest release (the IDE's)." >> "$GITHUB_STEP_SUMMARY"
+          fi

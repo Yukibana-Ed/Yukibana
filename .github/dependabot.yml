@@ -40,9 +40,35 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
 
+  # Papers' workspace (papers/), with its own catalog in papers/pnpm-workspace.yaml.
+  - package-ecosystem: npm
+    directory: /papers
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+      svelte:
+        patterns: ['svelte', 'svelte-check', '@sveltejs/*', 'vite']
+      oxc:
+        patterns: ['oxlint', 'oxlint-tsgolint', 'oxfmt']
+      wrangler:
+        patterns: ['wrangler', '@cloudflare/*']
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
   # Actions run with the repository's secrets, so a compromised one reads them.
   - package-ecosystem: github-actions
-    # The workflows, and the local action they all set pnpm up with.
+    # The workflows (Papers' and Light's too), and the local actions (setup, papers-setup, Light's once and
+    # light-swift-toolchain).
     directories: [/, /.github/actions/*]
     schedule:
       interval: weekly
