@@ -274,6 +274,42 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
     them, not with every `RoomCore`.
   - **One socket per device and project,** in Light and Papers alike: one
     tab holds it (a Web Lock) and `BroadcastChannel` reaches the others.
+  - **Coming back online** (Ambrus, 2026-12-21: a merge is always something
+    you know about). Yjs merges whatever is typed while connected, short
+    drops included. Edits made offline are held on the device, with the
+    files' text from the moment the connection dropped as the merge base;
+    the room needs no history for it. Yjs alone would give text nobody
+    wrote where both sides touched the same spot: two identical typo fixes
+    become "thethe", two rewrites of a word become "colourhue", and text
+    typed into a paragraph someone deleted is left as a fragment (checked
+    on @y/y 14.0.0-rc.31). On return:
+    - **only others changed something:** their changes are applied, and a
+      "While you were away" list of files with their diffs stays until
+      dismissed;
+    - **only you did:** your edits are sent;
+    - **both, after less than about 10 minutes offline, and the merge
+      window's wand settles every change:** the result is applied, and a
+      toast names the files with **Review**;
+    - **otherwise:** the merge window (incoming, result, mine) opens with
+      the wand ready, and **Apply** sends the result as ordinary edits, so
+      what others type meanwhile still combines.
+  - **Review after an automatic merge:**
+    - At the merge, the device records each spot the wand decided: Yjs
+      relative positions at both ends, the base, mine and incoming text
+      there, and the wand's choice. It keeps them, and the offline version,
+      until the list is dismissed or the next version or commit is made.
+    - The toast fades; its list stays under the header's Saved or +N.
+    - Review opens the merge window on the files as they are now: the
+      result is the current text, everything anyone typed since included;
+      incoming is the current text without your offline edits, and mine
+      the current text without theirs. Only the recorded spots are choices,
+      and everything outside them stays as it is.
+    - A spot nobody touched since flips cleanly. A spot edited since is
+      marked so; taking a side there replaces it, and the window shows the
+      later text that goes.
+    - **Undo merge** drops every offline spot of yours at once, so the
+      changes can be taken back by hand from the right. Each choice is an
+      edit of the person's own, so undo works.
 - **Review:** the server writes review entries and signs who wrote them, as
   [../review/plan.md](../review/plan.md) describes. This comes before any
   link lets in people outside the project.
@@ -912,6 +948,10 @@ from R2 and cached by Cloudflare.
   Save version with an optional name, and a version the room saves once per
   session (Ambrus, 2026-12-21).
 - Room documents are compacted from time to time (Ambrus, 2026-12-21).
+- Coming back online is a merge the person knows about: received changes
+  are listed, a short absence without conflicts merges by itself with a
+  toast and Review, and anything else opens the merge window (Ambrus,
+  2026-12-21).
 
 ## Decided by Claude, for Ambrus to revise
 
