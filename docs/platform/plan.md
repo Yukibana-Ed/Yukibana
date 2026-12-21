@@ -62,7 +62,7 @@ and Typst and LaTeX descriptions may come after phase 8.
 |---|---|---|---|---|
 | **Scratch** | the browser: URL, sessionStorage, localStorage | no | copying the URL, which gives the receiver a copy of their own | Light |
 | **Live scratch** | every browser, plus a link room's checkpoint, deleted after 7 days without edits | no | an edit link and a view link | Light; Papers through the same workbench, with nothing built for it alone |
-| **Cloud** | a room (working copy) and commits in Yukibana cloud, plus a copy on each device | yes | members and links | Light, Papers, IDE |
+| **Cloud** | a room (working copy) and versions in Yukibana cloud, plus a copy on each device | yes | members and links | Light, Papers, IDE |
 | **GitHub** | a room per branch (working copy) and the GitHub repository | yes, with GitHub connected | GitHub access, members and links | Light, Papers, IDE |
 
 Scratch stays exactly as Light works today (`project.ts`,
@@ -84,8 +84,9 @@ relays terminal text without storing it.
 
 ## Principles
 
-1. **The room is the working copy.** Backends store commits. Editing never
-   waits for a backend, GitHub included, to be reachable.
+1. **The room is the working copy.** Backends store commits, which cloud
+   projects call versions. Editing never waits for a backend, GitHub
+   included, to be reachable.
 2. **Untrusted code never runs on yukibana.dev.** Project code, language
    packs and compilers run on `yukibana.run`, a different registrable
    domain, which holds no login and no cookie:
@@ -109,7 +110,9 @@ relays terminal text without storing it.
    - A boundary test enforces both.
 6. **One region.** Rooms in the EU (`jurisdiction: 'eu'`), and R2 and Postgres
    in the EU.
-7. **Git's own terms** for git: branch, commit, push, pull. What people
+7. **Git's own terms** for git: branch, commit, push, pull, in GitHub
+   projects. Cloud projects save by themselves and speak of versions
+   (below). What people
    make is a project, in prose and in the interface, whether the cloud or
    GitHub keeps it; "repository" names a GitHub repository or this one.
 
@@ -242,7 +245,25 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   missing (sync step 1 from the room), so an eviction loses nothing a browser
   still holds. This writes at most about 360 rows an hour instead of about
   24,000 for a log of every update (Ambrus, 2026-12-14: no need to log every
-  update).
+  update). A checkpoint is stored in parts under 2 MB, the largest value a
+  Durable Object stores.
+- **Compaction** (Ambrus, 2026-12-21: the documents would otherwise grow
+  forever):
+  - Rooms keep `gc` on, so deleted text is dropped, but every edit leaves
+    metadata. Measured on @y/y 14.0.0-rc.31 with simulated typing, one
+    character per transaction: a file held at 39 KB of text reached 143 KB
+    of state after 300,000 keystrokes in the V2 encoding, and 551 KB in V1;
+    the same text in a fresh document is 39 KB.
+  - When a room is empty and its state is more than twice its text, or over
+    1 MB, it starts a fresh document from the current files: a new epoch.
+    Nobody connected notices, since nobody is.
+  - The fresh document keeps who wrote what (text inserted in runs per
+    author, each with its attribution) and every comment's anchor; undo
+    stacks start again, as they do on a reload.
+  - A device that returns on an older epoch with edits the room never saw
+    sends them through the three-way merge (below), against the room's last
+    state before compaction, which it keeps for 30 days, then against the
+    last version or commit.
 - **Sync:**
   - **Alone or together:** `batched` while one person is connected, `live`
     with two or more, coalescing updates for about 50 ms.
@@ -280,6 +301,22 @@ interface StorageBackend {
     and the shared merge and a move between backends use one id. A tree is
     a JSON listing in R2, and a commit a row in Postgres.
   - There is one branch.
+  - **Saving** happens by itself (Ambrus, 2026-12-21). The header says
+    Saved, or Offline · kept on this device; there is no Commit button and
+    no "ahead N".
+  - **Versions** are commits underneath, and the room writes them: it hashes
+    the files, stores the changed blobs and adds the commit on the head it
+    last saw.
+    - The room saves a version once per session: when everyone has left or
+      after 10 minutes without edits, at most once an hour, and only if the
+      files changed. Its authors are everyone who edited since the last one.
+    - **Save version** in History saves one now, with an optional name.
+      Submit and Publish each save one too, and the room's alarm saves one
+      when an exam closes.
+    - Restoring a version is an edit in the room that makes the files match
+      it, so the person who did it can undo it; nothing is rewound.
+    - Moving to GitHub pushes versions as commits: a named one with its name
+      as the message, an automatic one as "Edits on <date>".
   - The room's 5-minute backup overwrites one object per room.
   - Files over 25 MiB, which Workers static assets refuse, are served from
     R2 through a Worker; this includes the largest pack and engine files.
@@ -294,7 +331,7 @@ interface StorageBackend {
 - **Shared by both:**
   - one three-way merge of an outside change into the room, starting from
     Papers' `lib/model/merge.ts`, its blob store and its merge window;
-  - the outbox and "ahead N" display;
+  - the outbox, and the "ahead N" display of GitHub projects;
   - one conflict view.
 
   The same merge handles pushes from the CLI or desktop IDE and new starter
@@ -389,7 +426,7 @@ education tables stay in `app`. That keeps today's migrations, policies and
 | `core.access(repository, account)` | function | The highest role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine: course staff get write on their assignments' sources and student projects, team members on their team's; Papers alone leaves it empty |
 | `core.member_activity` | repository, account, last_opened_at | The home page's recent projects, across products; readable by its own account only, and not written for anonymous identities |
 | `core.share_link`, `core.pseudonym` | as in the review plan | |
-| `core.commit` | id, repository, parent, author, message, created_at, tree key | Cloud backend only |
+| `core.commit` | id, repository, parent, authors, message (empty for an automatic version), created_at, tree key | Cloud backend only; the interface calls it a version |
 | `core.github_connection` | account, encrypted user and refresh tokens, verified installations | |
 | `app.assignment` (renamed from `app.project`) | + `source_repository`, + `team_based`, − `kind` | The teacher's source: cloud or GitHub. Follows the source's newest release |
 | `app.assignment_pin` | assignment (unique), release | Only for a pinned assignment, so no column is nullable |
@@ -668,15 +705,17 @@ Each phase ships on its own and leaves every product working.
 
 ### 5. Cloud storage
 
-- **Commits:** `core.commit`, commits in R2, the storage interface, and the
-  shared merge and outbox.
+- **Versions:** `core.commit`, commits in R2, the storage interface,
+  automatic and named versions, and the shared merge and outbox.
+- **Compaction:** epochs, the merge for a device on an older epoch, and
+  checkpoints in parts.
 - **Usage counted** in bytes per project and per account, for quotas
   later.
 - **Papers:** New paper creates a cloud project by default; linking to
   GitHub and unlinking both work.
 - **Backups:** the 5-minute backup goes to R2 for cloud projects.
-- **Exit:** a paper can be written, shared, reviewed and committed with no
-  GitHub involved.
+- **Exit:** a paper can be written, shared, reviewed and restored to an
+  earlier version with no GitHub involved.
 
 ### 6. Execution frame
 
@@ -733,8 +772,9 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 - **Review:** `review-ui`, as in Papers, so Light gets the same comments and
   suggestions.
 - **Offline:** the "Make available offline" control.
-- **Exit:** a Light project can be created, co-edited, reviewed, run and
-  committed online and offline, and scratch is unchanged.
+- **Exit:** a Light project can be created, co-edited, reviewed and run
+  online and offline, saved by itself in the cloud or committed to GitHub,
+  and scratch is unchanged.
 
 ### 8. Courses in Light
 
@@ -868,6 +908,10 @@ from R2 and cached by Cloudflare.
   (Ambrus, 2026-12-21).
 - Typst and LaTeX descriptions are not needed in the first version, as long
   as they work at some point (Ambrus, 2026-12-21).
+- Cloud projects save by themselves: no Commit and no push to commit, a
+  Save version with an optional name, and a version the room saves once per
+  session (Ambrus, 2026-12-21).
+- Room documents are compacted from time to time (Ambrus, 2026-12-21).
 
 ## Decided by Claude, for Ambrus to revise
 
