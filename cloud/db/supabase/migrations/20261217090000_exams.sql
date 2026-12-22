@@ -50,11 +50,9 @@ create table public.exam (
   -- As in `submission`: the pair references the project, so policies and realtime topics read the edition without a
   -- join, and the two cannot disagree. Dropped when the table is folded into `project`.
   edition_id     uuid not null,
+  -- Whether the exam has live telemetry. Automatic submission and the warnings before the deadline are not the exam's:
+  -- they are each person's own IDE settings (decided 2026-12-22).
   telemetry      boolean not null default false,
-  auto_submit    boolean not null default true,
-  -- Seconds before the deadline at which the IDE warns. Empty means no warnings.
-  warn_before    bigint[] not null default '{900,300,60}'
-    check (0 < all (warn_before) and array_position(warn_before, null) is null),
   -- The release students download, pinned by `app.mark_exam_ready` and never changed after.
   release_id     uuid,
   ready_at       timestamptz,
@@ -517,7 +515,7 @@ revoke execute on function app.lock_exam_project(uuid) from public, anon, authen
 -- project is not archived and has no exam yet, else 23514; a start and a deadline, in order, else 23514.
 create or replace function app.create_exam(
   project uuid, start timestamptz, deadline timestamptz, closes_at timestamptz default null,
-  telemetry boolean default false, auto_submit boolean default true, warn_before bigint[] default '{900,300,60}'
+  telemetry boolean default false
 )
 returns void
 language plpgsql
@@ -549,8 +547,8 @@ begin
   set available_after = create_exam.start, deadline = create_exam.deadline,
       closes_at = coalesce(create_exam.closes_at, create_exam.deadline + interval '5 minutes')
   where pr.project_id = p.project_id;
-  insert into public.exam (project_id, edition_id, telemetry, auto_submit, warn_before, revision, created_by)
-  values (p.project_id, p.edition_id, create_exam.telemetry, create_exam.auto_submit, create_exam.warn_before, 1, (select auth.uid()));
+  insert into public.exam (project_id, edition_id, telemetry, revision, created_by)
+  values (p.project_id, p.edition_id, create_exam.telemetry, 1, (select auth.uid()));
 
   insert into public.exam_participant (project_id, user_id, revision)
   select p.project_id, en.user_id, 1
@@ -562,8 +560,8 @@ begin
                                                       'deadline', create_exam.deadline, 'participants', added));
 end
 $$;
-revoke execute on function app.create_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) from public, anon;
-grant execute on function app.create_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) to authenticated;
+revoke execute on function app.create_exam(uuid, timestamptz, timestamptz, timestamptz, boolean) from public, anon;
+grant execute on function app.create_exam(uuid, timestamptz, timestamptz, timestamptz, boolean) to authenticated;
 
 -- Staff replace the exam's dates (the project's window) and settings: the Exam tab's Settings form sends them all,
 -- and "Start now" or "Delay by" are this with shifted dates. Allowed while it runs (delays and extensions reach the
@@ -573,7 +571,7 @@ grant execute on function app.create_exam(uuid, timestamptz, timestamptz, timest
 -- is made when it is marked ready), else 23514; the dates in order, else 23514 (`project_exam_dates`).
 create or replace function app.edit_exam(
   project uuid, start timestamptz, deadline timestamptz, closes_at timestamptz,
-  telemetry boolean, auto_submit boolean, warn_before bigint[]
+  telemetry boolean
 )
 returns void
 language plpgsql
@@ -597,19 +595,18 @@ begin
       closes_at = coalesce(edit_exam.closes_at, edit_exam.deadline + interval '5 minutes')
   where pr.project_id = edit_exam.project;
   update public.exam e
-  set telemetry = edit_exam.telemetry, auto_submit = edit_exam.auto_submit, warn_before = edit_exam.warn_before,
+  set telemetry = edit_exam.telemetry,
       revision = e.revision + 1
   where e.project_id = edit_exam.project
   returning e.revision into rev;
   update public.exam_participant ep set revision = rev where ep.project_id = edit_exam.project;
   perform app.audit('edit_exam', jsonb_build_object('project_id', edit_exam.project, 'start', edit_exam.start,
                                                     'deadline', edit_exam.deadline, 'closes_at', edit_exam.closes_at,
-                                                    'telemetry', edit_exam.telemetry, 'auto_submit', edit_exam.auto_submit,
-                                                    'warn_before', edit_exam.warn_before));
+                                                    'telemetry', edit_exam.telemetry));
 end
 $$;
-revoke execute on function app.edit_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) from public, anon;
-grant execute on function app.edit_exam(uuid, timestamptz, timestamptz, timestamptz, boolean, boolean, bigint[]) to authenticated;
+revoke execute on function app.edit_exam(uuid, timestamptz, timestamptz, timestamptz, boolean) from public, anon;
+grant execute on function app.edit_exam(uuid, timestamptz, timestamptz, timestamptz, boolean) to authenticated;
 
 -- Staff add `participant` to the exam of `project`, or change their extra time and start shift. Allowed while the
 -- exam runs (an extension, a late arrival).
@@ -817,7 +814,7 @@ create or replace function app.exam_settings_for(project uuid)
 returns table (
   project_id uuid, title text, revision bigint, server_time timestamptz, refresh_after_sec integer,
   start timestamptz, deadline timestamptz, closes_at timestamptz,
-  auto_submit boolean, warn_before bigint[], telemetry boolean, websocket_url text, ready boolean
+  telemetry boolean, websocket_url text, ready boolean
 )
 language sql
 stable
@@ -828,7 +825,7 @@ as $$
          w.start,
          case when e.closed_at is null then w.deadline else least(w.deadline, e.closed_at) end,
          case when e.closed_at is null then w.closes_at else least(w.closes_at, e.closed_at) end,
-         e.auto_submit, e.warn_before, e.telemetry,
+         e.telemetry,
          case when e.telemetry and e.ready_at is not null then e.websocket_url end,
          e.ready_at is not null
   from public.exam e

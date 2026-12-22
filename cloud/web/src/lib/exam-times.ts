@@ -18,10 +18,6 @@
  *  in another. */
 export const EXAM_MIN_IDE_VERSION = '0.5.0';
 
-/** The warnings every exam is given, in minutes before the deadline, until they are the IDE's own setting
- *  (#lib/server/exams `examFormOf`). */
-export const DEFAULT_WARNINGS_MIN: readonly number[] = [15, 5, 1];
-
 /** How long after the deadline an exam closes when nobody says: five
  *  minutes, as `app.create_exam` defaults it, for a slow upload. */
 export const CLOSE_GRACE_MS = 5 * 60_000;

@@ -117,7 +117,6 @@ const settings = {
     serverTime: '2026-12-18T12:59:58.123Z',
     refreshAfterSec: 60,
     timings: { start: '2026-12-18T13:00:00.000Z', deadline: '2026-12-18T15:30:00.000Z', closesAt: '2026-12-18T15:35:00.000Z' },
-    submission: { autoSubmit: true, warnBeforeSec: [900, 300, 60] },
     telemetry: null,
 };
 
@@ -128,11 +127,11 @@ test("exam settings are read by the contract's own schema, and settings of anoth
 
 test('exam settings that break the contract name every field that does', () => {
     assert.throws(
-        () => decodeExamSettings({ ...settings, serverTime: 'yesterday', revision: -1, submission: { autoSubmit: true, warnBeforeSec: [0] } }),
+        () => decodeExamSettings({ ...settings, serverTime: 'yesterday', revision: -1, refreshAfterSec: 0 }),
         new Unexpected(
             'the registry answered exam settings.revision as -1, which must be at least 0; ' +
                 'the registry answered exam settings.serverTime as "yesterday", not a date and time in UTC; ' +
-                'the registry answered exam settings.submission.warnBeforeSec[0] as 0, which must be more than 0',
+                'the registry answered exam settings.refreshAfterSec as 0, which must be more than 0',
         ),
     );
 });

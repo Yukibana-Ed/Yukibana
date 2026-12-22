@@ -19,7 +19,7 @@ export type SubmissionTrigger = 'manual' | 'auto';
 export const triggerOf = (value: string | null): SubmissionTrigger => (value === 'auto' ? 'auto' : 'manual');
 
 /** One row of `app.exam_settings_for`, as the query in #lib/server/exams
- *  selects it (the revision as text, the warnings as JSON). */
+ *  selects it (the revision as text). */
 export interface ExamSettingsRow {
     readonly project_id: string;
     readonly title: string;
@@ -30,9 +30,6 @@ export interface ExamSettingsRow {
     readonly start: Date;
     readonly deadline: Date;
     readonly closes_at: Date;
-    readonly auto_submit: boolean;
-    /** Seconds before the deadline, as the column holds them. */
-    readonly warn_before: readonly number[];
     readonly telemetry: boolean;
     readonly websocket_url: string | null;
     readonly ready: boolean;
@@ -53,8 +50,7 @@ export class InvalidExamSettings extends Error {}
  *  (docs/exams/plan.md, R4) there is no telemetry to give.
  *
  *  - Throws `InvalidExamSettings` naming every field that fails the schema,
- *    such as a revision past `Number.MAX_SAFE_INTEGER` or a warning of 0
- *    seconds. */
+ *    such as a revision past `Number.MAX_SAFE_INTEGER`. */
 export function examSettingsOf(row: ExamSettingsRow): ExamSettings {
     const revision = Number(row.revision);
     const parsed = examSettingsSchema.safeParse({
@@ -65,7 +61,6 @@ export function examSettingsOf(row: ExamSettingsRow): ExamSettings {
         serverTime: row.server_time.toISOString(),
         refreshAfterSec: row.refresh_after_sec,
         timings: { start: row.start.toISOString(), deadline: row.deadline.toISOString(), closesAt: row.closes_at.toISOString() },
-        submission: { autoSubmit: row.auto_submit, warnBeforeSec: [...row.warn_before] },
         telemetry: null,
     } satisfies ExamSettings);
     if (parsed.success) return parsed.data;

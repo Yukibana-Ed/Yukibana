@@ -104,7 +104,6 @@ const examSettings = {
     serverTime: '2026-12-18T12:59:58.123Z',
     refreshAfterSec: 60,
     timings: { start: '2026-12-18T13:00:00.000Z', deadline: '2026-12-18T15:30:00.000Z', closesAt: '2026-12-18T15:35:00.000Z' },
-    submission: { autoSubmit: true, warnBeforeSec: [900, 300, 60] },
     telemetry: null,
 };
 

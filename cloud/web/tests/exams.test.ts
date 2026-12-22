@@ -22,8 +22,6 @@ const row: ExamSettingsRow = {
     start: new Date('2026-12-18T13:00:00Z'),
     deadline: new Date('2026-12-18T16:00:00Z'),
     closes_at: new Date('2026-12-18T16:05:00Z'),
-    auto_submit: true,
-    warn_before: [900, 300, 60],
     telemetry: false,
     websocket_url: null,
     ready: true,
@@ -39,7 +37,6 @@ test("a student's exam settings carry their own times in UTC, the registry's clo
         serverTime: '2026-12-18T12:59:58.123Z',
         refreshAfterSec: 60,
         timings: { start: '2026-12-18T13:00:00.000Z', deadline: '2026-12-18T16:00:00.000Z', closesAt: '2026-12-18T16:05:00.000Z' },
-        submission: { autoSubmit: true, warnBeforeSec: [900, 300, 60] },
         telemetry: null,
     });
     expect(examSettingsSchema.parse(settings)).toEqual(settings);
@@ -50,7 +47,7 @@ test('an exam with telemetry gives none until the registry signs tokens', () => 
 });
 
 test('settings the contract cannot carry are the registry’s bug, named, never sent', () => {
-    expect(() => examSettingsOf({ ...row, warn_before: [0] })).toThrow(InvalidExamSettings);
+    expect(() => examSettingsOf({ ...row, revision: '9007199254740993' })).toThrow(InvalidExamSettings);
     expect(() => examSettingsOf({ ...row, revision: '9007199254740993' })).toThrow(/revision/);
     expect(() => examSettingsOf({ ...row, project_id: 'not-a-project' })).toThrow(/projectId/);
 });

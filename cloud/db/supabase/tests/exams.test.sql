@@ -135,7 +135,7 @@ select throws_ok($$ update public.project set closes_at = null where slug = 'ex-
 select throws_ok($$ update public.project set available_after = null where slug = 'ex-far' $$, '23514', null, 'nor its start');
 select throws_ok($$ update public.project set closes_at = deadline - interval '1 minute' where slug = 'ex-far' $$, '23514', null,
   'nor its close put before its deadline');
-select throws_ok($$ select app.edit_exam(tests.project('ex-far'), now() + interval '3 days', now() + interval '2 days', null, false, true, '{}') $$, '23514', null,
+select throws_ok($$ select app.edit_exam(tests.project('ex-far'), now() + interval '3 days', now() + interval '2 days', null, false) $$, '23514', null,
   'nor its deadline before its start through the exam');
 
 -- Staff manage exams; a student cannot.
@@ -143,7 +143,7 @@ select tests.authenticate(tests.uid('alice@example.com'));
 select throws_ok($$ select app.create_exam(tests.project('plain'), now(), now() + interval '1 hour') $$, '42501', null, 'a student cannot make a project an exam');
 select throws_ok($$ select app.mark_exam_ready(tests.project('ex-wait')) $$, '42501', null, 'nor mark one ready');
 select throws_ok($$ select app.close_exam(tests.project('ex-run')) $$, '42501', null, 'nor close one');
-select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '9 hours', null, false, true, '{}') $$,
+select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '9 hours', null, false) $$,
   '42501', null, 'nor move its deadline');
 update public.project set deadline = now() + interval '9 hours', closes_at = now() + interval '10 hours' where slug = 'ex-run';
 select is((select count(*) from public.project where slug = 'ex-run' and deadline > now() + interval '2 hours'), 0::bigint, 'nor does so through the project');
@@ -155,10 +155,10 @@ select tests.authenticate(tests.uid('outsider@example.com'));
 select throws_ok($$ select app.create_exam(tests.project('plain'), now(), now() + interval '1 hour') $$, '42501', null,
   'somebody outside the edition cannot make one either');
 select tests.authenticate(tests.uid('ta@example.com'));
-select throws_ok($$ update public.exam set auto_submit = false $$, '42501', null,
+select throws_ok($$ update public.exam set telemetry = true $$, '42501', null,
   'staff too change an exam only through the functions, which leave an audit row');
 select throws_ok($$ delete from public.exam_participant $$, '42501', null, 'participants included');
-select throws_ok($$ select app.edit_exam(tests.project('plain'), now(), now() + interval '1 hour', null, false, true, '{}') $$, '42501', null,
+select throws_ok($$ select app.edit_exam(tests.project('plain'), now(), now() + interval '1 hour', null, false) $$, '42501', null,
   'a project without an exam has no exam to edit');
 select throws_ok($$ select app.mark_exam_ready(tests.project('ex-norel')) $$, '23514', null, 'an exam cannot be marked ready before its project has a release');
 select throws_ok($$ select app.set_participant(tests.project('ex-far'), tests.uid('ta@example.com')) $$, '23514', null, 'only a student of the edition can be a participant');
@@ -166,7 +166,7 @@ select throws_ok($$ select app.set_participant(tests.project('ex-far'), tests.ui
 select throws_ok($$ select app.create_exam(tests.project('plain'), now() + interval '1 hour', now()) $$, '23514', null, 'a deadline comes after the start');
 select throws_ok($$ select app.create_exam(tests.project('plain'), null, now()) $$, '23514', null, 'and an exam has a start');
 select throws_ok($$ select app.delete_exam(tests.project('ex-run')) $$, '23514', null, 'a ready exam is never deleted, only closed');
-select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '1 hour', null, true, true, '{900,300,60}') $$,
+select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '1 hour', null, true) $$,
   '23514', null, 'telemetry cannot be switched on once the exam is ready');
 
 
@@ -240,9 +240,9 @@ select tests.authenticate(tests.uid('alice@example.com'));
 select is_empty($$ select 1 from app.submit_refusal(tests.project('ex-run')) $$, 'during the exam there is nothing to refuse');
 
 -- Settings: own times, and a revision that moves when they change, whichever way.
-select results_eq($$ select project_id, title, start, deadline, closes_at, auto_submit, warn_before, telemetry, websocket_url, ready from app.exam_settings_for(tests.project('ex-run')) $$,
-  $$ select tests.project('ex-run'), 'Run', now() - interval '1 hour', now() + interval '1 hour', now() + interval '65 minutes', true, '{900,300,60}'::bigint[], false, null::text, true $$,
-  'a participant''s settings carry the project''s id and title, their own times and the exam''s settings, with no telemetry endpoint');
+select results_eq($$ select project_id, title, start, deadline, closes_at, telemetry, websocket_url, ready from app.exam_settings_for(tests.project('ex-run')) $$,
+  $$ select tests.project('ex-run'), 'Run', now() - interval '1 hour', now() + interval '1 hour', now() + interval '65 minutes', false, null::text, true $$,
+  'a participant''s settings carry the project''s id and title, their own times, with no telemetry endpoint');
 create temporary table seen as select pg_temp.revision('ex-run', 'alice@example.com') as alice, pg_temp.revision('ex-run', 'bob@example.com') as bob;
 select tests.authenticate(tests.uid('ta@example.com'));
 select app.set_participant(tests.project('ex-run'), tests.uid('alice@example.com'), interval '20 minutes');
@@ -260,10 +260,10 @@ select ok(pg_temp.revision('ex-run', 'alice@example.com') > (select alice from s
 select tests.authenticate(tests.uid('bob@example.com'));
 select is((select deadline from app.exam_settings_for(tests.project('ex-run'))), now() + interval '90 minutes', 'and reaches their settings');
 select tests.authenticate(tests.uid('ta@example.com'));
-select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '100 minutes', null, false, true, '{600}');
+select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '100 minutes', null, false);
 select tests.authenticate(tests.uid('bob@example.com'));
-select results_eq($$ select deadline, closes_at, warn_before from app.exam_settings_for(tests.project('ex-run')) $$,
-  $$ select now() + interval '100 minutes', now() + interval '105 minutes', '{600}'::bigint[] $$, 'as a delay through the exam does');
+select results_eq($$ select deadline, closes_at from app.exam_settings_for(tests.project('ex-run')) $$,
+  $$ select now() + interval '100 minutes', now() + interval '105 minutes' $$, 'as a delay through the exam does');
 
 -- Realtime: staff and the participants hear an exam change, and nobody else.
 select tests.clear_auth();
@@ -285,7 +285,7 @@ select is((select count(*) from realtime.messages where payload - 'id' <> jsonb_
 -- Closing ends the exam for everybody, and fixes its dates.
 select tests.authenticate(tests.uid('ta@example.com'));
 select app.close_exam(tests.project('ex-run'));
-select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '9 hours', null, false, true, '{}') $$,
+select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '9 hours', null, false) $$,
   '23514', null, 'a closed exam can no longer be changed');
 select throws_ok($$ update public.project set deadline = now() + interval '9 hours', closes_at = now() + interval '10 hours' where slug = 'ex-run' $$,
   '23514', null, 'nor can its dates be moved from the project''s settings');

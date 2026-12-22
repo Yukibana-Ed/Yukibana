@@ -122,7 +122,7 @@ Asked for while testing R3: staff move one student's start, as they already move
 - Client: `getExamSettings(projectId)`; `Exam` and `ExamHint` have no `examId`.
 - Pages: the project's Exams tab became an **Exam** tab: "Make this an exam" when there is none, else the status (with the locked-in release), Mark ready in a banner, Close, Start now, Delay by…, and a participants summary that opens a view of its own (extra time, start shift). No exam settings: the dates are the project's, and auto-submit and warnings are the IDE's. Its submissions are the project's own, on the Overview tab, with the auto/manual mark and lateness against each student's own deadline. The exam pages (`…/exams/new`, `…/exams/[exam]`) are gone. The project's Dates and Settings show and edit the exam's dates, read-only once it is closed. New project has "This is an exam". The edition's project lists link exams to their project page.
 - The collector's `externalId` for an exam is the project's id.
-- Automatic submission and the warnings before the deadline are no longer the exam's (decided 2026-12-22): they become each person's own settings in the IDE (I1). The pages no longer ask for them, and every exam is stored with the IDE's old defaults (submit at the deadline, warnings 15, 5 and 1 minutes before) so IDEs that read them keep working. Once I1 ships, a follow-up drops `exam.auto_submit` and `exam.warn_before`, the `submission` block of the exam settings (`ExamSettings` in the telemetry protocol, the client's decoder) and their parameters of `app.create_exam` and `app.edit_exam`, in a new migration.
+- Automatic submission and the warnings before the deadline are no longer the exam's (decided 2026-12-22): they become each person's own settings in the IDE (I1). The pages no longer ask for them, and the exam settings no longer carry them: the `submission` block is gone from `examSettingsSchema` (`@yukibana/config`), the registry's answer and the client's decoder, with the version unchanged since no IDE had read it. The database no longer stores them either: `exam.auto_submit` and `exam.warn_before` are gone, with their parameters of `app.create_exam` and `app.edit_exam`, removed from the exams migration itself since it had not been pushed.
 
 ### I1. IDE exam mode, without telemetry (medium)
 
@@ -132,7 +132,7 @@ Asked for while testing R3: staff move one student's start, as they already move
 - Opening an exam: the welcome page and the `yukibana://` link list running exams; downloading uses the existing starter path.
 - An exam banner: title, countdown corrected with `serverTime`, the student's own deadline; warnings before it, at the times the person chose in their IDE settings.
 - Automatic submission at the deadline, when the person's IDE setting says so, through the existing submission service, marked `auto`, retried while offline; after it, the editor follows open decision 1.
-- Both are user settings of the IDE (decided 2026-12-22), not the exam's: the exam settings' `autoSubmit` and `warnBeforeSec` are ignored, and dropped once this ships (R7).
+- Both are user settings of the IDE (decided 2026-12-22), not the exam's: the exam settings carry none (R7).
 - Done when: a student runs a whole exam from the IDE against a local registry, including an extension made while the exam runs.
 
 ## Phase 2: collector multi-session (closed repository, parallel to phase 1)

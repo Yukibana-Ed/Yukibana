@@ -23,6 +23,10 @@ export const EXAM_SETTINGS_VERSION = 1;
  * The IDE keeps them outside the workspace, which the student can edit, and refetches them when the project opens and
  * every `refreshAfterSec`: that polling is how a delay, an extension or a removal reaches a running IDE, with or without
  * telemetry. Unknown fields are dropped, so the registry may add fields without a new version.
+ *
+ * Automatic submission and the warnings before the deadline are not here: they are each person's own IDE settings
+ * (decided 2026-12-22). A `submission` block that version 1 once had was removed before any IDE read it, so the
+ * version did not change; one sent anyway is an unknown field, and dropped.
  */
 export const examSettingsSchema = z.object({
     /** Always `EXAM_SETTINGS_VERSION`. */
@@ -41,17 +45,10 @@ export const examSettingsSchema = z.object({
     timings: z.object({
         /** From when the student can download the starter and work. */
         start: z.iso.datetime(),
-        /** When the IDE warns for the last time and, with `submission.autoSubmit`, submits. A submission after it is late. */
+        /** When work becomes late. Whether the IDE warns before it, and submits at it, is the person's own IDE setting, not the exam's. */
         deadline: z.iso.datetime(),
         /** After it the registry refuses submissions. An exam always closes, so it is required; by default `deadline` + 5 minutes, room for a slow upload. */
         closesAt: z.iso.datetime(),
-    }),
-    /** What the IDE does about the deadline. */
-    submission: z.object({
-        /** Whether the IDE snapshots the project and submits it at `timings.deadline` (marked `auto`), retrying while offline. */
-        autoSubmit: z.boolean(),
-        /** Seconds before `timings.deadline` at which the IDE warns, such as `[900, 300, 60]`. Any order; empty means no warning. */
-        warnBeforeSec: z.array(z.int().positive()),
     }),
     /**
      * Live telemetry for this exam, or `null` for none. Non-null is the only switch: the IDE asks for consent and connects

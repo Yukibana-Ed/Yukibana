@@ -79,7 +79,7 @@ afterAll(async () => {
 
 test('staff make a project an exam with every student a participant, which students see coming but cannot start', async () => {
     const start = new Date(Date.now() + 60 * MINUTE);
-    input = { start, deadline: new Date(start.getTime() + 90 * MINUTE), closesAt: null, telemetry: false, autoSubmit: true, warnBeforeSec: [600, 60] };
+    input = { start, deadline: new Date(start.getTime() + 90 * MINUTE), closesAt: null, telemetry: false };
     await expect(createExam(ctx, claimsOf(ALICE), project, input)).rejects.toMatchObject({ code: '42501' });
     await createExam(ctx, claimsOf(TEACHER), project, input);
     await expect(createExam(ctx, claimsOf(TEACHER), project, input)).rejects.toMatchObject({ code: '23514' });
@@ -102,7 +102,7 @@ test('staff make a project an exam with every student a participant, which stude
 
 test('staff move the exam to start now and mark it ready, which pins the release students download', async () => {
     const start = new Date(Date.now() - MINUTE);
-    input = { ...input, start, deadline: new Date(start.getTime() + 90 * MINUTE), warnBeforeSec: [900, 300, 60] };
+    input = { ...input, start, deadline: new Date(start.getTime() + 90 * MINUTE) };
     await editExam(ctx, claimsOf(ASSISTANT), project, input);
     // Open, but not ready: the exam decides, not the window.
     expect(await status(projectOf(ctx, claimsOf(ALICE), project))).toBe(404);
@@ -123,8 +123,9 @@ test("a student's settings carry their own extra time, start shift and revision,
     const bob = await examSettings(ctx, claimsOf(BOB), project);
 
     expect(examSettingsSchema.parse(alice)).toEqual(alice);
-    expect(alice).toMatchObject({ projectId: project, title: 'Midterm', telemetry: null, submission: { autoSubmit: true, warnBeforeSec: [900, 300, 60] } });
+    expect(alice).toMatchObject({ projectId: project, title: 'Midterm', telemetry: null });
     expect('examId' in alice).toBe(false);
+    expect('submission' in alice).toBe(false);
     expect(alice.timings.start).toBe(new Date(input.start.getTime() - 5 * MINUTE).toISOString());
     expect(alice.timings.deadline).toBe(new Date(input.deadline.getTime() + 25 * MINUTE).toISOString());
     expect(alice.timings.closesAt).toBe(new Date(input.deadline.getTime() + 30 * MINUTE).toISOString());

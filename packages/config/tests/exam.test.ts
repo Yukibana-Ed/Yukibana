@@ -16,7 +16,6 @@ const VALID = {
     serverTime: '2026-12-17T13:58:12.345Z',
     refreshAfterSec: 60,
     timings: { start: '2026-12-17T14:00:00Z', deadline: '2026-12-17T16:00:00Z', closesAt: '2026-12-17T16:05:00Z' },
-    submission: { autoSubmit: true, warnBeforeSec: [900, 300, 60] },
     telemetry: { websocketURL: 'wss://collector.example.org/ws/student/7d1e', token: 'eyJhbGciOiJFZERTQSJ9.e30.sig', expiresAt: '2026-12-17T16:15:00Z' },
 };
 
@@ -50,9 +49,9 @@ const ACCEPTED: { name: string; text: string }[] = [
         }),
     },
     {
-        name: 'settings with no warning before the deadline',
+        name: 'the submission block an early registry sent, now an unknown field',
         text: variant(s => {
-            s.submission.warnBeforeSec = [];
+            s['submission'] = { autoSubmit: true, warnBeforeSec: [900, 300, 60] };
         }),
     },
     {
@@ -110,13 +109,6 @@ const REFUSED: { name: string; text: string; error: RegExp }[] = [
             s.projectId = '01a0b563-aeff-4c42-ae73-5aab2f2b5a01';
         }),
         error: /"projectId"/,
-    },
-    {
-        name: 'a warning at zero seconds before the deadline',
-        text: variant(s => {
-            s.submission.warnBeforeSec = [300, 0];
-        }),
-        error: /"submission.warnBeforeSec\[1\]"/,
     },
     { name: 'text that is not JSON', text: '{"version":', error: /invalid JSON/ },
 ];

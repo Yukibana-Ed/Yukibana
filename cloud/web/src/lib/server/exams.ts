@@ -18,7 +18,7 @@ import type { ExamSettings } from '@yukibana/config/exam';
 import type { ExamJson } from '#lib/api.ts';
 import type { Claims } from '#lib/claims.ts';
 import { examSettingsOf, type ExamSettingsRow } from '#lib/exams.ts';
-import { DEFAULT_WARNINGS_MIN, shiftedBy, startingAt } from '#lib/exam-times.ts';
+import { shiftedBy, startingAt } from '#lib/exam-times.ts';
 import { instantOf, isZone, type Reading } from '#lib/wall-time.ts';
 import { text } from './form';
 import { trustId, type EditionId, type ProjectId, type ReleaseId, type UserId } from '#lib/ids.ts';
@@ -83,7 +83,7 @@ export async function examSettings(ctx: Context, claims: Claims, project: Projec
     const row = await asUser(ctx.sql, claims, async tx => {
         const [r] = await tx<ExamSettingsRow[]>`
       select project_id, title, revision::text as revision, server_time, refresh_after_sec,
-             start, deadline, closes_at, auto_submit, to_json(warn_before) as warn_before, telemetry, websocket_url, ready
+             start, deadline, closes_at, telemetry, websocket_url, ready
       from app.exam_settings_for(${project})`;
         return r ?? null;
     });
@@ -107,18 +107,13 @@ export interface ExamInput {
     readonly closesAt: Date | null;
     /** Whether the exam has live telemetry; fixed once ready. */
     readonly telemetry: boolean;
-    /** Whether the IDE submits by itself at each student's deadline. */
-    readonly autoSubmit: boolean;
-    /** Seconds before the deadline at which the IDE warns, each positive. */
-    readonly warnBeforeSec: readonly number[];
 }
 
 /** `createExam` inside a transaction the caller already holds, for New
  *  project's "This is an exam", which makes the project and its exam in one. */
 export async function createExamIn(tx: Tx, project: ProjectId, input: ExamInput): Promise<void> {
     await tx`
-      select app.create_exam(${project}, ${input.start}, ${input.deadline}, ${input.closesAt}::timestamptz,
-                             ${input.telemetry}, ${input.autoSubmit}, string_to_array(${input.warnBeforeSec.join(',')}::text, ',')::bigint[])`;
+      select app.create_exam(${project}, ${input.start}, ${input.deadline}, ${input.closesAt}::timestamptz, ${input.telemetry})`;
 }
 
 /** Makes `project` an exam with `input`, as `app.create_exam` does: its
@@ -143,8 +138,7 @@ export async function editExam(ctx: Context, claims: Claims, project: ProjectId,
         ctx.sql,
         claims,
         tx => tx`
-      select app.edit_exam(${project}, ${input.start}, ${input.deadline}, ${input.closesAt}::timestamptz,
-                           ${input.telemetry}, ${input.autoSubmit}, string_to_array(${input.warnBeforeSec.join(',')}::text, ',')::bigint[])`,
+      select app.edit_exam(${project}, ${input.start}, ${input.deadline}, ${input.closesAt}::timestamptz, ${input.telemetry})`,
     );
 }
 
@@ -210,10 +204,6 @@ export interface StaffExam {
     readonly ready_at: Date | null;
     /** When staff closed it; null while they have not. */
     readonly closed_at: Date | null;
-    /** Whether the IDE submits by itself at each participant's deadline. */
-    readonly auto_submit: boolean;
-    /** Seconds before the deadline at which the IDE warns, as stored. */
-    readonly warn_before: readonly number[];
     /** Whether it has live telemetry; always false until phase 3. */
     readonly telemetry: boolean;
     /** The release pinned by marking it ready, and its label ('' for none); null while not ready. */
@@ -234,8 +224,7 @@ export interface StaffExam {
  *  its edition only). */
 export async function staffExam(tx: Tx, project: ProjectId): Promise<StaffExam | null> {
     const [row] = await tx<StaffExam[]>`
-    select p.available_after as start, p.deadline, p.closes_at, x.ready_at, x.closed_at, x.auto_submit,
-           to_json(x.warn_before) as warn_before, x.telemetry, x.release_id, r.label as release_label,
+    select p.available_after as start, p.deadline, p.closes_at, x.ready_at, x.closed_at, x.telemetry, x.release_id, r.label as release_label,
            (select count(*)::int from exam_participant ep where ep.project_id = x.project_id) as participants,
            p.available_after + coalesce((select min(ep.start_shift) from exam_participant ep where ep.project_id = x.project_id), interval '0') as first_start,
            p.closes_at + coalesce((select max(ep.start_shift + ep.extra_time) from exam_participant ep where ep.project_id = x.project_id), interval '0') as last_closes_at
@@ -293,12 +282,9 @@ export type ExamForm = { readonly ok: true; readonly input: ExamInput } | { read
  *  hidden field, since no page offers it yet). An empty close is the
  *  deadline plus five minutes.
  *
- *  Automatic submission and the warnings before the deadline are no longer
- *  the exam's to decide: they are becoming each person's own settings in
- *  the IDE (decided 2026-12-22), so no page asks for them. Until the IDE
- *  has them and the exam's columns go, every exam gets what the IDE did
- *  by default: submitting at the deadline, warnings 15, 5 and 1 minutes
- *  before. */
+ *  Automatic submission and the warnings before the deadline are not the
+ *  exam's: they are each person's own IDE settings (decided 2026-12-22),
+ *  so no page asks for them and no exam stores them. */
 export function examFormOf(form: FormData): ExamForm {
     const zone = text(form, 'zone');
     if (!isZone(zone)) return { ok: false, why: 'This page is out of date: reload it and save again.' };
@@ -323,8 +309,6 @@ export function examFormOf(form: FormData): ExamForm {
             deadline: deadline.at,
             closesAt: closesAt.at,
             telemetry: text(form, 'telemetry') === 'true',
-            autoSubmit: true,
-            warnBeforeSec: DEFAULT_WARNINGS_MIN.map(m => m * 60),
         },
     };
 }
@@ -341,14 +325,13 @@ export type Shift = { readonly kind: 'now' } | { readonly kind: 'delay'; readonl
  *  read the exam, else the database's refusal as `editExam` does. */
 export async function shiftExam(ctx: Context, claims: Claims, project: ProjectId, shift: Shift): Promise<void> {
     await asUser(ctx.sql, claims, async tx => {
-        const [x] = await tx<{ start: Date; deadline: Date; closes_at: Date; telemetry: boolean; auto_submit: boolean; warn: string; now: Date }[]>`
-          select p.available_after as start, p.deadline, p.closes_at, x.telemetry, x.auto_submit, array_to_string(x.warn_before, ',') as warn, now() as now
+        const [x] = await tx<{ start: Date; deadline: Date; closes_at: Date; telemetry: boolean; now: Date }[]>`
+          select p.available_after as start, p.deadline, p.closes_at, x.telemetry, now() as now
           from exam x join project p on p.project_id = x.project_id where x.project_id = ${project}`;
         if (x === undefined) error(404, 'No such exam.');
         const was = { start: x.start, deadline: x.deadline, closesAt: x.closes_at };
         const to = shift.kind === 'now' ? startingAt(was, x.now) : shiftedBy(was, shift.ms);
         await tx`
-      select app.edit_exam(${project}, ${to.start}, ${to.deadline}, ${to.closesAt}::timestamptz,
-                           ${x.telemetry}, ${x.auto_submit}, string_to_array(${x.warn}::text, ',')::bigint[])`;
+      select app.edit_exam(${project}, ${to.start}, ${to.deadline}, ${to.closesAt}::timestamptz, ${x.telemetry})`;
     });
 }
