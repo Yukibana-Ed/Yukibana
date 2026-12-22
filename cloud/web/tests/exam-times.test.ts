@@ -1,18 +1,5 @@
 import { test, expect } from 'vitest';
-import {
-    countdown,
-    examStatusOf,
-    extraTimeOf,
-    inWords,
-    minutesOf,
-    needsMarkingReady,
-    shiftedBy,
-    sittingStateOf,
-    startingAt,
-    statusLine,
-    warningsOf,
-    type ExamClock,
-} from '../src/lib/exam-times';
+import { countdown, examStatusOf, extraTimeOf, inWords, needsMarkingReady, shiftedBy, sittingStateOf, startingAt, statusLine, type ExamClock } from '../src/lib/exam-times';
 
 const at = (iso: string) => new Date(iso);
 const exam = (over: Partial<ExamClock> = {}): ExamClock & { deadline: Date } => ({
@@ -63,28 +50,6 @@ test('starting now and delaying keep the exam’s length and its grace after the
         closesAt: at('2026-12-18T14:35:00Z'),
     });
     expect(shiftedBy(times, 15 * 60_000)).toEqual({ start: at('2026-12-18T13:15:00Z'), deadline: at('2026-12-18T15:15:00Z'), closesAt: at('2026-12-18T15:20:00Z') });
-});
-
-test.each([
-    ['15, 5, 1', [900, 300, 60]],
-    ['1 5 15', [900, 300, 60]],
-    ['5,5', [300]],
-    ['', []],
-    ['  ', []],
-] as const)('the warnings “%s” are %j seconds before the deadline', (typed, seconds) => {
-    expect(warningsOf(typed)).toEqual({ ok: true, value: seconds });
-});
-
-test.each(['0', '-5', '1.5', 'ten'])('the warning “%s” is refused, naming it', typed => {
-    const r = warningsOf(typed);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.why).toContain(`"${typed.replace(/^-/, '-')}"`);
-});
-
-test('the warnings field writes back what it reads', () => {
-    expect(minutesOf([900, 300, 60])).toBe('15, 5, 1');
-    expect(minutesOf([90])).toBe('1.5');
-    expect(minutesOf([])).toBe('');
 });
 
 test.each([

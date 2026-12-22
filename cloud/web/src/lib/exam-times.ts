@@ -18,7 +18,8 @@
  *  in another. */
 export const EXAM_MIN_IDE_VERSION = '0.5.0';
 
-/** The warnings a new exam starts with, in minutes before the deadline. */
+/** The warnings every exam is given, in minutes before the deadline, until they are the IDE's own setting
+ *  (#lib/server/exams `examFormOf`). */
 export const DEFAULT_WARNINGS_MIN: readonly number[] = [15, 5, 1];
 
 /** How long after the deadline an exam closes when nobody says: five
@@ -130,25 +131,6 @@ export const startingAt = (times: ExamTimes, now: Date): ExamTimes => shiftedBy(
 
 /** What reading staff's typing gives: the value, or why not, in a sentence. */
 export type Parsed<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly why: string };
-
-/** Reads the warnings field: minutes before the deadline, separated by
- *  commas or spaces ("15, 5, 1"), each a positive whole number, as seconds,
- *  largest first and without repeats. Empty is no warnings. */
-export function warningsOf(typed: string): Parsed<number[]> {
-    const words = typed.split(/[\s,]+/).filter(w => w !== '');
-    const minutes: number[] = [];
-    for (const w of words) {
-        if (!/^\d+$/.test(w) || Number(w) === 0) return { ok: false, why: `"${w}" is not a number of minutes: warnings are whole minutes before the deadline, like "15, 5, 1".` };
-        minutes.push(Number(w));
-    }
-    return { ok: true, value: [...new Set(minutes)].toSorted((a, b) => b - a).map(m => m * 60) };
-}
-
-/** The warnings field's text for `seconds` ("15, 5, 1"). A warning that is
- *  not a whole minute (made through the API) is written in minutes with
- *  its fraction, so saving the form unchanged keeps it as near as the
- *  field can. */
-export const minutesOf = (seconds: readonly number[]): string => seconds.map(s => String(Math.round((s / 60) * 100) / 100)).join(', ');
 
 /** Reads an extra-time field: whole minutes, 0 or more, as seconds. Empty
  *  is 0. */

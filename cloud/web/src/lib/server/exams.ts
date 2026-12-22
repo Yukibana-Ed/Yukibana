@@ -18,7 +18,7 @@ import type { ExamSettings } from '@yukibana/config/exam';
 import type { ExamJson } from '#lib/api.ts';
 import type { Claims } from '#lib/claims.ts';
 import { examSettingsOf, type ExamSettingsRow } from '#lib/exams.ts';
-import { shiftedBy, startingAt, warningsOf } from '#lib/exam-times.ts';
+import { DEFAULT_WARNINGS_MIN, shiftedBy, startingAt } from '#lib/exam-times.ts';
 import { instantOf, isZone, type Reading } from '#lib/wall-time.ts';
 import { text } from './form';
 import { trustId, type EditionId, type ProjectId, type ReleaseId, type UserId } from '#lib/ids.ts';
@@ -286,13 +286,19 @@ export async function examStudents(tx: Tx, edition: EditionId, project: ProjectI
 /** What reading an exam form gives: the input, or why not, in a sentence. */
 export type ExamForm = { readonly ok: true; readonly input: ExamInput } | { readonly ok: false; readonly why: string };
 
-/** Reads the "Make this an exam" and exam Settings forms: `start`, `deadline` and
- *  `closes_at` as wall times in the form's `zone`, each keeping the
- *  instant in its `…_was` field when its text is unchanged (#lib/wall-time);
- *  `auto_submit` (a checkbox: present is on); `warnings` (minutes, as
- *  `warningsOf` reads them); and `telemetry` (`true` or not, a hidden field
- *  that carries the exam's own value, since no page offers it yet). An empty
- *  close is the deadline plus five minutes. */
+/** Reads the "Make this an exam" forms (the project's Exam tab and the new
+ *  project page): `start`, `deadline` and `closes_at` as wall times in the
+ *  form's `zone`, each keeping the instant in its `…_was` field when its
+ *  text is unchanged (#lib/wall-time); and `telemetry` (`true` or not, a
+ *  hidden field, since no page offers it yet). An empty close is the
+ *  deadline plus five minutes.
+ *
+ *  Automatic submission and the warnings before the deadline are no longer
+ *  the exam's to decide: they are becoming each person's own settings in
+ *  the IDE (decided 2026-12-22), so no page asks for them. Until the IDE
+ *  has them and the exam's columns go, every exam gets what the IDE did
+ *  by default: submitting at the deadline, warnings 15, 5 and 1 minutes
+ *  before. */
 export function examFormOf(form: FormData): ExamForm {
     const zone = text(form, 'zone');
     if (!isZone(zone)) return { ok: false, why: 'This page is out of date: reload it and save again.' };
@@ -310,8 +316,6 @@ export function examFormOf(form: FormData): ExamForm {
     if (!closesAt.ok) return closesAt;
     if (deadline.at <= start.at) return { ok: false, why: 'The deadline must come after the start.' };
     if (closesAt.at !== null && closesAt.at < deadline.at) return { ok: false, why: 'The exam cannot close before its deadline.' };
-    const warnings = warningsOf(text(form, 'warnings'));
-    if (!warnings.ok) return warnings;
     return {
         ok: true,
         input: {
@@ -319,8 +323,8 @@ export function examFormOf(form: FormData): ExamForm {
             deadline: deadline.at,
             closesAt: closesAt.at,
             telemetry: text(form, 'telemetry') === 'true',
-            autoSubmit: form.get('auto_submit') !== null,
-            warnBeforeSec: warnings.value,
+            autoSubmit: true,
+            warnBeforeSec: DEFAULT_WARNINGS_MIN.map(m => m * 60),
         },
     };
 }
