@@ -82,7 +82,6 @@ export const examSettingsSchema = z.object({
 ```
 
 - Served by `GET /api/projects/:id/exam/settings`. There is no `examId`: a project has at most one exam, so `projectId` names it. Nothing was released with an `examId`, so the version stays 1; an older file that still has one parses, and the field is dropped.
-- No submission settings: whether the IDE warns before the deadline and submits at it is each person's own IDE setting, not the exam's (decided 2026-12-22). A `submission` block was removed before any IDE read it, so the version stays 1 for this too, and one sent anyway is dropped.
 - The block `telemetry` being non-null is the only switch; the consent dialog opens when it is.
 - The IDE stores the settings outside the workspace (the student can edit the workspace), and refetches them when the project opens and every `refreshAfterSec`. Polling the registry is how delays and extensions reach the IDE, with or without telemetry.
 
@@ -176,7 +175,7 @@ project ──○ exam ──< exam_participant
 submission.trigger
 ```
 
-- **`exam`**, keyed by `project_id` (no id, title or dates of its own): `release_id` (pinned when the exam is marked ready; a push during the exam never changes what students download); `telemetry` (bool; automatic submission and warnings are each person's IDE settings, not the exam's); state `ready_at`, `closed_at`; `revision`; from the collector `session_ref`, `websocket_url`, `dashboard_url`; later `archive_key`, `archive_sha256`; `created_by`, `created_at`. When exams become a kind of project, these columns move into `project`.
+- **`exam`**, keyed by `project_id` (no id, title or dates of its own): `release_id` (pinned when the exam is marked ready; a push during the exam never changes what students download); `telemetry` (bool); state `ready_at`, `closed_at`; `revision`; from the collector `session_ref`, `websocket_url`, `dashboard_url`; later `archive_key`, `archive_sha256`; `created_by`, `created_at`. When exams become a kind of project, these columns move into `project`.
 - **`exam_participant`**: `(project_id, user_id)`, `extra_time`, `start_shift`, `revision`. Filled with every student of the edition when the project is made an exam; staff remove some, add extra time (on the deadline and the close), or shift one student's whole window (start, deadline and close; open decision 9).
 - **`submission.trigger`** (`manual` | `auto`). A submission to a project that has an exam is a submission to that exam; nothing is stamped.
 - An exam always has its three dates, in order: making a project an exam writes them into its window, and a trigger on `project` refuses a missing date or a wrong order, and any move once the exam is closed, whichever way the dates change (the Exam tab or the project's own Settings form); every move bumps every participant's revision.
@@ -188,7 +187,7 @@ The IDE's starter download and submission routes do not change: `/api/projects/:
 
 ## Flows
 
-**Setup.** Staff make a project an exam from its Exam tab ("Make this an exam"), or with "This is an exam" on New project: start, deadline and close (the project's own dates, all three required), telemetry on/off, auto-submit, warnings. Participants default to the edition's students.
+**Setup.** Staff make a project an exam from its Exam tab ("Make this an exam"), or with "This is an exam" on New project: start, deadline and close (the project's own dates, all three required), telemetry on/off. Participants default to the edition's students.
 
 **Mark ready** (staff, before the start). The registry pins the release. With telemetry, it calls `POST /api/v1/sessions` with the roster (ids and names only), its public key, the times and the title, and stores `session_ref`, `websocket_url`, `dashboard_url`. Marking it ready is idempotent. Until an exam is ready, participants see "waiting for the teacher" from the start time on, and staff see a warning.
 
@@ -196,7 +195,7 @@ The IDE's starter download and submission routes do not change: `/api/projects/:
 
 **Start.** Participants see the exam listed as upcoming before the start (title, times), and can download only from the start. The IDE fetches the settings, downloads the starter, stores the settings, shows the exam banner and, with telemetry, asks for consent and connects.
 
-**Deadline.** As the student's own IDE settings say: warnings before their deadline, and at it the IDE snapshots the project and submits it (`trigger: auto`), retrying while offline. The registry's time decides; `closes_at` (default `deadline + 5 min`) gives a slow upload room.
+**Deadline.** The registry's time decides; `closes_at` (default `deadline + 5 min`) gives a slow upload room.
 
 **End.** At `endTime` the collector closes every connection with 4410, refuses new ones, and builds the archive. A student offline at the end shows as a gap (last acknowledged sequence number per student session in the manifest).
 
