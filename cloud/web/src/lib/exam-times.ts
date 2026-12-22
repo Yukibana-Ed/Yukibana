@@ -181,3 +181,24 @@ export function sittingStateOf(e: { readonly ready: boolean; readonly start: Dat
     if (t < new Date(e.start).getTime()) return 'upcoming';
     return e.ready ? 'running' : 'waiting';
 }
+
+/** How long before their start a student sees the countdown to it. */
+export const COUNTDOWN_FROM_MS = 60 * 60_000;
+
+/** How loud a student's exam is in their list, from its sitting state:
+ *
+ *  - `later`: upcoming, more than `COUNTDOWN_FROM_MS` away: one quiet line with
+ *    the start, no countdown. A student revising should not face a ticking
+ *    card for an exam that is still a day off (decided 2026-12-22).
+ *  - `soon`: upcoming within `COUNTDOWN_FROM_MS`: a card with the countdown.
+ *  - `waiting`, `running`, `over`: as the sitting state says.
+ *
+ *  Only `running` opens anything: before it the student cannot see the exam's
+ *  project, and its page is a 404. */
+export type ExamCard = 'later' | 'soon' | 'waiting' | 'running' | 'over';
+
+/** Returns how loud an exam starting at `start`, in sitting state `state`, is at `now` (`ExamCard`). */
+export function examCardOf(state: SittingState, start: Date, now: Date): ExamCard {
+    if (state !== 'upcoming') return state;
+    return new Date(start).getTime() - now.getTime() > COUNTDOWN_FROM_MS ? 'later' : 'soon';
+}

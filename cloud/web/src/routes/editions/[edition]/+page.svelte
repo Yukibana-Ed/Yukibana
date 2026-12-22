@@ -56,7 +56,7 @@
     {#if data.myExams.length > 0}
       <section>
         <h2>Exams</h2>
-        <StudentExams exams={data.myExams} links />
+        <StudentExams exams={data.myExams} />
       </section>
     {/if}
     <section>

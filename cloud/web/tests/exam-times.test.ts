@@ -1,5 +1,17 @@
 import { test, expect } from 'vitest';
-import { countdown, examStatusOf, extraTimeOf, inWords, needsMarkingReady, shiftedBy, sittingStateOf, startingAt, statusLine, type ExamClock } from '../src/lib/exam-times';
+import {
+    countdown,
+    examCardOf,
+    examStatusOf,
+    extraTimeOf,
+    inWords,
+    needsMarkingReady,
+    shiftedBy,
+    sittingStateOf,
+    startingAt,
+    statusLine,
+    type ExamClock,
+} from '../src/lib/exam-times';
 
 const at = (iso: string) => new Date(iso);
 const exam = (over: Partial<ExamClock> = {}): ExamClock & { deadline: Date } => ({
@@ -94,4 +106,14 @@ test.each([
     [false, '2026-12-18T15:05:00Z', 'over'],
 ] as const)('a student whose exam is ready: %s, at %s, sees it as %s', (ready, now, state) => {
     expect(sittingStateOf({ ready, start: at('2026-12-18T13:00:00Z'), closesAt: at('2026-12-18T15:05:00Z') }, at(now))).toBe(state);
+});
+
+test.each([
+    ['a day before its start, an exam is one quiet line', 'upcoming', '2026-12-17T13:00:00Z', 'later'],
+    ['an hour and a minute before, it is still quiet', 'upcoming', '2026-12-18T11:59:00Z', 'later'],
+    ['in the last hour, it counts down', 'upcoming', '2026-12-18T12:00:00Z', 'soon'],
+    ['from its start it is what its sitting state says', 'running', '2026-12-18T13:00:00Z', 'running'],
+    ['and waiting stays waiting', 'waiting', '2026-12-18T13:05:00Z', 'waiting'],
+] as const)('%s', (_name, state, now, card) => {
+    expect(examCardOf(state, at('2026-12-18T13:00:00Z'), at(now))).toBe(card);
 });
