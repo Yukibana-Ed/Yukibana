@@ -7,7 +7,7 @@
   import InlineEdit from '#lib/InlineEdit.svelte';
   import Empty from '#lib/Empty.svelte';
   import CodeBlock from '#lib/CodeBlock.svelte';
-  import { kb, when } from '#lib/format.ts';
+  import { kb, when, whenFull } from '#lib/format.ts';
   import { viewer } from '#lib/viewer.svelte.ts';
   import { local } from '#lib/wall-time.ts';
   import { ideUrl } from '#lib/ide.ts';
@@ -22,7 +22,6 @@
   import { handInsOf } from '#lib/hand-ins.ts';
   import HandInsTable from '#lib/hand-ins/HandInsTable.svelte';
   import ExamStatusChip from '#lib/exams/ExamStatusChip.svelte';
-  import StudentExams from '#lib/exams/StudentExams.svelte';
   import ExamFields from '#lib/exams/ExamFields.svelte';
   import ExamActions from '#lib/exams/ExamActions.svelte';
   import ReadyBanner from '#lib/exams/ReadyBanner.svelte';
@@ -54,7 +53,20 @@
     ['deadline', 'Deadline', p.deadline],
     ['closes_at', 'Closes', p.closes_at],
   ] as const);
-  const pastDeadline = $derived(p.deadline !== null && new Date(p.deadline).getTime() <= Date.now());
+  // A student's own times in their exam (start shift and extra time included), while it is upcoming or running for
+  // them; the project's dates are someone else's. The page shows these instead, wherever it shows the dates to them.
+  const mine = $derived(data.myExam);
+  const shownTimes = $derived(
+    mine === null
+      ? times
+      : ([
+          ['available_after', 'Starts', new Date(mine.start)],
+          ['deadline', 'Your deadline', new Date(mine.deadline)],
+          ['closes_at', 'Closes', new Date(mine.closesAt)],
+        ] as const),
+  );
+  const deadline = $derived(mine === null ? p.deadline : new Date(mine.deadline));
+  const pastDeadline = $derived(deadline !== null && new Date(deadline).getTime() <= Date.now());
   // The exam, for staff while exams are on; null when the project is no exam. Its dates are the project's, and once it
   // is closed they say when it ran and no longer change (the database refuses), so the page offers no way to.
   const x = $derived(data.exam);
@@ -259,12 +271,15 @@ jobs:
           deadline and close; each student's own times are on the Exam tab, under Participants.
         </Hint>
       {/if}
+      {#if mine !== null}
+        <Hint label="your times">Your own times for this exam, with any extra time you were given. Work submitted after your deadline is marked late; after the close it is refused.</Hint>
+      {/if}
     </h2>
     <div class="stats">
-      {#each times as [name, label, at] (name)}
+      {#each shownTimes as [name, label, at] (name)}
         {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
         <div>
-          <strong>
+          <strong title={at === null ? undefined : whenFull(at, viewer.zone)}>
             {#if datesEditable}
               <InlineEdit label={label.toLowerCase()} type="datetime-local" value={local(at, viewer.zone)} action={actionIn('overview', 'update')} fields={(typed) => updateFields({ [name]: typed })}>{shown}</InlineEdit>
             {:else}{shown}{/if}
@@ -291,13 +306,6 @@ jobs:
       {:else}
         <HandInsTable {lines} releases={data.allReleases} slug={p.slug} triggers={x !== null} />
       {/if}
-    </section>
-  {/if}
-
-  {#if !data.staff && data.myExams.length > 0}
-    <section>
-      <h2>Exams</h2>
-      <StudentExams exams={data.myExams} />
     </section>
   {/if}
 

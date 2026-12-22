@@ -125,8 +125,9 @@ function ids(params: { edition: string; project: string }): { edition: EditionId
  *  owner needs to choose a repository. While exams are on, staff also get
  *  the project's exam (`exam`, null when it is no exam) with every student
  *  of the edition and where they stand in it (`examStudents`), and a
- *  student the exam when it is upcoming or running for them (`myExams`, at
- *  most one); null and empty while exams are off. In an exam project, a
+ *  student their own times in it while it is upcoming or running for them
+ *  (`myExam`, from `app.my_exams`: start shift and extra time included;
+ *  null otherwise); null while exams are off. In an exam project, a
  *  submission is late against its author's own deadline.
  *  GitHub is not asked here: the page
  *  asks `/auth/github/repositories` itself, once a repository is wanted, so
@@ -228,7 +229,7 @@ export const load: PageServerLoad = async event => {
             const examsEnabled = ctx.config.examsEnabled;
             const exam = examsEnabled && staff ? await staffExam(tx, project) : null;
             const examStudentRows = exam !== null ? await examStudents(tx, edition, project) : [];
-            const myExams = examsEnabled && !staff ? (await myExamRows(tx)).filter(x => x.projectId === project) : [];
+            const myExam = examsEnabled && !staff ? ((await myExamRows(tx)).find(x => x.projectId === project) ?? null) : null;
             return {
                 project: p,
                 staff,
@@ -243,7 +244,7 @@ export const load: PageServerLoad = async event => {
                 examsEnabled,
                 exam,
                 examStudents: examStudentRows,
-                myExams,
+                myExam,
             };
         });
         const { link, ...rest } = page;
