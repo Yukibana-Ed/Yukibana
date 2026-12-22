@@ -10,8 +10,8 @@
   import Hint from '../Hint.svelte';
 
   /** A student's upcoming and running exams (`app.my_exams`, times their own, extra time included), above their
-   *  projects: before the start, the time and a countdown; from the start, once staff have armed it, "Running" with
-   *  their own deadline, Open in Yukibana and the download; at the start without arming, "Waiting for the teacher".
+   *  projects: before the start, the time and a countdown; from the start, once staff have marked it ready, "Running" with
+   *  their own deadline, Open in Yukibana and the download; at the start without marking it ready, "Waiting for the teacher".
    *
    *  The clock ticks every second while an exam is listed, and when it crosses a start or a close the page loads again,
    *  so the buttons appear when the exam starts, not when somebody reloads (the database's signals, #lib/live, cover
@@ -35,7 +35,7 @@
   });
 
   const at = (iso: string) => new Date(iso);
-  const stateOf = (e: ExamJson): SittingState => sittingStateOf({ armed: e.armed, start: at(e.start), closesAt: at(e.closesAt) }, now);
+  const stateOf = (e: ExamJson): SittingState => sittingStateOf({ ready: e.ready, start: at(e.start), closesAt: at(e.closesAt) }, now);
 
   // Each exam's state at the last tick, kept outside Svelte's reactivity: the page reloads when one changes under the
   // same clock, which is the clock crossing a start or a close. It once compared against a state taken with a fresh

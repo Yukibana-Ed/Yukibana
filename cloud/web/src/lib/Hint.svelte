@@ -8,7 +8,7 @@
    *
    *  The text is a popover in the browser's top layer, so a table's scrolling box does not clip it, placed above the
    *  "?" (below when there is no room), and it describes the button for screen readers. `label` names what it explains
-   *  ("arming"), for the button's accessible name. */
+   *  ("marking it ready"), for the button's accessible name. */
   let { label, children }: { label: string; children: Snippet } = $props();
 
   const id = $props.id();

@@ -7,12 +7,12 @@
   import { inWords } from '../exam-times';
   import { actionIn } from '../tabs';
 
-  /** The banner at the head of a project's Exam tab while the exam is not armed, with the Arm button: arming is the one step an exam cannot
+  /** The banner at the head of a project's Exam tab while the exam is not ready, with the Arm button: marking it ready is the one step an exam cannot
    *  run without, and it used to be a button among others that said nothing of that.
    *
    *  - `start`: the exam's start; from then on students are waiting, and the banner says so.
-   *  - `release`: the label of the release arming would pin ('' for an unlabelled one), or null when the project has
-   *    none, when arming is refused and the banner sends staff to publish one (`releasesHref`).
+   *  - `release`: the label of the release marking it ready would pin ('' for an unlabelled one), or null when the project has
+   *    none, when marking it ready is refused and the banner sends staff to publish one (`releasesHref`).
    *  - `now`: the page's clock. */
   let {
     title,
@@ -31,18 +31,18 @@
   <div class="body">
     <p>
       {#if left <= 0}
-        <b>Students are waiting.</b> The exam was due to start {when(start, viewer.zone)}; arm it to let them in.
+        <b>Students are waiting.</b> The exam was due to start {when(start, viewer.zone)}; mark it ready to let them in.
       {:else}
-        <b>Not armed yet.</b> Students can't open this exam until you arm it{left < 2 * 3_600_000 ? ` (it starts in ${inWords(left)})` : ''}.
+        <b>Not ready yet.</b> Students can't open this exam until you mark it ready{left < 2 * 3_600_000 ? ` (it starts in ${inWords(left)})` : ''}.
       {/if}
-      <Hint label="arming">
-        Arming locks in the release students get, {pinned || 'the newest release'}: releases published later don't change
+      <Hint label="marking it ready">
+        Marking it ready locks in the release students get, {pinned || 'the newest release'}: releases published later don't change
         it. Until then students see the exam listed but cannot download it, and from the start they see “waiting for the
         teacher”. Arm any time before the start; you can still change dates and participants afterwards.
       </Hint>
     </p>
     {#if release !== null}
-      <Confirm label="Arm" title="Arm “{title}”?" action={actionIn('exam', 'armExam')} fields={{}} primary>
+      <Confirm label="Arm" title="Arm “{title}”?" action={actionIn('exam', 'markReady')} fields={{}} primary>
         This locks in {pinned} for the exam. Students can download it from {when(start, viewer.zone)}. The release cannot be
         changed afterwards; a resit with a newer release is a new exam.
       </Confirm>

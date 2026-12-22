@@ -25,10 +25,10 @@ interface ProjectRow {
     deleted_on: Date | null;
     /** How many submissions it has, from everyone: what deleting it takes with it. Staff only; 0 for a student. */
     submissions: number;
-    /** The start of its exam that is running, else of its next upcoming one (armed or not, not closed, until the last
+    /** The start of its exam that is running, else of its next upcoming one (ready or not, not closed, until the last
      *  participant's close); null for none, for a student (who reads no exam), and while exams are off. */
     exam_start: Date | null;
-    /** Whether that exam is running: armed and started. */
+    /** Whether that exam is running: ready and started. */
     exam_running: boolean;
 }
 
@@ -92,7 +92,7 @@ export const load: PageServerLoad = async event => {
         -- The project's exam, named beside it in a staff list until its last participant's close, by its first
         -- participant's start. The exam policy shows a student none.
         left join lateral (
-          select w.first_start as start, (x.armed_at is not null and w.first_start <= now()) as running
+          select w.first_start as start, (x.ready_at is not null and w.first_start <= now()) as running
           from exam x
           cross join lateral (
             select p.available_after + coalesce(min(ep.start_shift), interval '0') as first_start,

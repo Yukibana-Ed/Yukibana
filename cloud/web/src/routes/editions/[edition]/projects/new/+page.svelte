@@ -150,8 +150,8 @@
         <input class="yk-check" type="checkbox" name="exam" bind:checked={exam} />
         This is an exam
         <Hint label="an exam project">
-          Students see an exam only as participants, once you arm it, and only between their own start and close. Every
-          student of the edition starts as a participant; the project's Exam tab adjusts that, and arms it.
+          Students see an exam only as participants, once you mark it ready, and only between their own start and close. Every
+          student of the edition starts as a participant; the project's Exam tab adjusts that, and marks it ready.
         </Hint>
       </label>
       {#if exam}<ExamFields exam={null} />{/if}
@@ -184,6 +184,6 @@
     {/if}
   </form>
   <p class="note">
-    {exam ? 'An exam opens to its participants once you arm it, from its project’s Exam tab.' : 'A project starts as a draft: students see it once you set its dates on its page.'}
+    {exam ? 'An exam opens to its participants once you mark it ready, from its project’s Exam tab.' : 'A project starts as a draft: students see it once you set its dates on its page.'}
   </p>
 </section>

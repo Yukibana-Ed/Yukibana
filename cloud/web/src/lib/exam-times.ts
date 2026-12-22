@@ -5,7 +5,7 @@
  *  a page can import it without shipping the contract's schema to the
  *  browser (#lib/exams holds that side).
  *
- *  Only what a teacher did is stored (`armed_at`, `closed_at`); upcoming,
+ *  Only what a teacher did is stored (`ready_at`, `closed_at`); upcoming,
  *  running and ended follow from the time, here as in the database
  *  (20261217090000_exams.sql), so moving a date moves everything with it.
  */
@@ -25,9 +25,9 @@ export const DEFAULT_WARNINGS_MIN: readonly number[] = [15, 5, 1];
  *  minutes, as `app.create_exam` defaults it, for a slow upload. */
 export const CLOSE_GRACE_MS = 5 * 60_000;
 
-/** How long before an exam's start staff are warned that it is not armed:
+/** How long before an exam's start staff are warned that it is not ready:
  *  from then on, forgetting is a room of students waiting. */
-export const ARM_WARNING_MS = 60 * 60_000;
+export const READY_WARNING_MS = 60 * 60_000;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -35,17 +35,17 @@ const DAY = 24 * HOUR;
 
 /** An exam's status as staff see it, one word each:
  *  - `closed`: staff closed it; nothing runs or changes any more.
- *  - `draft`: not armed, whatever the time (participants see "waiting for
+ *  - `draft`: not ready, whatever the time (participants see "waiting for
  *    the teacher" from the start on).
- *  - `armed`: armed, before the start.
- *  - `running`: armed, from the start until the last participant's close.
- *  - `ended`: armed, after the last participant's close, not yet closed. */
-export type ExamStatus = 'draft' | 'armed' | 'running' | 'ended' | 'closed';
+ *  - `ready`: ready, before the start.
+ *  - `running`: ready, from the start until the last participant's close.
+ *  - `ended`: ready, after the last participant's close, not yet closed. */
+export type ExamStatus = 'draft' | 'ready' | 'running' | 'ended' | 'closed';
 
 /** What `examStatusOf` reads of an exam. */
 export interface ExamClock {
-    /** When it was armed; null while it is not. */
-    readonly armedAt: Date | null;
+    /** When it was marked ready; null while it is not. */
+    readonly readyAt: Date | null;
     /** When staff closed it; null while they have not. */
     readonly closedAt: Date | null;
     /** When it starts for the first participant: the exam's start, moved
@@ -60,9 +60,9 @@ export interface ExamClock {
 /** Returns `e`'s status at `now` (see `ExamStatus`). */
 export function examStatusOf(e: ExamClock, now: Date): ExamStatus {
     if (e.closedAt !== null) return 'closed';
-    if (e.armedAt === null) return 'draft';
+    if (e.readyAt === null) return 'draft';
     const t = now.getTime();
-    if (t < new Date(e.start).getTime()) return 'armed';
+    if (t < new Date(e.start).getTime()) return 'ready';
     if (t < new Date(e.lastClosesAt).getTime()) return 'running';
     return 'ended';
 }
@@ -83,7 +83,7 @@ export function inWords(ms: number): string {
 }
 
 /** The Overview's status line for `e` at `now`: "Upcoming · starts in 2 h",
- *  "Not armed · starts in 20 min", "Running · ends in 45 min", "Ended",
+ *  "Not ready · starts in 20 min", "Running · ends in 45 min", "Ended",
  *  "Closed". `deadline` is the exam's own (participants with extra time
  *  end later, which the Participants tab shows). */
 export function statusLine(e: ExamClock & { readonly deadline: Date }, now: Date): string {
@@ -96,18 +96,18 @@ export function statusLine(e: ExamClock & { readonly deadline: Date }, now: Date
             return 'Ended · close it to stop all changes';
         case 'running':
             return until(e.deadline) > 0 ? `Running · deadline in ${inWords(until(e.deadline))}` : 'Running · past the deadline, until the last close';
-        case 'armed':
+        case 'ready':
             return `Upcoming · starts in ${inWords(until(e.start))}`;
         case 'draft':
-            return until(e.start) > 0 ? `Not armed · starts in ${inWords(until(e.start))}` : 'Not armed · participants are waiting for the teacher';
+            return until(e.start) > 0 ? `Not ready · starts in ${inWords(until(e.start))}` : 'Not ready · participants are waiting for the teacher';
     }
 }
 
-/** Returns whether staff should be warned that `e` is not armed: not
- *  closed, not armed, and starting within `ARM_WARNING_MS` of `now` or
+/** Returns whether staff should be warned that `e` is not ready: not
+ *  closed, not ready, and starting within `READY_WARNING_MS` of `now` or
  *  already started. */
-export function needsArming(e: ExamClock, now: Date): boolean {
-    return e.closedAt === null && e.armedAt === null && new Date(e.start).getTime() - now.getTime() < ARM_WARNING_MS;
+export function needsMarkingReady(e: ExamClock, now: Date): boolean {
+    return e.closedAt === null && e.readyAt === null && new Date(e.start).getTime() - now.getTime() < READY_WARNING_MS;
 }
 
 /** An exam's three times. */
@@ -184,18 +184,18 @@ export function countdown(ms: number): string {
 
 /** Where a student stands with one of their exams at `now`:
  *  - `upcoming`: before their start;
- *  - `waiting`: their start has come and staff have not armed it
+ *  - `waiting`: their start has come and staff have not marked it ready
  *    ("Waiting for the teacher");
- *  - `running`: armed, from their start until their own close;
+ *  - `running`: ready, from their start until their own close;
  *  - `over`: past their own close (the list drops it at its next load). */
 export type SittingState = 'upcoming' | 'waiting' | 'running' | 'over';
 
 /** Returns `e`'s state for the student whose times these are, at `now`.
  *  The server's `running` is the same rule at the moment it answered; this
  *  follows the clock between loads. */
-export function sittingStateOf(e: { readonly armed: boolean; readonly start: Date; readonly closesAt: Date }, now: Date): SittingState {
+export function sittingStateOf(e: { readonly ready: boolean; readonly start: Date; readonly closesAt: Date }, now: Date): SittingState {
     const t = now.getTime();
     if (t >= new Date(e.closesAt).getTime()) return 'over';
     if (t < new Date(e.start).getTime()) return 'upcoming';
-    return e.armed ? 'running' : 'waiting';
+    return e.ready ? 'running' : 'waiting';
 }

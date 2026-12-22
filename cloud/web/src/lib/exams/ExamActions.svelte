@@ -5,7 +5,7 @@
   import type { ExamStatus } from '../exam-times';
 
   /** What staff can do to an exam that is not closed, on its Overview, one row each: a short title, a "?" that says
-   *  what it does, and its control. Arming is not here: the banner above the tabs asks for it while it is needed.
+   *  what it does, and its control. Marking it ready is not here: the banner above the tabs asks for it while it is needed.
    *
    *  - Start now and Delay by… shift all three times by the same amount (#lib/server/exams `shiftExam`), so the exam
    *    keeps its length; Start now only before the start.

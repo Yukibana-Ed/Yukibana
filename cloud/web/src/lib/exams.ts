@@ -35,7 +35,7 @@ export interface ExamSettingsRow {
     readonly warn_before: readonly number[];
     readonly telemetry: boolean;
     readonly websocket_url: string | null;
-    readonly armed: boolean;
+    readonly ready: boolean;
 }
 
 /** The ways `examSettingsOf` can fail: the database answered something the

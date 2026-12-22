@@ -8,17 +8,17 @@
 -- (A first version of this migration, never deployed, had several exams per project, each with its own id, title and
 -- dates, and an overlap check to keep a student out of two at once. It was rewritten in place, plan R7.)
 --
--- Only what a teacher did is stored: `armed_at`, `closed_at`. Whether an exam is upcoming, running or over follows
+-- Only what a teacher did is stored: `ready_at`, `closed_at`. Whether an exam is upcoming, running or over follows
 -- from the time, as lateness already does (20261007120000), so that moving a date moves everything with it.
 --
 -- What a project with an exam means for its students, and why it is decided here. The project's plain window rule no
--- longer applies to them: they see it, download its starter and submit only as participants of the armed, not closed
--- exam, within their own window (the project's, moved by their start shift and lengthened by their extra time).
--- Without that, every student of the edition would see an exam project as soon as its window opened, armed or not,
+-- longer applies to them: they see it, download its starter and submit only as participants of the exam, once it is
+-- ready and while it is not closed, within their own window (the project's, moved by their start shift and lengthened by their extra time).
+-- Without that, every student of the edition would see an exam project as soon as its window opened, ready or not,
 -- participant or not. The IDE's routes do not change (`/api/projects/:id/starter`, `/api/projects/:id/submissions`):
 -- `app.project_open`, `app.can_submit`, `app.current_starter`, `app.current_release`, `app.release_starter`,
 -- `app.deadline_of` and `app.submit_refusal` follow the exam. During it a participant downloads the release pinned
--- when it was armed, not the newest (a push during the exam never changes what they get). A project without an exam
+-- when it was marked ready, not the newest (a push during the exam never changes what they get). A project without an exam
 -- is exactly as before.
 --
 -- Which starter a student gets is decided in `app.current_starter` (and its twins, which must agree with it) from
@@ -29,9 +29,9 @@
 -- directly under its policy. The trigger `project_exam_dates` makes both obey the same rules (refused once the exam is
 -- closed, all three dates required and in order) and tell the IDE (every participant's revision moves).
 --
--- Archiving (decided 2026-12-17): a project cannot be archived while its exam is armed and not closed; staff close it
--- first. An archived project's exam counts for nobody (no listing, no download, no submission) and cannot be armed;
--- restoring brings it back as it was, and the purge deletes it with the project. Arming needs a release to pin
+-- Archiving (decided 2026-12-17): a project cannot be archived while its exam is ready and not closed; staff close it
+-- first. An archived project's exam counts for nobody (no listing, no download, no submission) and cannot be marked ready;
+-- restoring brings it back as it was, and the purge deletes it with the project. Marking it ready needs a release to pin
 -- (decided 2026-12-17): without one it is refused.
 --
 -- The collector's columns (`session_ref`, `websocket_url`, `dashboard_url`) and the archive's (`archive_key`,
@@ -55,14 +55,14 @@ create table public.exam (
   -- Seconds before the deadline at which the IDE warns. Empty means no warnings.
   warn_before    bigint[] not null default '{900,300,60}'
     check (0 < all (warn_before) and array_position(warn_before, null) is null),
-  -- The release students download, pinned by `app.arm_exam` and never changed after.
+  -- The release students download, pinned by `app.mark_exam_ready` and never changed after.
   release_id     uuid,
-  armed_at       timestamptz,
+  ready_at       timestamptz,
   closed_at      timestamptz,
   -- Counts every change to the exam, its dates or its participants; each participant's `revision` is the value of the
   -- last change that touched them, which is the settings' `revision` (design, contract 1).
   revision       bigint not null default 0,
-  -- From the collector, at arming with telemetry (phase 3).
+  -- From the collector, when it is marked ready with telemetry (phase 3).
   session_ref    text,
   websocket_url  text,
   dashboard_url  text,
@@ -71,8 +71,8 @@ create table public.exam (
   archive_sha256 bytea check (octet_length(archive_sha256) = 32),
   created_by     uuid not null references public.app_user (user_id) on delete restrict,
   created_at     timestamptz not null default now(),
-  -- Armed means pinned, and the other way round.
-  constraint exam_armed_pins check ((armed_at is null) = (release_id is null)),
+  -- Ready means pinned, and the other way round.
+  constraint exam_ready_pins check ((ready_at is null) = (release_id is null)),
   -- Cascade: an exam belongs to its project, and goes when the project is deleted.
   foreign key (edition_id, project_id) references public.project (edition_id, project_id) on delete cascade,
   -- The pinned release is one of the exam's own project. No action rather than restrict: deleting the project
@@ -193,7 +193,7 @@ revoke execute on function app.exam_window_for(uuid, uuid) from public, anon;
 grant execute on function app.exam_window_for(uuid, uuid) to authenticated;
 
 -- Returns whether the exam of `project` runs for the caller now: they are a student of the edition and a participant,
--- the exam is armed and not closed, the project is not archived, and now is in their own window, from their start to
+-- the exam is ready and not closed, the project is not archived, and now is in their own window, from their start to
 -- their close. False for a project without an exam. The one definition of "running"; everything that lets a student
 -- at an exam project asks it.
 --
@@ -212,7 +212,7 @@ as $$
     join public.project p on p.project_id = e.project_id
     cross join lateral app.exam_window_for(e.project_id, (select auth.uid())) w
     where e.project_id = running_exam.project
-      and e.armed_at is not null
+      and e.ready_at is not null
       and e.closed_at is null
       and p.archived_at is null
       and app.role_in(e.edition_id) = 'student'
@@ -261,7 +261,7 @@ as $$
 $$;
 
 -- The starter a student may download now. Staff always get the newest. For a project with an exam, a student gets
--- the release pinned when it was armed, and only while the exam runs for them, whatever has been published since;
+-- the release pinned when it was marked ready, and only while the exam runs for them, whatever has been published since;
 -- for any other project, as in 20261203090000, the newest while it is open to them. The one place that decides which
 -- starter a student gets.
 create or replace function app.current_starter(project uuid)
@@ -356,7 +356,7 @@ as $$
 $$;
 
 -- As in 20261203090000, with exams. For a project with an exam a student is told about the exam, never the project's
--- own window: nothing while it runs for them; 'not_open' at their own start while it is upcoming or not yet armed;
+-- own window: nothing while it runs for them; 'not_open' at their own start while it is upcoming or not yet ready;
 -- 'closed' at their own close (or when staff closed it) once it is over; 'not_open' with no date for a student who is
 -- not a participant, as for a draft. The reasons stay the three the Worker knows.
 create or replace function app.submit_refusal(project uuid)
@@ -569,8 +569,8 @@ grant execute on function app.create_exam(uuid, timestamptz, timestamptz, timest
 -- and "Start now" or "Delay by" are this with shifted dates. Allowed while it runs (delays and extensions reach the
 -- IDE through the settings' `revision`). `closes_at` null means the deadline plus five minutes, as at creation.
 --
--- Requires: may manage, else 42501; not closed, else 23514; `telemetry` unchanged once armed (the collector session
--- is made at arming), else 23514; the dates in order, else 23514 (`project_exam_dates`).
+-- Requires: may manage, else 42501; not closed, else 23514; `telemetry` unchanged once ready (the collector session
+-- is made when it is marked ready), else 23514; the dates in order, else 23514 (`project_exam_dates`).
 create or replace function app.edit_exam(
   project uuid, start timestamptz, deadline timestamptz, closes_at timestamptz,
   telemetry boolean, auto_submit boolean, warn_before bigint[]
@@ -589,8 +589,8 @@ begin
   if x.closed_at is not null then
     raise exception 'This exam is closed; it can no longer be changed.' using errcode = '23514';
   end if;
-  if x.armed_at is not null and x.telemetry is distinct from edit_exam.telemetry then
-    raise exception 'Telemetry is decided before arming; this exam is armed.' using errcode = '23514';
+  if x.ready_at is not null and x.telemetry is distinct from edit_exam.telemetry then
+    raise exception 'Telemetry is decided before the exam is marked ready, and this one is.' using errcode = '23514';
   end if;
   update public.project pr
   set available_after = edit_exam.start, deadline = edit_exam.deadline,
@@ -677,13 +677,13 @@ $$;
 revoke execute on function app.remove_participant(uuid, uuid) from public, anon;
 grant execute on function app.remove_participant(uuid, uuid) to authenticated;
 
--- Staff arm the exam of `project`: pin the project's newest release, which is what participants download from their
--- start on. Idempotent: arming an armed exam returns the release it pinned and changes nothing. Arming after the start
+-- Staff mark the exam of `project` ready: pin the project's newest release, which is what participants download from their
+-- start on. Idempotent: marking a ready exam ready returns the release it pinned and changes nothing. Marking it ready after the start
 -- is allowed (participants were "waiting for the teacher"). Returns the pinned release.
 --
 -- Requires: may manage, else 42501; not closed, else 23514; the project not archived, else 23514; a release to pin,
 -- else 23514.
-create or replace function app.arm_exam(project uuid)
+create or replace function app.mark_exam_ready(project uuid)
 returns uuid
 language plpgsql
 security definer
@@ -695,34 +695,34 @@ declare
   rid uuid;
   rev bigint;
 begin
-  p := app.lock_exam_project(arm_exam.project);
-  select * into x from public.exam e where e.project_id = arm_exam.project;
-  if x.armed_at is not null then
+  p := app.lock_exam_project(mark_exam_ready.project);
+  select * into x from public.exam e where e.project_id = mark_exam_ready.project;
+  if x.ready_at is not null then
     return x.release_id;
   end if;
   if x.closed_at is not null then
-    raise exception 'This exam is closed; it can no longer be armed.' using errcode = '23514';
+    raise exception 'This exam is closed; it can no longer be marked ready.' using errcode = '23514';
   end if;
   if p.archived_at is not null then
-    raise exception 'This project is archived; restore it before arming its exam.' using errcode = '23514';
+    raise exception 'This project is archived; restore it before marking its exam ready.' using errcode = '23514';
   end if;
   select r.release_id into rid from public.project_release r where r.project_id = p.project_id order by r.seq desc limit 1;
   if rid is null then
-    raise exception 'This project has no release yet; publish one before arming the exam.' using errcode = '23514';
+    raise exception 'This project has no release yet; publish one before marking the exam ready.' using errcode = '23514';
   end if;
-  update public.exam e set armed_at = now(), release_id = rid, revision = e.revision + 1
+  update public.exam e set ready_at = now(), release_id = rid, revision = e.revision + 1
   where e.project_id = x.project_id returning e.revision into rev;
   update public.exam_participant ep set revision = rev where ep.project_id = x.project_id;
-  perform app.audit('arm_exam', jsonb_build_object('project_id', x.project_id, 'release_id', rid));
+  perform app.audit('mark_exam_ready', jsonb_build_object('project_id', x.project_id, 'release_id', rid));
   return rid;
 end
 $$;
-revoke execute on function app.arm_exam(uuid) from public, anon;
-grant execute on function app.arm_exam(uuid) to authenticated;
+revoke execute on function app.mark_exam_ready(uuid) from public, anon;
+grant execute on function app.mark_exam_ready(uuid) to authenticated;
 
 -- Staff close the exam of `project`: from now on it runs for nobody, whatever its dates, and neither it nor its dates
 -- change any more. Closing a closed exam keeps when it was first closed and writes nothing. An exam that was never
--- armed can be closed too, which is how one is called off once deleting is no longer the right word.
+-- marked ready can be closed too, which is how one is called off once deleting is no longer the right word.
 --
 -- Requires: may manage, else 42501.
 create or replace function app.close_exam(project uuid)
@@ -747,11 +747,11 @@ $$;
 revoke execute on function app.close_exam(uuid) from public, anon;
 grant execute on function app.close_exam(uuid) to authenticated;
 
--- Staff turn `project` back into an ordinary project, while its exam was never armed: the exam and its participants
+-- Staff turn `project` back into an ordinary project, while its exam was never marked ready: the exam and its participants
 -- go, the project and its window stay, and from then on the window alone decides who sees it, as for any project.
--- An armed exam has been downloaded and may have submissions: it is closed, never deleted.
+-- A ready exam has been downloaded and may have submissions: it is closed, never deleted.
 --
--- Requires: may manage, else 42501; not armed, else 23514.
+-- Requires: may manage, else 42501; not ready, else 23514.
 create or replace function app.delete_exam(project uuid)
 returns void
 language plpgsql
@@ -763,8 +763,8 @@ declare
 begin
   perform app.lock_exam_project(delete_exam.project);
   select * into x from public.exam e where e.project_id = delete_exam.project;
-  if x.armed_at is not null then
-    raise exception 'This exam is armed; close it instead of deleting it.' using errcode = '23514';
+  if x.ready_at is not null then
+    raise exception 'This exam is ready; close it instead of deleting it.' using errcode = '23514';
   end if;
   delete from public.exam e where e.project_id = delete_exam.project;
   perform app.audit('delete_exam', jsonb_build_object('project_id', x.project_id));
@@ -775,13 +775,13 @@ grant execute on function app.delete_exam(uuid) to authenticated;
 
 -- The caller's upcoming and running exams (`GET /api/exams`): those they take part in as a student of the edition,
 -- not closed, not of an archived project, from `app.exam_notice()` before their start until their own close. Times
--- are the caller's own. `armed` false at or after the start is "waiting for the teacher"; `running` is what
+-- are the caller's own. `ready` false at or after the start is "waiting for the teacher"; `running` is what
 -- `app.running_exam` says. The project's id, slug and title and the times only, which the student sees anyway once
 -- it starts.
 create or replace function app.my_exams()
 returns table (
   project_id uuid, edition_id uuid, project_slug text, title text,
-  start timestamptz, deadline timestamptz, closes_at timestamptz, armed boolean, running boolean
+  start timestamptz, deadline timestamptz, closes_at timestamptz, ready boolean, running boolean
 )
 language sql
 stable
@@ -789,8 +789,8 @@ security definer
 set search_path = ''
 as $$
   select e.project_id, e.edition_id, p.slug, p.title, w.start, w.deadline, w.closes_at,
-         e.armed_at is not null,
-         e.armed_at is not null and w.start <= now()
+         e.ready_at is not null,
+         e.ready_at is not null and w.start <= now()
   from public.exam_participant ep
   join public.exam e on e.project_id = ep.project_id
   join public.project p on p.project_id = e.project_id
@@ -811,13 +811,13 @@ grant execute on function app.my_exams() to authenticated;
 -- and `app.exam_notice()` before their start has come, also after the exam ended, so the IDE learns that it did. No
 -- row otherwise. Times are the caller's own; once staff closed the exam, the deadline and close are capped at that
 -- moment, so an IDE that knows nothing of closing stops there. `websocket_url` is the collector's student endpoint,
--- null without telemetry or before arming. `refresh_after_sec` is how often the IDE polls (polling is how delays
+-- null without telemetry or before it is marked ready. `refresh_after_sec` is how often the IDE polls (polling is how delays
 -- and extensions reach it).
 create or replace function app.exam_settings_for(project uuid)
 returns table (
   project_id uuid, title text, revision bigint, server_time timestamptz, refresh_after_sec integer,
   start timestamptz, deadline timestamptz, closes_at timestamptz,
-  auto_submit boolean, warn_before bigint[], telemetry boolean, websocket_url text, armed boolean
+  auto_submit boolean, warn_before bigint[], telemetry boolean, websocket_url text, ready boolean
 )
 language sql
 stable
@@ -829,8 +829,8 @@ as $$
          case when e.closed_at is null then w.deadline else least(w.deadline, e.closed_at) end,
          case when e.closed_at is null then w.closes_at else least(w.closes_at, e.closed_at) end,
          e.auto_submit, e.warn_before, e.telemetry,
-         case when e.telemetry and e.armed_at is not null then e.websocket_url end,
-         e.armed_at is not null
+         case when e.telemetry and e.ready_at is not null then e.websocket_url end,
+         e.ready_at is not null
   from public.exam e
   join public.exam_participant ep on ep.project_id = e.project_id and ep.user_id = (select auth.uid())
   join public.project p on p.project_id = e.project_id
@@ -843,9 +843,9 @@ $$;
 revoke execute on function app.exam_settings_for(uuid) from public, anon;
 grant execute on function app.exam_settings_for(uuid) to authenticated;
 
--- As in 20261203090000, and refused while the project's exam is armed and not closed (decided 2026-12-17): archiving
+-- As in 20261203090000, and refused while the project's exam is ready and not closed (decided 2026-12-17): archiving
 -- hides a project from its students, and an exam they are sitting or about to sit must not vanish under them. Staff
--- close the exam first. The project row is locked first, as every exam write locks it, so the exam cannot be armed
+-- close the exam first. The project row is locked first, as every exam write locks it, so the exam cannot be marked ready
 -- between the question and the archiving.
 create or replace function app.archive_project(project uuid, archived boolean)
 returns void
@@ -862,9 +862,9 @@ begin
   end if;
   if archive_project.archived and exists (
     select 1 from public.exam e
-    where e.project_id = archive_project.project and e.armed_at is not null and e.closed_at is null
+    where e.project_id = archive_project.project and e.ready_at is not null and e.closed_at is null
   ) then
-    raise exception 'This project has an armed exam that is not closed; close the exam before archiving the project.' using errcode = '23514';
+    raise exception 'This project has a ready exam that is not closed; close the exam before archiving the project.' using errcode = '23514';
   end if;
   update public.project p
   set archived_at = case when archive_project.archived then coalesce(p.archived_at, now()) end

@@ -5,7 +5,7 @@
    *  Undo needs the cloud to keep deleted rows (soft delete), which it does not yet, so nothing offers it today.
    *
    *  The dialog's form posts to `action` with `fields`, as the button would have; Cancel closes it without posting
-   *  (`formmethod="dialog"`). `primary`: the button is the page's main action (arming an exam), drawn as one, and the
+   *  (`formmethod="dialog"`). `primary`: the button is the page's main action (marking an exam ready), drawn as one, and the
    *  dialog's button too; otherwise both say that something goes. */
   let {
     label,

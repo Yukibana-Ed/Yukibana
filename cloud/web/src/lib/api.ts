@@ -121,16 +121,16 @@ export interface ExamJson {
     readonly projectSlug: string;
     /** The project's title, which is the exam's. */
     readonly title: string;
-    /** From when the caller may download and work, once the exam is armed. */
+    /** From when the caller may download and work, once the exam is ready. */
     readonly start: string;
     /** When the caller's work is due; a submission after it is late. */
     readonly deadline: string;
     /** After it the caller's submissions are refused. */
     readonly closesAt: string;
-    /** `true` iff staff have armed it (pinned the release). Not armed at or
+    /** `true` iff staff have marked it ready (pinned the release). Not ready at or
      *  after `start` is "waiting for the teacher". */
-    readonly armed: boolean;
-    /** `true` iff it runs for the caller now: armed and started (and, by
+    readonly ready: boolean;
+    /** `true` iff it runs for the caller now: ready and started (and, by
      *  being listed, not past `closesAt`). */
     readonly running: boolean;
 }

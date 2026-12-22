@@ -13,7 +13,7 @@ The words below are used the same way in the registry, the IDE and the telemetry
 | Word | Meaning |
 | --- | --- |
 | **Exam** (registry) | A project sat as an exam: its participants, settings and state. A project has at most one, identified by the project's id; its title and its dates (start, deadline, close) are the project's. |
-| **Exam session** (telemetry server) | What the telemetry server holds for one exam: roster, public key, times, journals. Created when the exam is armed. |
+| **Exam session** (telemetry server) | What the telemetry server holds for one exam: roster, public key, times, journals. Created when the exam is marked ready. |
 | **Student session** (telemetry server) | One IDE connection's resumable journal, as in the hub protocol today (`Hello.sessionId`, `Welcome.sessionId`). An exam session holds many. |
 | **Collector** | The telemetry server: management API, student and teacher WebSockets, dashboard. |
 | **Tenant** | An institution using the collector, identified by its API key. |
@@ -179,12 +179,12 @@ project ──○ exam ──< exam_participant
 submission.trigger
 ```
 
-- **`exam`**, keyed by `project_id` (no id, title or dates of its own): `release_id` (pinned when armed; a push during the exam never changes what students download); `telemetry` (bool), `auto_submit` (bool), `warn_before` (seconds); state `armed_at`, `closed_at`; `revision`; from the collector `session_ref`, `websocket_url`, `dashboard_url`; later `archive_key`, `archive_sha256`; `created_by`, `created_at`. When exams become a kind of project, these columns move into `project`.
+- **`exam`**, keyed by `project_id` (no id, title or dates of its own): `release_id` (pinned when the exam is marked ready; a push during the exam never changes what students download); `telemetry` (bool), `auto_submit` (bool), `warn_before` (seconds); state `ready_at`, `closed_at`; `revision`; from the collector `session_ref`, `websocket_url`, `dashboard_url`; later `archive_key`, `archive_sha256`; `created_by`, `created_at`. When exams become a kind of project, these columns move into `project`.
 - **`exam_participant`**: `(project_id, user_id)`, `extra_time`, `start_shift`, `revision`. Filled with every student of the edition when the project is made an exam; staff remove some, add extra time (on the deadline and the close), or shift one student's whole window (start, deadline and close; open decision 9).
 - **`submission.trigger`** (`manual` | `auto`). A submission to a project that has an exam is a submission to that exam; nothing is stamped.
 - An exam always has its three dates, in order: making a project an exam writes them into its window, and a trigger on `project` refuses a missing date or a wrong order, and any move once the exam is closed, whichever way the dates change (the Exam tab or the project's own Settings form); every move bumps every participant's revision.
-- Only teacher actions are stored (`armed_at`, `closed_at`). "Upcoming", "running", "ended" follow from the time, as lateness already does.
-- Functions: `app.exam_window_for(project, user)` (a student's own times: the project's window moved by their shift, plus their extra time on the deadline and close); `app.running_exam(project)`. For a project with an exam, `project_open`, `can_submit`, `current_starter`, `current_release`, `release_starter`, `deadline_of` and `submit_refusal` follow the exam's rule only: a student sees, downloads and submits as a participant of the armed, not closed exam, within their own window, and downloads the pinned release. The project's plain window rule no longer applies to them. For any other project nothing changes. Writes (`app.create_exam`, `app.edit_exam`, `app.arm_exam`, `app.close_exam`, `app.delete_exam`, participants) take the project's id, are `security definer`, staff only, with an audit row each.
+- Only teacher actions are stored (`ready_at`, `closed_at`). "Upcoming", "running", "ended" follow from the time, as lateness already does.
+- Functions: `app.exam_window_for(project, user)` (a student's own times: the project's window moved by their shift, plus their extra time on the deadline and close); `app.running_exam(project)`. For a project with an exam, `project_open`, `can_submit`, `current_starter`, `current_release`, `release_starter`, `deadline_of` and `submit_refusal` follow the exam's rule only: a student sees, downloads and submits as a participant of the ready, not closed exam, within their own window, and downloads the pinned release. The project's plain window rule no longer applies to them. For any other project nothing changes. Writes (`app.create_exam`, `app.edit_exam`, `app.mark_exam_ready`, `app.close_exam`, `app.delete_exam`, participants) take the project's id, are `security definer`, staff only, with an audit row each.
 - Students read their own exam through a `security definer` function; the `exam` row (collector references, settings) is readable by staff only.
 
 The IDE's starter download and submission routes do not change: `/api/projects/:id/starter` and `/api/projects/:id/submissions` follow the exam through the functions above. The new IDE-facing routes are `GET /api/exams` (the student's upcoming and running exams, each by its project's id) and `GET /api/projects/:id/exam/settings` (bearer only: a cookie never yields a telemetry token).
@@ -193,7 +193,7 @@ The IDE's starter download and submission routes do not change: `/api/projects/:
 
 **Setup.** Staff make a project an exam from its Exam tab ("Make this an exam"), or with "This is an exam" on New project: start, deadline and close (the project's own dates, all three required), telemetry on/off, auto-submit, warnings. Participants default to the edition's students.
 
-**Arming** (before the start). The registry pins the release. With telemetry, it calls `POST /api/v1/sessions` with the roster (ids and names only), its public key, the times and the title, and stores `session_ref`, `websocket_url`, `dashboard_url`. Arming is idempotent. Until an exam is armed, participants see "waiting for the teacher" from the start time on, and staff see a warning.
+**Mark ready** (staff, before the start). The registry pins the release. With telemetry, it calls `POST /api/v1/sessions` with the roster (ids and names only), its public key, the times and the title, and stores `session_ref`, `websocket_url`, `dashboard_url`. Marking it ready is idempotent. Until an exam is ready, participants see "waiting for the teacher" from the start time on, and staff see a warning.
 
 **Changes.** Any change to the dates (from the Exam tab or the project's Settings), extra time, start shifts or participants bumps the affected students' `revision` and, with telemetry, sends `PATCH` (times, roster). Once the exam is closed its dates no longer change.
 
@@ -203,7 +203,7 @@ The IDE's starter download and submission routes do not change: `/api/projects/:
 
 **End.** At `endTime` the collector closes every connection with 4410, refuses new ones, and builds the archive. A student offline at the end shows as a gap (last acknowledged sequence number per student session in the manifest).
 
-**Close** (staff). Marks the exam closed, and fixes the project's dates. Later: fetch the archive into the registry's bucket (`exams/<project>/archive.tar.gz`, hash recorded), then `DELETE` on the collector; later still, export straight to long-term storage with a presigned URL given at export time (never at arming: it would have to outlive the exam).
+**Close** (staff). Marks the exam closed, and fixes the project's dates. Later: fetch the archive into the registry's bucket (`exams/<project>/archive.tar.gz`, hash recorded), then `DELETE` on the collector; later still, export straight to long-term storage with a presigned URL given at export time (never when it is marked ready: it would have to outlive the exam).
 
 **Dashboard.** "Open dashboard" on the project's Exam tab is a form: the registry mints a launch token for the staff member and redirects to `dashboardURL#token=…`.
 

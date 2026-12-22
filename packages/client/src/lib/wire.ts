@@ -135,15 +135,15 @@ export interface Exam {
     readonly projectSlug: string;
     /** The project's title, which is the exam's. */
     readonly title: string;
-    /** From when the caller may download and work, once the exam is armed. */
+    /** From when the caller may download and work, once the exam is ready. */
     readonly start: string;
     /** When the caller's work is due; a submission after it is late. */
     readonly deadline: string;
     /** After it the caller's submissions are refused. */
     readonly closesAt: string;
-    /** `true` iff staff have armed it. Not armed at or after `start` is
+    /** `true` iff staff have marked it ready. Not ready at or after `start` is
      *  "waiting for the teacher". */
-    readonly armed: boolean;
+    readonly ready: boolean;
     /** `true` iff it runs for the caller now. */
     readonly running: boolean;
 }
@@ -346,7 +346,7 @@ const exam = z.object({
     start: text,
     deadline: text,
     closesAt: text,
-    armed: z.boolean(),
+    ready: z.boolean(),
     running: z.boolean(),
 });
 const submission = z.object({

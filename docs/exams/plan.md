@@ -6,7 +6,7 @@ Dec 17, 2026 · replaces the plan of Dec 16. The design (glossary, contracts, mo
 
 1. **Registry exam setup first** (phase 1), before the change to how projects are stored lands. It is the part that touches the tables being reworked, so it should be settled and merged while they are still known, and carried through the storage change by its author rather than designed around a moving target. It delivers exams without telemetry, useful on their own.
 2. **Collector multi-session** (phase 2) can run in parallel, in the closed repository, once phase 0 has fixed the contracts.
-3. **Integration** (phase 3): arming provisions an exam session, the IDE connects, staff open the dashboard.
+3. **Integration** (phase 3): marking an exam ready provisions an exam session, the IDE connects, staff open the dashboard.
 4. **Archive into the registry** (phase 4) and **long-term storage** (phase 5) come late. Until then staff download the archive from the dashboard.
 5. Out of scope: the analysis server, replay.
 
@@ -53,19 +53,19 @@ While the telemetry workflow changes, the IDE, the registry and the collector wi
 One migration, `20261217090000_exams.sql` (house rules: comments say why, `lock_timeout`/`statement_timeout`, squawk-clean). As rewritten by R7 (one exam per project):
 
 - Tables `exam`, keyed by `project_id` (no id, title or dates of its own), and `exam_participant`, keyed by `(project_id, user_id)` with `extra_time` and `start_shift` (R3b); `submission.trigger`. Columns for the collector (`session_ref`, `websocket_url`, `dashboard_url`) and the archive (`archive_key`, `archive_sha256`) are added now, unused until phases 3 and 4, so phase 3 needs no migration of its own.
-- Functions, all by project id: `app.exam_window_for` (the project's window, moved by the student's shift, plus their extra time), `app.running_exam`, `app.create_exam` (writes the dates into the project's window and fills participants with the edition's students), `app.edit_exam`, `app.set_participant` / `app.remove_participant`, `app.arm_exam` (pins the newest release, refuses without one), `app.close_exam`, `app.delete_exam` (back to an ordinary project, while not armed), `app.my_exams` (a student's upcoming and running exams), `app.exam_settings_for` (what the settings endpoint returns, minus the token).
+- Functions, all by project id: `app.exam_window_for` (the project's window, moved by the student's shift, plus their extra time), `app.running_exam`, `app.create_exam` (writes the dates into the project's window and fills participants with the edition's students), `app.edit_exam`, `app.set_participant` / `app.remove_participant`, `app.mark_exam_ready` (pins the newest release, refuses without one), `app.close_exam`, `app.delete_exam` (back to an ordinary project, while not ready), `app.my_exams` (a student's upcoming and running exams), `app.exam_settings_for` (what the settings endpoint returns, minus the token).
 - For a project with an exam, `project_open`, `can_submit`, `current_starter`, `current_release`, `release_starter`, `deadline_of` and `submit_refusal` follow the exam's rule only; for any other project they are unchanged. The submission write records `trigger`.
 - A trigger on `project` (`project_exam_dates`) keeps the dates an exam's whichever way they change: refused once closed, all three required and in order, every participant's revision bumped.
 - Policies: staff read `exam` and `exam_participant` of their editions; students read nothing directly.
 - Realtime: triggers on `exam` and `exam_participant` broadcast on the edition's topics, like `live_signals`, so open pages refresh.
 - pgTAP, written as negatives:
   - a non-participant cannot see the exam or download its starter;
-  - a participant cannot download before their start, nor before the exam is armed;
+  - a participant cannot download before their start, nor before the exam is ready;
   - a student cannot read another student's extra time, nor the `exam` row;
   - a participant submitting after their own `closes_at` is refused while a classmate with extra time is accepted;
   - during an exam the starter is the pinned release even after a newer one is published;
-  - an assistant can create, arm and close; a student cannot;
-  - (R7) a second exam on a project is refused; a non-participant cannot see an exam project while its window is open; a participant cannot see it before it is armed; nobody downloads or submits outside their own window, even inside the project's; an exam project's dates cannot move once it is closed, and moving them bumps every participant's revision.
+  - an assistant can create, mark ready and close; a student cannot;
+  - (R7) a second exam on a project is refused; a non-participant cannot see an exam project while its window is open; a participant cannot see it before it is ready; nobody downloads or submits outside their own window, even inside the project's; an exam project's dates cannot move once it is closed, and moving them bumps every participant's revision.
 - Done when: `test:db` passes from an empty database.
 
 ### R2. Registry server and API (medium)
@@ -76,7 +76,7 @@ One migration, `20261217090000_exams.sql` (house rules: comments say why, `lock_
 - `decodeProject` in the client gains an optional `exam` hint (title, start) so the IDE's project list can show it.
 - The submission route accepts `trigger=auto` (query parameter) and passes it to the database; anything else is `manual`.
 - `EXAMS_ENABLED`, read in `configOf`: off, the exam routes answer 404 and no exam UI shows.
-- Integration tests (`tests/integration/exams.test.ts`): staff create, edit, arm; a student's settings reflect extra time; submissions are stamped.
+- Integration tests (`tests/integration/exams.test.ts`): staff create, edit, mark ready; a student's settings reflect extra time; submissions are stamped.
 
 ### R3. Registry pages (large)
 
@@ -84,17 +84,17 @@ Done, then reshaped by R7: the exam pages below became the **Exam** tab of the p
 
 Follows the existing patterns: tabs via `Tabs.svelte`, writes as same-origin form actions, `InlineEdit`, `Confirm`, times in the viewer's zone (`wall-time.ts`).
 
-- **Project page** (`editions/[edition]/projects/[project]`): a new **Exams** tab for staff (count in the tab), listing sittings with title, start, deadline, close, participants, and a status chip (draft, armed, running, ended, closed). A **New exam** button.
+- **Project page** (`editions/[edition]/projects/[project]`): a new **Exams** tab for staff (count in the tab), listing sittings with title, start, deadline, close, participants, and a status chip (draft, ready, running, ended, closed). A **New exam** button.
 - **New exam** (`…/projects/[project]/exams/new`): title, start, deadline, close (default deadline + 5 min), auto-submit and warnings (default on, 15/5/1 min), proctoring on/off (shown only when a collector is configured; phase 3).
 - **Exam page** (`…/projects/[project]/exams/[exam]`), tabs:
-  - *Overview*: a status line (upcoming in 2 h / running / ended / closed), the dates, big **Arm** and **Close** buttons (`Confirm`), **Start now** and **Delay by…** shortcuts that shift the dates, the pinned release, a warning while not armed close to the start. Phase 3 adds the proctoring status and **Open dashboard**.
+  - *Overview*: a status line (upcoming in 2 h / running / ended / closed), the dates, big **Mark ready** and **Close** buttons (`Confirm`), **Start now** and **Delay by…** shortcuts that shift the dates, the pinned release, a warning while not ready close to the start. Phase 3 adds the proctoring status and **Open dashboard**.
   - *Participants*: the edition's students with a checkbox each, extra time per student (minutes), each student's own deadline shown.
   - *Submissions*: the existing `HandInsTable`, filtered by `exam_id`, with the auto/manual mark and lateness against each student's own deadline.
-  - *Settings*: edit title, dates, auto-submit, warnings; delete while not armed.
+  - *Settings*: edit title, dates, auto-submit, warnings; delete while not ready.
 - **Edition page** (`StaffProjects.svelte`): a chip on projects with an upcoming or running exam.
-- **Students** (`StudentProjects.svelte` and the project page's student view): an **Exams** section above projects: "Exam · starts at 14:00" with a countdown, then "Running · until 16:00 (your deadline)" with an **Open in Yukibana** link (the `yukibana://` handler) and a download button; "Waiting for the teacher" when not armed at the start.
+- **Students** (`StudentProjects.svelte` and the project page's student view): an **Exams** section above projects: "Exam · starts at 14:00" with a countdown, then "Running · until 16:00 (your deadline)" with an **Open in Yukibana** link (the `yukibana://` handler) and a download button; "Waiting for the teacher" when not ready at the start.
 - Everything above shows only with `EXAMS_ENABLED`; the student view states the minimum IDE version for exams.
-- Done when: an exam can be created, armed, run and closed from the pages; `svelte-check` passes; the sibling-subdomain test (`sibling.test.ts`) still passes over the new routes.
+- Done when: an exam can be created, marked ready, run and closed from the pages; `svelte-check` passes; the sibling-subdomain test (`sibling.test.ts`) still passes over the new routes.
 
 ### R3b. Per-student start (medium) · done, folded into R1 by R7
 
@@ -116,11 +116,11 @@ Asked for while testing R3: staff move one student's start, as they already move
 **Why.** Exams will become a kind of project. A table keyed by its project, with no dates or title of its own, is a set of columns waiting to move into `project`; several sittings with their own dates would have had to become several projects anyway. It also removed the overlap check, which existed only so a student could not sit two sittings of one project at once, and the precedence rules between an exam's window and the project's.
 
 **What it took.**
-- Database: R1's migration rewritten (R1 above), with R3b's start shift folded in, and a trigger so the project's own Settings form moves an exam's dates under the exam's rules. For a project with an exam, students see, download and submit only through the exam: without that, every student of the edition saw an exam project as soon as its window opened, armed or not, participant or not.
+- Database: R1's migration rewritten (R1 above), with R3b's start shift folded in, and a trigger so the project's own Settings form moves an exam's dates under the exam's rules. For a project with an exam, students see, download and submit only through the exam: without that, every student of the edition saw an exam project as soon as its window opened, ready or not, participant or not.
 - Contract 1 (`@yukibana/config`): `examId` removed, version still 1 (nothing was released with it); `projectId` names the exam, `title` is the project's.
 - Worker: `GET /api/projects/:id/exam/settings` replaces `GET /api/exams/:id/settings`; `GET /api/exams` keeps its path, its items name the project, not an exam. `ExamId` is gone; `lib/server/exams.ts` takes a `ProjectId` everywhere.
 - Client: `getExamSettings(projectId)`; `Exam` and `ExamHint` have no `examId`.
-- Pages: the project's Exams tab became an **Exam** tab: "Make this an exam" when there is none, else the Overview (status, Arm, Close, Start now, Delay by…, pinned release), Participants (extra time, start shift) and Settings, as sections. Its submissions are the project's own, on the Overview tab, with the auto/manual mark and lateness against each student's own deadline. The exam pages (`…/exams/new`, `…/exams/[exam]`) are gone. The project's Dates and Settings show and edit the exam's dates, read-only once it is closed. New project has "This is an exam". The edition's project lists link exams to their project page.
+- Pages: the project's Exams tab became an **Exam** tab: "Make this an exam" when there is none, else the Overview (status, Mark ready, Close, Start now, Delay by…, pinned release), Participants (extra time, start shift) and Settings, as sections. Its submissions are the project's own, on the Overview tab, with the auto/manual mark and lateness against each student's own deadline. The exam pages (`…/exams/new`, `…/exams/[exam]`) are gone. The project's Dates and Settings show and edit the exam's dates, read-only once it is closed. New project has "This is an exam". The edition's project lists link exams to their project page.
 - The collector's `externalId` for an exam is the project's id.
 
 ### I1. IDE exam mode, without telemetry (medium)
@@ -149,7 +149,7 @@ Starting point: one Express server serving the dashboard's static files and a We
 
 - The routes and types of the design's contract 2, validated at the boundary.
 - `tenantOf(request)`: from the proxy's header in production, from a local key-to-tenant map in development; every route answers 404 for another tenant's session.
-- `POST` idempotent on `(tenant, externalId)`; `PATCH` replaces the roster (disconnecting removed students) and moves times (re-arming timers); `GET` status.
+- `POST` idempotent on `(tenant, externalId)`; `PATCH` replaces the roster (disconnecting removed students) and moves times (resetting timers); `GET` status.
 - Done when: unit tests cover idempotency, cross-tenant 404s, a roster change disconnecting a student, `endTime` in the past ending the session.
 
 ### T3. Student authentication (medium)
@@ -185,7 +185,7 @@ Starting point: one Express server serving the dashboard's static files and a We
 - Configuration: `TELEMETRY_API_URL`, `TELEMETRY_API_KEY`, `EXAM_SIGNING_KEY` (Ed25519 JWK with `kid`), read in `configOf`; without them, proctoring does not show anywhere.
 - `lib/server/exam-token.ts`: pure signing of student and launch tokens, tested as tables.
 - `lib/server/collector.ts`: a `Collector` interface (create, edit, status, archive, delete), an HTTP implementation and an in-memory fake for integration tests, like `Bucket`.
-- Arming with telemetry: create the exam session, store the references; any later change sends `PATCH`; a failed call is shown on the exam page with a retry.
+- Marking an exam ready with telemetry: create the exam session, store the references; any later change sends `PATCH`; a failed call is shown on the exam page with a retry.
 - `GET /api/projects/:id/exam/settings` fills `telemetry` with the URL and a fresh student token.
 - The project's Exam tab: proctoring status from `GET …/sessions/:id` (ready, students connected), **Open dashboard** (form action → launch token → redirect).
 

@@ -8,7 +8,7 @@ import { publishRelease } from '../../src/lib/server/releases.js';
 import { project as projectOf } from '../../src/lib/server/catalogue.js';
 import { acceptSubmission } from '../../src/lib/server/submissions.js';
 import {
-    armExam,
+    markReady,
     closeExam,
     createExam,
     deleteExam,
@@ -26,7 +26,7 @@ import { trustId, type ProjectId, type ReleaseId } from '../../src/lib/ids.js';
 import type { Context } from '../../src/lib/server/context.js';
 import { ALICE, ASSISTANT, BOB, TEACHER, claimsOf, config, uid } from './env.js';
 
-// A project made an exam, which until then was a draft: made, edited and armed
+// A project made an exam, which until then was a draft: made, edited and marked ready
 // by staff, sat by Alice with extra time and a start shift, submitted to, and
 // not sat by Bob. A second project is made an exam to be delayed, started now
 // and turned back into an ordinary project.
@@ -94,23 +94,23 @@ test('staff make a project an exam with every student a participant, which stude
     expect([dates.availableAfter, dates.deadline, dates.closesAt]).toEqual([start, input.deadline, new Date(input.deadline.getTime() + 5 * MINUTE)].map(d => d.toISOString()));
 
     const upcoming = (await myExams(ctx, claimsOf(ALICE))).find(x => x.projectId === project);
-    expect(upcoming).toMatchObject({ title: 'Midterm', start: start.toISOString(), armed: false, running: false });
+    expect(upcoming).toMatchObject({ title: 'Midterm', start: start.toISOString(), ready: false, running: false });
     expect(upcoming?.closesAt).toBe(new Date(input.deadline.getTime() + 5 * MINUTE).toISOString());
     expect(await myExams(ctx, claimsOf(TEACHER))).toEqual([]);
     expect(await status(projectOf(ctx, claimsOf(ALICE), project))).toBe(404);
 });
 
-test('staff move the exam to start now and arm it, which pins the release students download', async () => {
+test('staff move the exam to start now and mark it ready, which pins the release students download', async () => {
     const start = new Date(Date.now() - MINUTE);
     input = { ...input, start, deadline: new Date(start.getTime() + 90 * MINUTE), warnBeforeSec: [900, 300, 60] };
     await editExam(ctx, claimsOf(ASSISTANT), project, input);
-    // Open, but not armed: the exam decides, not the window.
+    // Open, but not ready: the exam decides, not the window.
     expect(await status(projectOf(ctx, claimsOf(ALICE), project))).toBe(404);
-    expect(await armExam(ctx, claimsOf(TEACHER), project)).toBe(release);
-    expect(await armExam(ctx, claimsOf(TEACHER), project)).toBe(release);
+    expect(await markReady(ctx, claimsOf(TEACHER), project)).toBe(release);
+    expect(await markReady(ctx, claimsOf(TEACHER), project)).toBe(release);
 
     const running = (await myExams(ctx, claimsOf(ALICE))).find(x => x.projectId === project);
-    expect(running).toMatchObject({ title: 'Midterm', armed: true, running: true });
+    expect(running).toMatchObject({ title: 'Midterm', ready: true, running: true });
     const seen = await projectOf(ctx, claimsOf(ALICE), project);
     expect(seen).toMatchObject({ starterReady: true, currentReleaseId: release, canSubmit: true, exam: { start: start.toISOString() } });
     expect((await projectOf(ctx, claimsOf(TEACHER), project)).exam).toBeNull();
@@ -178,7 +178,7 @@ test('with exams off, every exam route is a 404 and no project mentions its exam
     expect((await projectOf(off, claimsOf(ALICE), project)).exam).toBeNull();
 });
 
-test('staff delay an exam or start it now, which moves its three times together, and turn it back into a project while it is not armed', async () => {
+test('staff delay an exam or start it now, which moves its three times together, and turn it back into a project while it is not ready', async () => {
     const start = new Date(Date.now() + 30 * 24 * 60 * MINUTE);
     await createExam(ctx, claimsOf(TEACHER), later, { ...input, start, deadline: new Date(start.getTime() + 60 * MINUTE), closesAt: null });
     const times = async () => (await asUser(sql, claimsOf(ASSISTANT), tx => staffExam(tx, later))) ?? expect.fail('staff cannot read the exam they made');

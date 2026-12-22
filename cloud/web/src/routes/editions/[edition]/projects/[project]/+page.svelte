@@ -25,7 +25,7 @@
   import StudentExams from '#lib/exams/StudentExams.svelte';
   import ExamFields from '#lib/exams/ExamFields.svelte';
   import ExamActions from '#lib/exams/ExamActions.svelte';
-  import ArmBanner from '#lib/exams/ArmBanner.svelte';
+  import ReadyBanner from '#lib/exams/ReadyBanner.svelte';
   import ExamParticipants from '#lib/exams/ExamParticipants.svelte';
   import Hint from '#lib/Hint.svelte';
   import { examStatusOf, minutesOf, statusLine } from '#lib/exam-times.ts';
@@ -111,7 +111,7 @@
     return () => clearInterval(tick);
   });
   // The status reads the first participant's start and the last one's close, start shifts and extra time included.
-  const clock = $derived(x === null ? null : { armedAt: x.armed_at, closedAt: x.closed_at, start: x.first_start, deadline: x.deadline, lastClosesAt: x.last_closes_at });
+  const clock = $derived(x === null ? null : { readyAt: x.ready_at, closedAt: x.closed_at, start: x.first_start, deadline: x.deadline, lastClosesAt: x.last_closes_at });
   const examStatus = $derived(clock === null ? null : examStatusOf(clock, now));
   const included = $derived(data.examStudents.filter((s) => s.included));
   const auto = $derived(data.submissions.filter((s) => s.trigger === 'auto').length);
@@ -575,7 +575,7 @@ jobs:
         Make this an exam
         <Hint label="an exam">
           The project becomes an exam: its dates become the exam's, and every student of the edition starts as a
-          participant. From then on students see it only as participants, once you arm it, and only between their own
+          participant. From then on students see it only as participants, once you mark it ready, and only between their own
           start and close. Students see it listed from the day before.
         </Hint>
       </h2>
@@ -589,8 +589,8 @@ jobs:
       {/if}
     </section>
   {:else if clock !== null && examStatus !== null}
-    {#if x.armed_at === null && !examClosed}
-      <ArmBanner title={p.title} start={x.first_start} release={p.newest_id === null ? null : (p.newest_label ?? '')} releasesHref="?tab=releases" {now} />
+    {#if x.ready_at === null && !examClosed}
+      <ReadyBanner title={p.title} start={x.first_start} release={p.newest_id === null ? null : (p.newest_label ?? '')} releasesHref="?tab=releases" {now} />
     {/if}
 
     <section>
@@ -617,17 +617,17 @@ jobs:
     <section>
       <h2>
         Release
-        <Hint label="the release">The starter students download for this exam. Arming locks in the project's newest release; anything published afterwards does not reach the exam.</Hint>
+        <Hint label="the release">The starter students download for this exam. Marking it ready locks in the project's newest release; anything published afterwards does not reach the exam.</Hint>
       </h2>
       {#if x.release_id !== null}
         <p>
-          <strong>{x.release_label === '' || x.release_label === null ? 'Unlabelled release' : x.release_label}</strong>, locked in {when(x.armed_at, viewer.zone)}.
+          <strong>{x.release_label === '' || x.release_label === null ? 'Unlabelled release' : x.release_label}</strong>, locked in {when(x.ready_at, viewer.zone)}.
           <a href="/api/releases/{x.release_id}/starter">Starter</a> · <a href="/api/releases/{x.release_id}/teacher">Teacher archive</a>
         </p>
       {:else if p.newest_id !== null}
-        <p>Not locked in yet. Arming will use <strong>{p.newest_label === '' ? 'the newest release (unlabelled)' : p.newest_label}</strong>.</p>
+        <p>Not locked in yet. Marking it ready will use <strong>{p.newest_label === '' ? 'the newest release (unlabelled)' : p.newest_label}</strong>.</p>
       {:else}
-        <p class="error">The project has no release yet. <a href="?tab=releases">Publish one</a> before arming.</p>
+        <p class="error">The project has no release yet. <a href="?tab=releases">Publish one</a> before it is marked ready.</p>
       {/if}
     </section>
 
@@ -664,9 +664,9 @@ jobs:
       {/if}
     </section>
 
-    {#if x.armed_at === null}
+    {#if x.ready_at === null}
       <section>
-        <h2>Turn back into a project <Hint label="removing the exam">Only an exam that was never armed can be removed. Once armed, students may have downloaded it, so it is closed instead.</Hint></h2>
+        <h2>Turn back into a project <Hint label="removing the exam">Only an exam that was never marked ready can be removed. Once ready, students may have downloaded it, so it is closed instead.</Hint></h2>
         <Confirm label="Remove the exam" title="Make “{p.title}” an ordinary project?" action={actionIn('exam', 'deleteExam')} fields={{}}>
           The exam settings and the list of participants are deleted. The project and its dates stay, and from then on
           every student of the edition sees it while it is open.

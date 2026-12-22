@@ -5,7 +5,7 @@ import {
     extraTimeOf,
     inWords,
     minutesOf,
-    needsArming,
+    needsMarkingReady,
     shiftedBy,
     sittingStateOf,
     startingAt,
@@ -16,7 +16,7 @@ import {
 
 const at = (iso: string) => new Date(iso);
 const exam = (over: Partial<ExamClock> = {}): ExamClock & { deadline: Date } => ({
-    armedAt: at('2026-12-18T08:00:00Z'),
+    readyAt: at('2026-12-18T08:00:00Z'),
     closedAt: null,
     start: at('2026-12-18T13:00:00Z'),
     deadline: at('2026-12-18T15:00:00Z'),
@@ -25,9 +25,9 @@ const exam = (over: Partial<ExamClock> = {}): ExamClock & { deadline: Date } => 
 });
 
 test.each([
-    ['an exam nobody armed is a draft, even once it should have started', { armedAt: null }, '2026-12-18T14:00:00Z', 'draft'],
-    ['an armed exam before its start is armed', {}, '2026-12-18T12:59:59Z', 'armed'],
-    ['an armed exam runs from its start', {}, '2026-12-18T13:00:00Z', 'running'],
+    ['an exam nobody marked ready is a draft, even once it should have started', { readyAt: null }, '2026-12-18T14:00:00Z', 'draft'],
+    ['a ready exam before its start is ready', {}, '2026-12-18T12:59:59Z', 'ready'],
+    ['a ready exam runs from its start', {}, '2026-12-18T13:00:00Z', 'running'],
     ['it still runs while the participant with the most extra time may submit', {}, '2026-12-18T15:34:59Z', 'running'],
     ['it has ended once the last participant’s close has passed', {}, '2026-12-18T15:35:00Z', 'ended'],
     ['a closed exam is closed whatever the time', { closedAt: at('2026-12-18T13:30:00Z') }, '2026-12-18T13:31:00Z', 'closed'],
@@ -37,8 +37,8 @@ test.each([
 
 test.each([
     [{}, '2026-12-18T11:00:00Z', 'Upcoming · starts in 2 h'],
-    [{ armedAt: null }, '2026-12-18T12:40:00Z', 'Not armed · starts in 20 min'],
-    [{ armedAt: null }, '2026-12-18T13:01:00Z', 'Not armed · participants are waiting for the teacher'],
+    [{ readyAt: null }, '2026-12-18T12:40:00Z', 'Not ready · starts in 20 min'],
+    [{ readyAt: null }, '2026-12-18T13:01:00Z', 'Not ready · participants are waiting for the teacher'],
     [{}, '2026-12-18T14:15:00Z', 'Running · deadline in 45 min'],
     [{}, '2026-12-18T15:10:00Z', 'Running · past the deadline, until the last close'],
     [{ closedAt: at('2026-12-18T16:00:00Z') }, '2026-12-18T16:00:00Z', 'Closed'],
@@ -46,13 +46,13 @@ test.each([
     expect(statusLine(exam(over), at(now))).toBe(line);
 });
 
-test('staff are warned within the hour before an exam they have not armed, and after its start', () => {
-    const draft = exam({ armedAt: null });
-    expect(needsArming(draft, at('2026-12-18T11:59:00Z'))).toBe(false);
-    expect(needsArming(draft, at('2026-12-18T12:01:00Z'))).toBe(true);
-    expect(needsArming(draft, at('2026-12-18T14:00:00Z'))).toBe(true);
-    expect(needsArming(exam(), at('2026-12-18T12:30:00Z'))).toBe(false);
-    expect(needsArming(exam({ armedAt: null, closedAt: at('2026-12-18T12:00:00Z') }), at('2026-12-18T12:30:00Z'))).toBe(false);
+test('staff are warned within the hour before an exam they have not marked ready, and after its start', () => {
+    const draft = exam({ readyAt: null });
+    expect(needsMarkingReady(draft, at('2026-12-18T11:59:00Z'))).toBe(false);
+    expect(needsMarkingReady(draft, at('2026-12-18T12:01:00Z'))).toBe(true);
+    expect(needsMarkingReady(draft, at('2026-12-18T14:00:00Z'))).toBe(true);
+    expect(needsMarkingReady(exam(), at('2026-12-18T12:30:00Z'))).toBe(false);
+    expect(needsMarkingReady(exam({ readyAt: null, closedAt: at('2026-12-18T12:00:00Z') }), at('2026-12-18T12:30:00Z'))).toBe(false);
 });
 
 test('starting now and delaying keep the exam’s length and its grace after the deadline', () => {
@@ -127,6 +127,6 @@ test.each([
     [true, '2026-12-18T13:00:00Z', 'running'],
     [true, '2026-12-18T15:05:00Z', 'over'],
     [false, '2026-12-18T15:05:00Z', 'over'],
-] as const)('a student whose exam is armed: %s, at %s, sees it as %s', (armed, now, state) => {
-    expect(sittingStateOf({ armed, start: at('2026-12-18T13:00:00Z'), closesAt: at('2026-12-18T15:05:00Z') }, at(now))).toBe(state);
+] as const)('a student whose exam is ready: %s, at %s, sees it as %s', (ready, now, state) => {
+    expect(sittingStateOf({ ready, start: at('2026-12-18T13:00:00Z'), closesAt: at('2026-12-18T15:05:00Z') }, at(now))).toBe(state);
 });

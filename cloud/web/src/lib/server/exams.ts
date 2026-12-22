@@ -51,10 +51,10 @@ export async function myExamRows(tx: Tx): Promise<ExamJson[]> {
             start: Date;
             deadline: Date;
             closes_at: Date;
-            armed: boolean;
+            ready: boolean;
             running: boolean;
         }[]
-    >`select project_id, edition_id, project_slug, title, start, deadline, closes_at, armed, running from app.my_exams()`;
+    >`select project_id, edition_id, project_slug, title, start, deadline, closes_at, ready, running from app.my_exams()`;
     return rows.map(r => ({
         projectId: r.project_id,
         editionId: r.edition_id,
@@ -63,7 +63,7 @@ export async function myExamRows(tx: Tx): Promise<ExamJson[]> {
         start: r.start.toISOString(),
         deadline: r.deadline.toISOString(),
         closesAt: r.closes_at.toISOString(),
-        armed: r.armed,
+        ready: r.ready,
         running: r.running,
     }));
 }
@@ -83,7 +83,7 @@ export async function examSettings(ctx: Context, claims: Claims, project: Projec
     const row = await asUser(ctx.sql, claims, async tx => {
         const [r] = await tx<ExamSettingsRow[]>`
       select project_id, title, revision::text as revision, server_time, refresh_after_sec,
-             start, deadline, closes_at, auto_submit, to_json(warn_before) as warn_before, telemetry, websocket_url, armed
+             start, deadline, closes_at, auto_submit, to_json(warn_before) as warn_before, telemetry, websocket_url, ready
       from app.exam_settings_for(${project})`;
         return r ?? null;
     });
@@ -105,7 +105,7 @@ export interface ExamInput {
     /** When submissions stop, not before `deadline`: the project's
      *  `closes_at`; null for the deadline plus five minutes. */
     readonly closesAt: Date | null;
-    /** Whether the exam has live telemetry; fixed once armed. */
+    /** Whether the exam has live telemetry; fixed once ready. */
     readonly telemetry: boolean;
     /** Whether the IDE submits by itself at each student's deadline. */
     readonly autoSubmit: boolean;
@@ -136,7 +136,7 @@ export async function createExam(ctx: Context, claims: Claims, project: ProjectI
  *  delay or an extension is made. Every participant's revision moves, so
  *  their IDE sees the change at its next poll. Throws the database's
  *  refusal: 42501 (also for a project that is no exam), or 23514 for a
- *  closed exam, a telemetry switch changed after arming, or dates out of
+ *  closed exam, a telemetry switch changed after it was marked ready, or dates out of
  *  order. */
 export async function editExam(ctx: Context, claims: Claims, project: ProjectId, input: ExamInput): Promise<void> {
     await asUser(
@@ -167,15 +167,15 @@ export async function removeParticipant(ctx: Context, claims: Claims, project: P
     await asUser(ctx.sql, claims, tx => tx`select app.remove_participant(${project}, ${participant})`);
 }
 
-/** Arms the exam of `project`: pins the project's newest release, which
+/** Marks the exam of `project` ready: pins the project's newest release, which
  *  participants download from their start on, and returns it. Idempotent,
- *  as `app.arm_exam` is: an armed exam answers the release it pinned.
+ *  as `app.mark_exam_ready` is: a ready exam answers the release it pinned.
  *  Throws the database's refusal: 42501, or 23514 for a closed exam, an
  *  archived project, or a project without a release. */
-export async function armExam(ctx: Context, claims: Claims, project: ProjectId): Promise<ReleaseId> {
+export async function markReady(ctx: Context, claims: Claims, project: ProjectId): Promise<ReleaseId> {
     return asUser(ctx.sql, claims, async tx => {
-        const [r] = await tx<{ id: string }[]>`select app.arm_exam(${project}) as id`;
-        if (r === undefined) throw new Error('app.arm_exam returned no row');
+        const [r] = await tx<{ id: string }[]>`select app.mark_exam_ready(${project}) as id`;
+        if (r === undefined) throw new Error('app.mark_exam_ready returned no row');
         return trustId<ReleaseId>(r.id);
     });
 }
@@ -187,9 +187,9 @@ export async function closeExam(ctx: Context, claims: Claims, project: ProjectId
     await asUser(ctx.sql, claims, tx => tx`select app.close_exam(${project})`);
 }
 
-/** Turns `project` back into an ordinary project, its exam never armed: the
+/** Turns `project` back into an ordinary project, its exam never marked ready: the
  *  exam and its participants go, the window stays and decides alone who
- *  sees it. Throws 42501, or 23514 for an armed exam, which is closed
+ *  sees it. Throws 42501, or 23514 for a ready exam, which is closed
  *  instead. */
 export async function deleteExam(ctx: Context, claims: Claims, project: ProjectId): Promise<void> {
     await asUser(ctx.sql, claims, tx => tx`select app.delete_exam(${project})`);
@@ -206,8 +206,8 @@ export interface StaffExam {
     readonly deadline: Date;
     /** The exam's close: the project's `closes_at`, likewise. */
     readonly closes_at: Date;
-    /** When it was armed (its release pinned); null while it is not. */
-    readonly armed_at: Date | null;
+    /** When it was marked ready (its release pinned); null while it is not. */
+    readonly ready_at: Date | null;
     /** When staff closed it; null while they have not. */
     readonly closed_at: Date | null;
     /** Whether the IDE submits by itself at each participant's deadline. */
@@ -216,7 +216,7 @@ export interface StaffExam {
     readonly warn_before: readonly number[];
     /** Whether it has live telemetry; always false until phase 3. */
     readonly telemetry: boolean;
-    /** The release pinned by arming, and its label ('' for none); null while not armed. */
+    /** The release pinned by marking it ready, and its label ('' for none); null while not ready. */
     readonly release_id: ReleaseId | null;
     readonly release_label: string | null;
     /** How many participants it has. */
@@ -234,7 +234,7 @@ export interface StaffExam {
  *  its edition only). */
 export async function staffExam(tx: Tx, project: ProjectId): Promise<StaffExam | null> {
     const [row] = await tx<StaffExam[]>`
-    select p.available_after as start, p.deadline, p.closes_at, x.armed_at, x.closed_at, x.auto_submit,
+    select p.available_after as start, p.deadline, p.closes_at, x.ready_at, x.closed_at, x.auto_submit,
            to_json(x.warn_before) as warn_before, x.telemetry, x.release_id, r.label as release_label,
            (select count(*)::int from exam_participant ep where ep.project_id = x.project_id) as participants,
            p.available_after + coalesce((select min(ep.start_shift) from exam_participant ep where ep.project_id = x.project_id), interval '0') as first_start,

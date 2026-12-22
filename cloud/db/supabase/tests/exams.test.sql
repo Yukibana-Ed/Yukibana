@@ -3,10 +3,10 @@
 -- contract the project storage change keeps green.
 --
 -- now() is fixed for the transaction, so every exam below is placed relative to it, one project per situation:
---   ex-run    running, armed on v1, v2 published after arming; carol removed from it
+--   ex-run    running, marked ready on v1, v2 published after it was marked ready; carol removed from it
 --   ex-late   alice's close has passed, bob has thirty minutes of extra time and is still in
---   ex-up     armed, starts in two hours
---   ex-wait   started ten minutes ago, not armed
+--   ex-up     ready, starts in two hours
+--   ex-wait   started ten minutes ago, not ready
 --   ex-far    starts in three days
 --   ex-norel  no release at all
 --   ex-shift  running on the project's window; bob's start is shifted two hours later, carol's one hour earlier
@@ -62,7 +62,7 @@ select app.remove_participant(tests.project('ex-run'), tests.uid('carol@example.
 select app.set_participant(tests.project('ex-late'), tests.uid('bob@example.com'), interval '30 minutes');
 select app.set_participant(tests.project('ex-shift'), tests.uid('bob@example.com'), interval '0', interval '2 hours');
 select app.set_participant(tests.project('ex-shift'), tests.uid('carol@example.com'), interval '0', interval '-1 hour');
-select app.arm_exam(tests.project(s)) from unnest(array['ex-run', 'ex-late', 'ex-up', 'ex-shift']) s;
+select app.mark_exam_ready(tests.project(s)) from unnest(array['ex-run', 'ex-late', 'ex-up', 'ex-shift']) s;
 select app.publish_release(tests.project('ex-run'), null, 'v2', null, 'starters/ex-run-v2', 1, decode(repeat('aa', 32), 'hex'), 'teacher/ex-run-v2', 1, decode(repeat('bb', 32), 'hex'));
 
 
@@ -93,15 +93,15 @@ select is_empty($$ select 1 from app.exam_settings_for(tests.project('ex-run')) 
 select is(app.current_starter(tests.project('ex-run')), null, 'nor a starter');
 select ok(not app.has_exam(tests.project('ex-run')), 'nor learns that the project is an exam');
 
--- A participant cannot see an exam project before it is armed, even inside its window.
+-- A participant cannot see an exam project before it is ready, even inside its window.
 select tests.authenticate(tests.uid('alice@example.com'));
-select is_empty($$ select 1 from public.project where slug = 'ex-wait' $$, 'a participant does not see an exam project whose window is open but which is not armed');
+select is_empty($$ select 1 from public.project where slug = 'ex-wait' $$, 'a participant does not see an exam project whose window is open but which is not ready');
 select is(app.current_starter(tests.project('ex-wait')), null, 'nor downloads it');
 select ok(not app.can_submit(tests.project('ex-wait')), 'nor submits to it');
 select is(app.release_starter(pg_temp.release('starters/ex-wait-v1')), null, 'not even by naming the release');
 select results_eq($$ select reason, at from app.submit_refusal(tests.project('ex-wait')) $$, $$ values ('not_open', now() - interval '10 minutes') $$,
   'and is told it is not open yet, from their start');
-select is(app.current_starter(tests.project('ex-up')), null, 'a participant cannot download an armed exam before its start');
+select is(app.current_starter(tests.project('ex-up')), null, 'a participant cannot download a ready exam before its start');
 select is_empty($$ select 1 from public.project where slug = 'ex-up' $$, 'nor see its project yet');
 
 -- No student downloads or submits outside their own exam window, even inside the project's window.
@@ -141,7 +141,7 @@ select throws_ok($$ select app.edit_exam(tests.project('ex-far'), now() + interv
 -- Staff manage exams; a student cannot.
 select tests.authenticate(tests.uid('alice@example.com'));
 select throws_ok($$ select app.create_exam(tests.project('plain'), now(), now() + interval '1 hour') $$, '42501', null, 'a student cannot make a project an exam');
-select throws_ok($$ select app.arm_exam(tests.project('ex-wait')) $$, '42501', null, 'nor arm one');
+select throws_ok($$ select app.mark_exam_ready(tests.project('ex-wait')) $$, '42501', null, 'nor mark one ready');
 select throws_ok($$ select app.close_exam(tests.project('ex-run')) $$, '42501', null, 'nor close one');
 select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '9 hours', null, false, true, '{}') $$,
   '42501', null, 'nor move its deadline');
@@ -160,14 +160,14 @@ select throws_ok($$ update public.exam set auto_submit = false $$, '42501', null
 select throws_ok($$ delete from public.exam_participant $$, '42501', null, 'participants included');
 select throws_ok($$ select app.edit_exam(tests.project('plain'), now(), now() + interval '1 hour', null, false, true, '{}') $$, '42501', null,
   'a project without an exam has no exam to edit');
-select throws_ok($$ select app.arm_exam(tests.project('ex-norel')) $$, '23514', null, 'an exam cannot be armed before its project has a release');
+select throws_ok($$ select app.mark_exam_ready(tests.project('ex-norel')) $$, '23514', null, 'an exam cannot be marked ready before its project has a release');
 select throws_ok($$ select app.set_participant(tests.project('ex-far'), tests.uid('ta@example.com')) $$, '23514', null, 'only a student of the edition can be a participant');
 select throws_ok($$ select app.set_participant(tests.project('ex-far'), tests.uid('alice@example.com'), interval '-5 minutes') $$, '23514', null, 'extra time is never negative');
 select throws_ok($$ select app.create_exam(tests.project('plain'), now() + interval '1 hour', now()) $$, '23514', null, 'a deadline comes after the start');
 select throws_ok($$ select app.create_exam(tests.project('plain'), null, now()) $$, '23514', null, 'and an exam has a start');
-select throws_ok($$ select app.delete_exam(tests.project('ex-run')) $$, '23514', null, 'an armed exam is never deleted, only closed');
+select throws_ok($$ select app.delete_exam(tests.project('ex-run')) $$, '23514', null, 'a ready exam is never deleted, only closed');
 select throws_ok($$ select app.edit_exam(tests.project('ex-run'), now() - interval '1 hour', now() + interval '1 hour', null, true, true, '{900,300,60}') $$,
-  '23514', null, 'telemetry cannot be switched on once the exam is armed');
+  '23514', null, 'telemetry cannot be switched on once the exam is ready');
 
 
 -- ── Positives ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ select results_eq($$ select u.github_login from public.exam_participant p join p
 select results_eq($$ select available_after, deadline, closes_at from public.project where slug = 'ex-far' $$,
   $$ select now() + interval '3 days', now() + interval '3 days 2 hours', now() + interval '3 days 2 hours 5 minutes' $$,
   'its dates are the project''s window, closing five minutes after the deadline unless told otherwise');
-select is((select count(*) from public.audit_log where actor = tests.uid('ta@example.com') and action in ('create_exam', 'arm_exam', 'set_participant', 'remove_participant')),
+select is((select count(*) from public.audit_log where actor = tests.uid('ta@example.com') and action in ('create_exam', 'mark_exam_ready', 'set_participant', 'remove_participant')),
   15::bigint, 'and every exam write by staff leaves an audit row');
 select tests.authenticate(tests.uid('ta@example.com'));
 
@@ -196,16 +196,16 @@ select ok(app.has_exam(tests.project('ex-run')) and not app.has_exam(tests.proje
 select tests.authenticate(tests.uid('outsider@example.com'));
 select is_empty($$ select 1 from public.exam $$, 'staff of nothing read nothing');
 
--- Arming pins the newest release, once.
+-- Marking it ready pins the newest release, once.
 select tests.authenticate(tests.uid('ta@example.com'));
-select is(app.arm_exam(tests.project('ex-run')), pg_temp.release('starters/ex-run-v1'), 'arming an armed exam again changes nothing and returns the release it pinned');
+select is(app.mark_exam_ready(tests.project('ex-run')), pg_temp.release('starters/ex-run-v1'), 'marking a ready exam ready again changes nothing and returns the release it pinned');
 select tests.clear_auth();
-select is((select count(*) from public.audit_log where action = 'arm_exam' and subject->>'project_id' = tests.project('ex-run')::text), 1::bigint, 'and writes nothing more');
+select is((select count(*) from public.audit_log where action = 'mark_exam_ready' and subject->>'project_id' = tests.project('ex-run')::text), 1::bigint, 'and writes nothing more');
 
 -- During an exam a participant gets the pinned release, even after a newer one is published.
 select tests.authenticate(tests.uid('alice@example.com'));
 select isnt_empty($$ select 1 from public.project where slug = 'ex-run' $$, 'a participant sees the exam project while the exam runs');
-select is(app.current_starter(tests.project('ex-run')), 'starters/ex-run-v1', 'and downloads the release pinned at arming, not the newer one');
+select is(app.current_starter(tests.project('ex-run')), 'starters/ex-run-v1', 'and downloads the release pinned when it is marked ready, not the newer one');
 select is(app.current_release(tests.project('ex-run')), pg_temp.release('starters/ex-run-v1'), 'and is not offered the newer release as an update');
 select is(app.release_starter(pg_temp.release('starters/ex-run-v2')), null, 'and cannot fetch the newer release by its id');
 select is(app.release_starter(pg_temp.release('starters/ex-run-v1')), 'starters/ex-run-v1', 'while the pinned one is theirs by id too');
@@ -220,7 +220,7 @@ select is(app.current_starter(tests.project('plain')), 'starters/plain-v1', 'and
 
 -- What a participant sees.
 select tests.authenticate(tests.uid('alice@example.com'));
-select results_eq($$ select title, armed, running from app.my_exams() order by start, title $$,
+select results_eq($$ select title, ready, running from app.my_exams() order by start, title $$,
   $$ values ('Run', true, true), ('Shift', true, true), ('Wait', false, false), ('Up', true, false) $$,
   'a student lists the exams they sit that run now or start within a day, titled as their projects: not Late, closed for them, nor Far, three days off');
 select tests.authenticate(tests.uid('bob@example.com'));
@@ -228,8 +228,8 @@ select results_eq($$ select title from app.my_exams() where title = 'Late' $$, $
 select ok(app.can_submit(tests.project('ex-late')), 'and may still submit to it');
 select lives_ok($$ select pg_temp.submit('ex-late', 'submissions/bob-late') $$, 'and their submission is accepted');
 select tests.authenticate(tests.uid('alice@example.com'));
-select is((select count(*) from app.my_exams() where title = 'Wait' and start <= now() and not armed), 1::bigint,
-  'an exam past its start but not armed is listed as waiting for the teacher');
+select is((select count(*) from app.my_exams() where title = 'Wait' and start <= now() and not ready), 1::bigint,
+  'an exam past its start but not ready is listed as waiting for the teacher');
 select is(app.deadline_of(tests.project('ex-run')), now() + interval '1 hour', 'a participant''s deadline is the project''s');
 select ok(app.can_submit(tests.project('ex-run')), 'and they may submit to it');
 select lives_ok($$ select pg_temp.submit('ex-run', 'submissions/alice-run', 'auto') $$, 'an automatic submission at the deadline is accepted');
@@ -240,7 +240,7 @@ select tests.authenticate(tests.uid('alice@example.com'));
 select is_empty($$ select 1 from app.submit_refusal(tests.project('ex-run')) $$, 'during the exam there is nothing to refuse');
 
 -- Settings: own times, and a revision that moves when they change, whichever way.
-select results_eq($$ select project_id, title, start, deadline, closes_at, auto_submit, warn_before, telemetry, websocket_url, armed from app.exam_settings_for(tests.project('ex-run')) $$,
+select results_eq($$ select project_id, title, start, deadline, closes_at, auto_submit, warn_before, telemetry, websocket_url, ready from app.exam_settings_for(tests.project('ex-run')) $$,
   $$ select tests.project('ex-run'), 'Run', now() - interval '1 hour', now() + interval '1 hour', now() + interval '65 minutes', true, '{900,300,60}'::bigint[], false, null::text, true $$,
   'a participant''s settings carry the project''s id and title, their own times and the exam''s settings, with no telemetry endpoint');
 create temporary table seen as select pg_temp.revision('ex-run', 'alice@example.com') as alice, pg_temp.revision('ex-run', 'bob@example.com') as bob;
@@ -296,13 +296,13 @@ select is_empty($$ select 1 from public.project where slug = 'ex-run' $$, 'nor s
 select ok(not app.can_submit(tests.project('ex-run')), 'and may no longer submit');
 select is((select closes_at from app.exam_settings_for(tests.project('ex-run'))), now(), 'and their settings close at the moment staff closed it');
 
--- Archiving: refused while the exam is armed and not closed; afterwards, the exam counts for nobody.
+-- Archiving: refused while the exam is ready and not closed; afterwards, the exam counts for nobody.
 select tests.authenticate(tests.uid('ta@example.com'));
-select throws_ok($$ select app.archive_project(tests.project('ex-late'), true) $$, '23514', null, 'a project cannot be archived while its exam is armed and not closed');
+select throws_ok($$ select app.archive_project(tests.project('ex-late'), true) $$, '23514', null, 'a project cannot be archived while its exam is ready and not closed');
 select lives_ok($$ select app.archive_project(tests.project('ex-run'), true) $$, 'once it is closed it can');
-select lives_ok($$ select app.archive_project(tests.project('ex-far'), true) $$, 'and so can one whose exam was never armed');
+select lives_ok($$ select app.archive_project(tests.project('ex-far'), true) $$, 'and so can one whose exam was never marked ready');
 select app.archive_project(tests.project('ex-wait'), true);
-select throws_ok($$ select app.arm_exam(tests.project('ex-far')) $$, '23514', null, 'whose exam then cannot be armed');
+select throws_ok($$ select app.mark_exam_ready(tests.project('ex-far')) $$, '23514', null, 'whose exam then cannot be marked ready');
 select tests.authenticate(tests.uid('alice@example.com'));
 select is_empty($$ select 1 from app.my_exams() where title = 'Wait' $$, 'a participant no longer sees an exam of an archived project');
 
@@ -313,9 +313,9 @@ select results_eq($$ select k from app.delete_project(tests.project('ex-run')) k
 select tests.clear_auth();
 select is_empty($$ select 1 from public.exam e where not exists (select 1 from public.project p where p.project_id = e.project_id) $$, 'and its exam is gone with it');
 
--- An exam never armed can be deleted, which leaves an ordinary project.
+-- An exam never marked ready can be deleted, which leaves an ordinary project.
 select tests.authenticate(tests.uid('ta@example.com'));
-select lives_ok($$ select app.delete_exam(tests.project('ex-norel')) $$, 'staff turn a project whose exam was never armed back into an ordinary one');
+select lives_ok($$ select app.delete_exam(tests.project('ex-norel')) $$, 'staff turn a project whose exam was never marked ready back into an ordinary one');
 select ok(not app.has_exam(tests.project('ex-norel')), 'which has no exam any more');
 select lives_ok($$ update public.project set closes_at = null where slug = 'ex-norel' $$, 'and whose dates are its own again');
 

@@ -9,7 +9,7 @@ import { requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
 import { archiveProject, deleteProject } from '#lib/server/projects.ts';
 import {
-    armExam,
+    markReady,
     closeExam,
     createExam,
     deleteExam,
@@ -59,7 +59,7 @@ interface ProjectRow {
     may_delete: boolean;
     /** How many submissions it has, from everyone, as far as the caller may read them. */
     submission_count: number;
-    /** The project's newest release, which arming its exam would pin, and its label; null for none. Staff only. */
+    /** The project's newest release, which marking its exam ready would pin, and its label; null for none. Staff only. */
     newest_id: string | null;
     newest_label: string | null;
 }
@@ -332,7 +332,7 @@ const participantOf = (form: FormData): UserId | null => uuidOf<UserId>(text(for
  *  The two GitHub actions answer 404 where no GitHub App is configured.
  *
  *  The exam actions (the Exam tab) answer 404 while exams are off and act on
- *  the project's exam by the project's id: `makeExam`, `armExam`,
+ *  the project's exam by the project's id: `makeExam`, `markReady`,
  *  `closeExam`, `startNow`, `delay`, `updateExam`, `deleteExam`,
  *  `include` and `participant`. A refusal is the database's status and
  *  sentence. The project's own `update` moves an exam's dates too, under
@@ -399,13 +399,13 @@ export const actions: Actions = {
         if (!read.ok) return fail(400, { error: read.why });
         return examWriting(ctx => createExam(ctx, claims, project, read.input));
     },
-    /** Arms the exam (`app.arm_exam`): pins the project's newest release.
+    /** Marks the exam ready (`app.mark_exam_ready`): pins the project's newest release.
      *  Idempotent. Refused without a release, for a closed exam or an
      *  archived project. Answers `{ ok: true }`. */
-    armExam: async event => {
+    markReady: async event => {
         const claims = requireClaims(event);
         const { project } = ids(event.params);
-        return examWriting(ctx => armExam(ctx, claims, project));
+        return examWriting(ctx => markReady(ctx, claims, project));
     },
     /** Closes the exam (`app.close_exam`): it runs for nobody from now on, and
      *  neither it nor the project's dates change any more. Answers `{ ok: true }`. */
@@ -442,8 +442,8 @@ export const actions: Actions = {
         if (!read.ok) return fail(400, { error: read.why });
         return examWriting(ctx => editExam(ctx, claims, project, read.input));
     },
-    /** Turns the project back into an ordinary one, its exam never armed
-     *  (`app.delete_exam`; an armed one is closed instead). Its window
+    /** Turns the project back into an ordinary one, its exam never marked ready
+     *  (`app.delete_exam`; a ready one is closed instead). Its window
      *  stays, and decides alone who sees it. Answers `{ ok: true }`. */
     deleteExam: async event => {
         const claims = requireClaims(event);

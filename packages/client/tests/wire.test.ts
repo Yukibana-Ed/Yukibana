@@ -100,13 +100,13 @@ const exam = {
     start: '2026-12-18T13:00:00.000Z',
     deadline: '2026-12-18T15:30:00.000Z',
     closesAt: '2026-12-18T15:35:00.000Z',
-    armed: false,
+    ready: false,
     running: false,
 };
 
 test("the caller's exams are read as the registry lists them, and a wrong field is named in the list", () => {
     assert.deepEqual(decodeList(decodeExam, 'exams')([exam]), [exam]);
-    assert.throws(() => decodeList(decodeExam, 'exams')([exam, { ...exam, armed: 'yes' }]), /exams\[1\]\.armed as string, not true or false/);
+    assert.throws(() => decodeList(decodeExam, 'exams')([exam, { ...exam, ready: 'yes' }]), /exams\[1\]\.ready as string, not true or false/);
 });
 
 const settings = {

@@ -26,7 +26,7 @@ const row: ExamSettingsRow = {
     warn_before: [900, 300, 60],
     telemetry: false,
     websocket_url: null,
-    armed: true,
+    ready: true,
 };
 
 test("a student's exam settings carry their own times in UTC, the registry's clock and their revision, as the contract says", () => {
