@@ -27,8 +27,9 @@
   import ExamActions from '#lib/exams/ExamActions.svelte';
   import ReadyBanner from '#lib/exams/ReadyBanner.svelte';
   import ExamParticipants from '#lib/exams/ExamParticipants.svelte';
+  import ParticipantsSummary from '#lib/exams/ParticipantsSummary.svelte';
   import Hint from '#lib/Hint.svelte';
-  import { examStatusOf, minutesOf, statusLine } from '#lib/exam-times.ts';
+  import { examStatusOf, statusLine } from '#lib/exam-times.ts';
   import type { ActionData, PageData } from './$types';
   let { data, form }: { data: PageData; form: ActionData } = $props();
   const p = $derived(data.project);
@@ -114,13 +115,9 @@
   const clock = $derived(x === null ? null : { readyAt: x.ready_at, closedAt: x.closed_at, start: x.first_start, deadline: x.deadline, lastClosesAt: x.last_closes_at });
   const examStatus = $derived(clock === null ? null : examStatusOf(clock, now));
   const included = $derived(data.examStudents.filter((s) => s.included));
+  // The Exam tab's two views: the exam itself, or every student with what they sit (`?tab=exam&view=participants`).
+  const examView = $derived(page.url.searchParams.get('view') === 'participants' ? 'participants' : 'exam');
   const auto = $derived(data.submissions.filter((s) => s.trigger === 'auto').length);
-  // The exam's Settings form follows the exam live until somebody types in it, as the project's Settings form does.
-  let editingExam = $state(false);
-  $effect(() => {
-    if (tab !== 'exam') editingExam = false;
-  });
-  $effect(() => (editingExam ? hold() : undefined));
 
   function discard(): void {
     editing = false;
@@ -254,7 +251,15 @@ jobs:
     <p class="ok">Submission received: {kb(form.submitted.byteSize)}, SHA-256 {form.submitted.sha256.slice(0, 16)}…</p>
   {/if}
   <section>
-    <h2>Dates</h2>
+    <h2>
+      Dates
+      {#if x !== null}
+        <Hint label="the exam's dates">
+          These are the exam's dates. A student's start shift moves their whole window, and their extra time moves their
+          deadline and close; each student's own times are on the Exam tab, under Participants.
+        </Hint>
+      {/if}
+    </h2>
     <div class="stats">
       {#each times as [name, label, at] (name)}
         {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
@@ -268,11 +273,8 @@ jobs:
         </div>
       {/each}
     </div>
-    {#if x !== null}
-      <p class="note">
-        These are the exam's dates. Each participant's start is moved by their start shift, and their deadline and close
-        by it and their extra time too (the Exam tab).{examClosed ? ' The exam is closed, so they no longer change.' : ''}
-      </p>
+    {#if x !== null && examClosed}
+      <p class="note">The exam is closed, so these dates no longer change.</p>
     {:else if submissions}
       <p class="note">Late submissions are accepted until the project closes.</p>
     {/if}
@@ -583,7 +585,7 @@ jobs:
         <p class="note">This project is archived: restore it before making it an exam.</p>
       {:else}
         <form method="POST" action={actionIn('exam', 'makeExam')} class="stack">
-          <ExamFields exam={null} dates={{ start: p.available_after, deadline: p.deadline, closes_at: p.closes_at }} />
+          <ExamFields dates={{ start: p.available_after, deadline: p.deadline, closes_at: p.closes_at }} />
           <button class="yk-btn yk-btn--primary">Make this an exam</button>
         </form>
       {/if}
@@ -593,85 +595,51 @@ jobs:
       <ReadyBanner title={p.title} start={x.first_start} release={p.newest_id === null ? null : (p.newest_label ?? '')} releasesHref="?tab=releases" {now} />
     {/if}
 
-    <section>
-      <h2>{statusLine(clock, now)}</h2>
-      <div class="stats">
-        <div><strong>{when(x.start, viewer.zone)}</strong><span>Start</span></div>
-        <div>
-          <strong>{when(x.deadline, viewer.zone)}</strong>
-          <span>Deadline <Hint label="the deadline">Work submitted after it is marked late. Students with extra time or a start shift have their own, shown under Participants.</Hint></span>
-        </div>
-        <div>
-          <strong>{when(x.closes_at, viewer.zone)}</strong>
-          <span>Closes <Hint label="the close">After it, submissions are refused. Extra time and start shifts move it too{x.last_closes_at.getTime() > x.closes_at.getTime() ? `: the last student's close is ${when(x.last_closes_at, viewer.zone)}` : ''}.</Hint></span>
-        </div>
-        <div><strong>{included.length}</strong><span>Participants</span></div>
-      </div>
-      <p class="row">
-        <Chip tone={x.auto_submit ? 'info' : 'plain'}>{x.auto_submit ? 'auto-submit at the deadline' : 'no auto-submit'}</Chip>
-        <Chip tone={x.warn_before.length > 0 ? 'info' : 'plain'}>{x.warn_before.length > 0 ? `warnings ${minutesOf(x.warn_before)} min before` : 'no warnings'}</Chip>
-      </p>
-      <p class="note">The exam's submissions are the project's, on the Overview tab.</p>
-    </section>
-
-    <section>
-      <h2>
-        Release
-        <Hint label="the release">The starter students download for this exam. Marking it ready locks in the project's newest release; anything published afterwards does not reach the exam.</Hint>
-      </h2>
-      {#if x.release_id !== null}
-        <p>
-          <strong>{x.release_label === '' || x.release_label === null ? 'Unlabelled release' : x.release_label}</strong>, locked in {when(x.ready_at, viewer.zone)}.
-          <a href="/api/releases/{x.release_id}/starter">Starter</a> · <a href="/api/releases/{x.release_id}/teacher">Teacher archive</a>
-        </p>
-      {:else if p.newest_id !== null}
-        <p>Not locked in yet. Marking it ready will use <strong>{p.newest_label === '' ? 'the newest release (unlabelled)' : p.newest_label}</strong>.</p>
-      {:else}
-        <p class="error">The project has no release yet. <a href="?tab=releases">Publish one</a> before it is marked ready.</p>
-      {/if}
-    </section>
-
-    {#if !examClosed}
+    {#if examView === 'participants'}
       <section>
-        <h2>Actions</h2>
-        <ExamActions title={p.title} status={examStatus} />
+        <p><a href="?tab=exam">← Exam</a></p>
+        <h2>Participants <span class="count">{included.length} of {data.examStudents.length} students</span></h2>
+        <ExamParticipants students={data.examStudents} closed={examClosed} />
       </section>
-    {/if}
-
-    <section>
-      <h2>Participants <span class="count">{included.length} of {data.examStudents.length} students</span></h2>
-      <ExamParticipants students={data.examStudents} closed={examClosed} />
-    </section>
-
-    <section>
-      <h2>Exam settings</h2>
-      {#if examClosed}
-        <p class="note">This exam is closed: neither it nor the project's dates can change any more.</p>
-      {:else}
-        {#if editingExam && live.stale && !saving}
-          <p class="error" role="alert">
-            Somebody else changed this exam while you were editing. Saving replaces their change.
-            <button type="button" class="yk-btn yk-btn--secondary" onclick={() => { editingExam = false; refresh(); }}>Discard my edits and show theirs</button>
+    {:else}
+      <section>
+        <h2>
+          {statusLine(clock, now)}
+          <Hint label="the exam's times">
+            The exam runs on the project's dates, on the Overview. Students with a start shift or extra time have their
+            own, under Participants{x.last_closes_at.getTime() > x.closes_at.getTime() ? `; the last one closes ${when(x.last_closes_at, viewer.zone)}` : ''}.
+          </Hint>
+        </h2>
+        {#if x.release_id !== null}
+          <p>
+            Students get {x.release_label === '' || x.release_label === null ? 'an unlabelled release' : `release “${x.release_label}”`},
+            locked in {when(x.ready_at, viewer.zone)}.
+            <a href="/api/releases/{x.release_id}/starter">Starter</a> · <a href="/api/releases/{x.release_id}/teacher">Teacher archive</a>
           </p>
         {/if}
-        {#key x}
-          <form method="POST" action={actionIn('exam', 'updateExam')} class="stack" oninput={() => (editingExam = true)} onsubmit={() => (saving = true)}>
-            <ExamFields exam={x} />
-            <p class="note">The start, deadline and close are the project's dates, also on its Overview and Settings.</p>
-            <button class="yk-btn yk-btn--primary" data-done={saved ? '' : undefined}>{saved ? '✓ Saved' : 'Save'}</button>
-          </form>
-        {/key}
-      {/if}
-    </section>
-
-    {#if x.ready_at === null}
-      <section>
-        <h2>Turn back into a project <Hint label="removing the exam">Only an exam that was never marked ready can be removed. Once ready, students may have downloaded it, so it is closed instead.</Hint></h2>
-        <Confirm label="Remove the exam" title="Make “{p.title}” an ordinary project?" action={actionIn('exam', 'deleteExam')} fields={{}}>
-          The exam settings and the list of participants are deleted. The project and its dates stay, and from then on
-          every student of the edition sees it while it is open.
-        </Confirm>
       </section>
+
+      {#if !examClosed}
+        <section>
+          <h2>Actions</h2>
+          <ExamActions title={p.title} status={examStatus} />
+        </section>
+      {/if}
+
+      <section>
+        <h2>Participants</h2>
+        <ParticipantsSummary students={data.examStudents} href="?tab=exam&view=participants" closed={examClosed} />
+      </section>
+
+      {#if x.ready_at === null}
+        <section>
+          <h2>Turn back into a project <Hint label="removing the exam">Only an exam that was never marked ready can be removed. Once ready, students may have downloaded it, so it is closed instead.</Hint></h2>
+          <Confirm label="Remove the exam" title="Make “{p.title}” an ordinary project?" action={actionIn('exam', 'deleteExam')} fields={{}}>
+            The exam settings and the list of participants are deleted. The project and its dates stay, and from then on
+            every student of the edition sees it while it is open.
+          </Confirm>
+        </section>
+      {/if}
     {/if}
   {/if}
 {:else if tab === 'settings'}

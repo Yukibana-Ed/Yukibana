@@ -13,7 +13,6 @@ import {
     closeExam,
     createExam,
     deleteExam,
-    editExam,
     examFormOf,
     examStudents,
     myExamRows,
@@ -333,7 +332,7 @@ const participantOf = (form: FormData): UserId | null => uuidOf<UserId>(text(for
  *
  *  The exam actions (the Exam tab) answer 404 while exams are off and act on
  *  the project's exam by the project's id: `makeExam`, `markReady`,
- *  `closeExam`, `startNow`, `delay`, `updateExam`, `deleteExam`,
+ *  `closeExam`, `startNow`, `delay`, `deleteExam`,
  *  `include` and `participant`. A refusal is the database's status and
  *  sentence. The project's own `update` moves an exam's dates too, under
  *  the same rules (`project_exam_dates`): refused once the exam is closed. */
@@ -431,16 +430,6 @@ export const actions: Actions = {
         if (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 10_080) return fail(400, { error: 'Delay by a whole number of minutes, from 1 to 10080 (a week).' });
         const shift: Shift = { kind: 'delay', ms: Number(minutes) * 60_000 };
         return examWriting(ctx => shiftExam(ctx, claims, project, shift));
-    },
-    /** The exam's Settings form (`examFormOf`), through `app.edit_exam`,
-     *  also while the exam runs; every participant's IDE sees the change at
-     *  its next poll. Answers `{ ok: true }`. */
-    updateExam: async event => {
-        const claims = requireClaims(event);
-        const { project } = ids(event.params);
-        const read = examFormOf(await event.request.formData());
-        if (!read.ok) return fail(400, { error: read.why });
-        return examWriting(ctx => editExam(ctx, claims, project, read.input));
     },
     /** Turns the project back into an ordinary one, its exam never marked ready
      *  (`app.delete_exam`; a ready one is closed instead). Its window

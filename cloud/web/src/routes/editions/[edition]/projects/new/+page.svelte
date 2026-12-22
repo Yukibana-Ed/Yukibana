@@ -154,7 +154,7 @@
           student of the edition starts as a participant; the project's Exam tab adjusts that, and marks it ready.
         </Hint>
       </label>
-      {#if exam}<ExamFields exam={null} />{/if}
+      {#if exam}<ExamFields />{/if}
     {/if}
 
     {#if data.github !== null}
