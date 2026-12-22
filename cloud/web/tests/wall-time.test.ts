@@ -96,10 +96,11 @@ describe.each(HOST_ZONES)('with %s as the host’s zone', host => {
 
     test('a page writes a time in the zone it is given, whatever the host’s', () => {
         const d = at('2026-10-30T22:59:00Z');
-        // In the host's locale, which may write a 12-hour clock.
-        expect(when(d, 'Europe/Zurich')).toMatch(/30.*(23:59|11:59\sPM)/);
-        expect(when(d, 'UTC')).toMatch(/30.*(22:59|10:59\sPM)/);
-        expect(when(d, 'Asia/Kolkata')).toMatch(/31.*(04:29|4:29\sAM)/);
+        const later = at('2027-03-01T12:00:00Z');
+        // In the host's locale, which may write a 12-hour clock; read from another year, so with its whole date.
+        expect(when(d, 'Europe/Zurich', later)).toMatch(/30.*(23:59|11:59\sPM)/);
+        expect(when(d, 'UTC', later)).toMatch(/30.*(22:59|10:59\sPM)/);
+        expect(when(d, 'Asia/Kolkata', later)).toMatch(/31.*(04:29|4:29\sAM)/);
         expect(when(null, 'UTC')).toBe('—');
     });
 });
