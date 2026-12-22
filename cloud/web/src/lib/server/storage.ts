@@ -80,6 +80,18 @@ export function s3Failure(what: string, status: number, body: string): string {
     return `storage: ${what} answered ${status}${said === '' ? '' : ` (${said})`}`;
 }
 
+/** `url` with every `+` in its query written `%20`. URLSearchParams writes a
+ *  space as `+`, but SigV4 signs it as `%20`, so the bucket must read `+` as
+ *  a space for the signature to match: RustFS 1.0.7 did, 1.1.0 reads a
+ *  literal plus and answered 403 to every presigned download (whose
+ *  `attachment; filename=…` has a space). `%20` reads as a space under both
+ *  readings. A literal `+` is already `%2B` there, and the path holds none
+ *  (`objectUrl` encodes its segments), so nothing else changes. */
+export function spacesAsPercent20(url: string): string {
+    const at = url.indexOf('?');
+    return at < 0 ? url : url.slice(0, at) + url.slice(at).replaceAll('+', '%20');
+}
+
 function bufferOf(bytes: Uint8Array): ArrayBuffer {
     return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
@@ -140,7 +152,7 @@ export function s3Bucket(cfg: S3Config, fetchFn: typeof fetch = fetch): Bucket {
             url.searchParams.set('response-content-disposition', `attachment; filename="${filename.replace(/["\\\r\n]/g, '_')}"`);
             if (problem !== null) throw new Misconfigured(problem);
             const signed = await client.sign(url.toString(), { method: 'GET', aws: { signQuery: true } });
-            return new URL(signed.url);
+            return new URL(spacesAsPercent20(signed.url));
         },
         async delete(key) {
             const res = await send(objectUrl(cfg.endpoint, key), { method: 'DELETE' });
