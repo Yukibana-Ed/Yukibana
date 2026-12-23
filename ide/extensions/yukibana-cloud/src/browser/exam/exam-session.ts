@@ -365,16 +365,15 @@ export class ExamSession implements FrontendApplicationContribution {
 
     /** Shows the banner for `exam` as it stands (`now`). */
     protected showBanner(exam: StoredExam, times: ExamTimes, now: Countdown): void {
-        const title = exam.settings.title;
         let text: string;
         let icon = 'mortar-board';
         let backgroundColor: string | undefined;
         switch (now.phase) {
             case 'upcoming':
-                text = nls.localize('yukibana/exam/startsIn', '{0} · starts in {1}', title, formatRemaining(now.remaining));
+                text = nls.localize('yukibana/exam/startsIn', 'Starts in {0}', formatRemaining(now.remaining));
                 break;
             case 'running':
-                text = nls.localize('yukibana/exam/timeLeft', '{0} · {1} left', title, formatRemaining(now.remaining));
+                text = nls.localize('yukibana/exam/timeLeft', '{0} left', formatRemaining(now.remaining));
                 if (now.remaining <= Math.max(0, ...warningSchedule(this.preferences[EXAM_WARNINGS_PREFERENCE])) * MINUTE) {
                     backgroundColor = 'var(--theia-statusBarItem-warningBackground)';
                 }
@@ -382,7 +381,7 @@ export class ExamSession implements FrontendApplicationContribution {
             case 'over':
             case 'closed':
                 icon = 'lock';
-                text = `${title} · ${this.autoText(now)}`;
+                text = this.autoText(now);
                 break;
         }
         const tooltip = [
