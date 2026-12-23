@@ -357,7 +357,8 @@ export class WelcomeWidget extends ReactWidget {
                         'assignments',
                         'mortar-board',
                         nls.localize('yukibana/cloud/welcome/assignments', 'Assignments'),
-                        this.loadedAssignments.filter(a => isToDo(a) && !this.isExam(a.project.projectId)).length + this.examList().filter(e => e.standing === 'running').length,
+                        this.loadedAssignments.filter(a => isToDo(a) && !this.isExam(a.project.projectId)).length +
+                            this.examList().filter(e => e.standing === 'running' && !this.isExamDone(e)).length,
                     )}
                 </ul>
                 <div className='yukibana-welcome-spacer' />
@@ -499,6 +500,12 @@ export class WelcomeWidget extends ReactWidget {
         return examEntries(this.exams, Date.now());
     }
 
+    /** Returns `true` iff `entry` was handed in and its deadline has passed: nothing is left for the student to do. */
+    protected isExamDone(entry: ExamEntry): boolean {
+        const project = this.loadedAssignments.find(a => a.project.projectId === entry.exam.projectId)?.project;
+        return project !== undefined && project.mySubmissions > 0 && Date.now() >= entry.deadline;
+    }
+
     /** Returns `true` iff `projectId` is sat as one of the person's exams. */
     protected isExam(projectId: string): boolean {
         return this.exams.some(e => e.projectId === projectId);
@@ -558,9 +565,19 @@ export class WelcomeWidget extends ReactWidget {
         );
     }
 
-    /** Returns where `entry` stands in words, coloured as an urgency. */
+    /**
+     * Returns where `entry` stands in words, coloured as an urgency, and how often it was handed in.
+     *
+     * As for an assignment, an exam handed in says so and nothing else once its deadline has passed: the deadline is
+     * the student's to meet, and having met it is not a warning.
+     */
     protected renderExamStatus(entry: ExamEntry): React.ReactNode {
         const now = Date.now();
+        const project = this.loadedAssignments.find(a => a.project.projectId === entry.exam.projectId)?.project;
+        const handedIn = project !== undefined && project.mySubmissions > 0 ? this.renderHandedIn(project) : undefined;
+        if (handedIn && entry.standing === 'running' && this.isExamDone(entry)) {
+            return handedIn;
+        }
         const relative = (at: number) => {
             const { value, unit } = roughly(at - now);
             return new Intl.RelativeTimeFormat(nls.locale ?? 'en', { numeric: 'auto' }).format(unit === 'day' ? calendarDays(now, at) : value, unit);
@@ -574,10 +591,13 @@ export class WelcomeWidget extends ReactWidget {
                     ? ['soon', 'flame', nls.localize('yukibana/cloud/welcome/examRunning', 'Running, due {0}', relative(entry.deadline))]
                     : ['late', 'warning', nls.localize('yukibana/cloud/welcome/examOver', 'Deadline passed')];
         return (
-            <span className={`yukibana-welcome-due urgency-${urgency}`} title={new Date(entry.deadline).toLocaleString(nls.locale)}>
-                <span className={codicon(icon)} />
-                {text}
-            </span>
+            <>
+                <span className={`yukibana-welcome-due urgency-${urgency}`} title={new Date(entry.deadline).toLocaleString(nls.locale)}>
+                    <span className={codicon(icon)} />
+                    {text}
+                </span>
+                {handedIn}
+            </>
         );
     }
 
@@ -856,15 +876,20 @@ export class WelcomeWidget extends ReactWidget {
             <>
                 {/* Work handed in before the deadline is not late; only a deadline still ahead says anything then */}
                 {!(a.submitted && a.urgency === 'late') && this.renderDue(a)}
-                {a.submitted && (
-                    <span className='yukibana-welcome-submitted' title={project.myLastSubmittedAt ? new Date(project.myLastSubmittedAt).toLocaleString(nls.locale) : undefined}>
-                        <span className={codicon('pass-filled')} />
-                        {project.mySubmissions === 1
-                            ? nls.localize('yukibana/cloud/welcome/submittedOnce', 'Handed in')
-                            : nls.localize('yukibana/cloud/welcome/submittedTimes', 'Handed in {0} times', String(project.mySubmissions))}
-                    </span>
-                )}
+                {a.submitted && this.renderHandedIn(project)}
             </>
+        );
+    }
+
+    /** Returns how often `project` was handed in, with the last time as its tooltip. */
+    protected renderHandedIn(project: Assignment['project']): React.ReactNode {
+        return (
+            <span className='yukibana-welcome-submitted' title={project.myLastSubmittedAt ? new Date(project.myLastSubmittedAt).toLocaleString(nls.locale) : undefined}>
+                <span className={codicon('pass-filled')} />
+                {project.mySubmissions === 1
+                    ? nls.localize('yukibana/cloud/welcome/submittedOnce', 'Handed in')
+                    : nls.localize('yukibana/cloud/welcome/submittedTimes', 'Handed in {0} times', String(project.mySubmissions))}
+            </span>
         );
     }
 
