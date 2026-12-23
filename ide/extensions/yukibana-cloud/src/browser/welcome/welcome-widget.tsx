@@ -597,8 +597,10 @@ export class WelcomeWidget extends ReactWidget {
         if (this.recent.length === 0) {
             return this.renderHero();
         }
-        const recent = this.recent.filter(p => this.matchesRecent(p));
         const running = this.examList().filter(e => e.standing === 'running');
+        // A running exam's folder is shown on the exam's own row, so it is not listed again among the projects
+        const others = this.recent.filter(p => !running.some(e => e.exam.projectId === p.projectId));
+        const recent = others.filter(p => this.matchesRecent(p));
         const actions = (
             <>
                 <button className='theia-button main' onClick={this.newProject}>
@@ -614,19 +616,21 @@ export class WelcomeWidget extends ReactWidget {
                 {this.renderToolbar(nls.localize('yukibana/cloud/welcome/searchProjects', 'Search projects'), actions)}
                 <div className='yukibana-welcome-scroll'>
                     {this.renderExamSection(running)}
-                    <section>
-                        {running.length > 0 && (
-                            // Under the exams, the projects need their own heading, or they read as exams
-                            <header className='yukibana-welcome-section-header'>
-                                <h3>{nls.localize('yukibana/cloud/welcome/recentProjects', 'Recent projects')}</h3>
-                            </header>
-                        )}
-                        {recent.length > 0 ? (
-                            <ul className='yukibana-welcome-list'>{recent.map(p => this.renderRecent(p))}</ul>
-                        ) : (
-                            <p className='yukibana-welcome-empty-line'>{nls.localize('yukibana/cloud/welcome/noMatch', 'Nothing matches your search.')}</p>
-                        )}
-                    </section>
+                    {others.length > 0 && (
+                        <section>
+                            {running.length > 0 && (
+                                // Under the exams, the projects need their own heading, or they read as exams
+                                <header className='yukibana-welcome-section-header'>
+                                    <h3>{nls.localize('yukibana/cloud/welcome/recentProjects', 'Recent projects')}</h3>
+                                </header>
+                            )}
+                            {recent.length > 0 ? (
+                                <ul className='yukibana-welcome-list'>{recent.map(p => this.renderRecent(p))}</ul>
+                            ) : (
+                                <p className='yukibana-welcome-empty-line'>{nls.localize('yukibana/cloud/welcome/noMatch', 'Nothing matches your search.')}</p>
+                            )}
+                        </section>
+                    )}
                 </div>
             </>
         );
