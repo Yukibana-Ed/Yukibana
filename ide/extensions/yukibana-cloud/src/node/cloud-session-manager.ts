@@ -3,11 +3,15 @@
  */
 import { Emitter, ILogger } from '@theia/core';
 import { KeyStoreService } from '@theia/core/lib/common/key-store';
-import { inject, injectable, named } from '@theia/core/shared/inversify';
+import { inject, injectable, named, optional } from '@theia/core/shared/inversify';
 import { CallbackOutcome, loginCode, logout as endSession, loginWithLoopback, memoryStore, Session, SessionStore } from '@yukibana/client';
 import { LoginResult } from '../common/cloud-protocol';
+import { RegistryUrl } from './dev-overrides';
 
-/** The registry the IDE logs in to and asks: the production one, and the only one; no preference changes it. */
+/**
+ * The registry the IDE logs in to and asks: the production one. No preference changes it; only a development build
+ * reads `YUKIBANA_REGISTRY` (see `dev-overrides.ts`).
+ */
 export const DEFAULT_REGISTRY = 'https://cloud.yukibana.dev';
 const SESSION_KEY = 'yukibana.cloud.session';
 const SESSION_ACCOUNT = 'session';
@@ -30,6 +34,13 @@ export class CloudSessionManager implements SessionStore {
     @inject(ILogger) @named('yukibana:CloudService') protected readonly logger!: ILogger;
     /** The system keystore the session is kept in. */
     @inject(KeyStoreService) protected readonly keyStoreService!: KeyStoreService;
+    /** The registry logged in to: {@link DEFAULT_REGISTRY} unless a development build was given another. */
+    @inject(RegistryUrl) @optional() protected readonly registry: string = DEFAULT_REGISTRY;
+
+    /** The keystore entry the session is kept under: one per registry, so a development registry never replaces the real session. */
+    protected get sessionKey(): string {
+        return this.registry === DEFAULT_REGISTRY ? SESSION_KEY : `${SESSION_KEY}@${this.registry}`;
+    }
 
     private pending?: Promise<LoginResult>;
 
@@ -71,7 +82,7 @@ export class CloudSessionManager implements SessionStore {
     private async doLogin(open: OpenLoginUrl): Promise<LoginResult> {
         void this.logger.info('Logging in...');
         try {
-            const session = await loginWithLoopback(DEFAULT_REGISTRY, {
+            const session = await loginWithLoopback(this.registry, {
                 callbackPage: o => this.loginCallbackPage(o),
                 open: url => open(url.toString(), loginCode(url) ?? undefined),
             });
@@ -136,15 +147,15 @@ export class CloudSessionManager implements SessionStore {
     }
 
     private async saveSession(session: Session): Promise<void> {
-        await this.keyStoreService.setPassword(SESSION_KEY, SESSION_ACCOUNT, JSON.stringify(session));
+        await this.keyStoreService.setPassword(this.sessionKey, SESSION_ACCOUNT, JSON.stringify(session));
     }
 
     private async deleteSession(): Promise<void> {
-        await this.keyStoreService.deletePassword(SESSION_KEY, SESSION_ACCOUNT);
+        await this.keyStoreService.deletePassword(this.sessionKey, SESSION_ACCOUNT);
     }
 
     private async getSession(): Promise<Session | undefined> {
-        const session = await this.keyStoreService.getPassword(SESSION_KEY, SESSION_ACCOUNT);
+        const session = await this.keyStoreService.getPassword(this.sessionKey, SESSION_ACCOUNT);
         if (!session) {
             return undefined;
         }

@@ -1084,6 +1084,9 @@ importers:
       '@yukibana/client':
         specifier: 'catalog:'
         version: link:../../../packages/client
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../../../packages/config
       '@yukibana/ide-common':
         specifier: 'catalog:'
         version: link:../../common
