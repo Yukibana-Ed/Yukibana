@@ -121,6 +121,14 @@ export interface ExamJson {
     readonly projectSlug: string;
     /** The project's title, which is the exam's. */
     readonly title: string;
+    /** The code of the course the exam is for ("INF101"), its name as the
+     *  exam's edition calls it (`course_edition.title`: a course's own title
+     *  is not for students to read), and the edition's label ("2026
+     *  autumn"): a student's list across courses says which one, as their
+     *  project lists do. */
+    readonly courseCode: string;
+    readonly courseTitle: string;
+    readonly editionLabel: string;
     /** From when the caller may download and work, once the exam is ready. */
     readonly start: string;
     /** When the caller's work is due; a submission after it is late. */

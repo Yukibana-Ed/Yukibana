@@ -7,7 +7,7 @@
   import InlineEdit from '#lib/InlineEdit.svelte';
   import Empty from '#lib/Empty.svelte';
   import CodeBlock from '#lib/CodeBlock.svelte';
-  import { kb, when, whenFull } from '#lib/format.ts';
+  import { day, kb, sameDay, timeOf, when, whenFull } from '#lib/format.ts';
   import { viewer } from '#lib/viewer.svelte.ts';
   import { local } from '#lib/wall-time.ts';
   import { ideUrl } from '#lib/ide.ts';
@@ -27,6 +27,7 @@
   import ExamParticipants from '#lib/exams/ExamParticipants.svelte';
   import ParticipantsSummary from '#lib/exams/ParticipantsSummary.svelte';
   import Hint from '#lib/Hint.svelte';
+  import ProjectDates from '#lib/ProjectDates.svelte';
   import { examStatusOf, statusLine } from '#lib/exam-times.ts';
   import type { ActionData, PageData } from './$types';
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -54,17 +55,18 @@
     ['closes_at', 'Closes', p.closes_at],
   ] as const);
   // A student's own times in their exam (start shift and extra time included), while it is upcoming or running for
-  // them; the project's dates are someone else's. The page shows these instead, wherever it shows the dates to them.
+  // them; the project's dates are someone else's. The page shows these instead, wherever it shows the dates to them:
+  // the start and their deadline, two cards with the day said once above them when both fall on it (a sitting is a
+  // day and its hours), and the close only in a quiet line under them, a margin for a slow upload rather than a
+  // second deadline to plan for.
   const mine = $derived(data.myExam);
-  const shownTimes = $derived(
-    mine === null
-      ? times
-      : ([
-          ['available_after', 'Starts', new Date(mine.start)],
-          ['deadline', 'Your deadline', new Date(mine.deadline)],
-          ['closes_at', 'Closes', new Date(mine.closesAt)],
-        ] as const),
-  );
+  const myTimes = $derived.by(() => {
+    if (mine === null) return null;
+    const start = new Date(mine.start);
+    const deadline = new Date(mine.deadline);
+    const oneDay = sameDay(start, deadline, viewer.zone);
+    return { start, deadline, closesAt: new Date(mine.closesAt), oneDay, shown: (d: Date) => (oneDay ? timeOf(d, viewer.zone) : when(d, viewer.zone)) };
+  });
   const deadline = $derived(mine === null ? p.deadline : new Date(mine.deadline));
   const pastDeadline = $derived(deadline !== null && new Date(deadline).getTime() <= Date.now());
   // The exam, for staff while exams are on; null when the project is no exam. Its dates are the project's, and once it
@@ -239,7 +241,7 @@ jobs:
   <p class="row">
     <Chip tone="info">{p.kind}</Chip>
     {#if data.staff && p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
-    {#if x !== null && examStatus !== null}<Chip tone="info">exam</Chip> <ExamStatusChip status={examStatus} />{/if}
+    {#if x !== null && examStatus !== null}<Chip tone="info">exam</Chip> <ExamStatusChip status={examStatus} />{:else if mine !== null}<Chip tone="info">exam</Chip>{/if}
     {#if p.archived_at !== null}<Chip tone="warn">archived</Chip>{/if}
     {#if pastDeadline}<Chip tone="late">past the deadline</Chip>{/if}
   </p>
@@ -272,26 +274,41 @@ jobs:
         </Hint>
       {/if}
       {#if mine !== null}
-        <Hint label="your times">Your own times for this exam, with any extra time you were given. Work submitted after your deadline is marked late; after the close it is refused.</Hint>
+        <Hint label="your times">Your own times for this exam, with any extra time you were given: from the start to your deadline. Work submitted after your deadline is marked late.</Hint>
       {/if}
     </h2>
-    <div class="stats">
-      {#each shownTimes as [name, label, at] (name)}
-        {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
-        <div>
-          <strong title={at === null ? undefined : whenFull(at, viewer.zone)}>
-            {#if datesEditable}
-              <InlineEdit label={label.toLowerCase()} type="datetime-local" value={local(at, viewer.zone)} action={actionIn('overview', 'update')} fields={(typed) => updateFields({ [name]: typed })}>{shown}</InlineEdit>
-            {:else}{shown}{/if}
-          </strong>
-          <span>{label}</span>
-        </div>
-      {/each}
-    </div>
-    {#if x !== null && examClosed}
-      <p class="note">The exam is closed, so these dates no longer change.</p>
-    {:else if submissions}
-      <p class="note">Late submissions are accepted until the project closes.</p>
+    {#if myTimes !== null}
+      {#if myTimes.oneDay}<h3>{day(myTimes.start, viewer.zone)}</h3>{/if}
+      <div class="stats">
+        {#each [['Starts', myTimes.start], ['Your deadline', myTimes.deadline]] as const as [label, at] (label)}
+          <div>
+            <strong title={whenFull(at, viewer.zone)}>{myTimes.shown(at)}</strong>
+            <span>{label}</span>
+          </div>
+        {/each}
+      </div>
+      {#if myTimes.closesAt.getTime() > myTimes.deadline.getTime()}
+        <p class="note" title={whenFull(myTimes.closesAt, viewer.zone)}>Late submissions may be considered until {when(myTimes.closesAt, viewer.zone)}.</p>
+      {/if}
+    {:else}
+      <div class="stats">
+        {#each times as [name, label, at] (name)}
+          {@const shown = at === null && name === 'closes_at' ? 'Never' : when(at, viewer.zone)}
+          <div>
+            <strong title={at === null ? undefined : whenFull(at, viewer.zone)}>
+              {#if datesEditable}
+                <InlineEdit label={label.toLowerCase()} type="datetime-local" value={local(at, viewer.zone)} action={actionIn('overview', 'update')} fields={(typed) => updateFields({ [name]: typed })}>{shown}</InlineEdit>
+              {:else}{shown}{/if}
+            </strong>
+            <span>{label}</span>
+          </div>
+        {/each}
+      </div>
+      {#if x !== null && examClosed}
+        <p class="note">The exam is closed, so these dates no longer change.</p>
+      {:else if submissions}
+        <p class="note">Late submissions are accepted until the project closes.</p>
+      {/if}
     {/if}
   </section>
 
@@ -641,15 +658,7 @@ jobs:
     {#key p}
       <form method="POST" action={actionIn('settings', 'update')} class="stack" oninput={() => (editing = true)} onsubmit={() => (saving = true)}>
         <label>Title <input class="yk-input" name="title" value={p.title} required /></label>
-        <!-- The zone the times below are written in, and the instants they
-             were written from: the action reads the times in that zone, and
-             keeps an instant whose time nobody changed (#lib/wall-time). -->
-        <input type="hidden" name="zone" value={viewer.zone} />
-        {#each times as [name, label, at] (name)}
-          <input type="hidden" name="{name}_was" value={at === null ? '' : new Date(at).toISOString()} />
-          <label>{label} <input class="yk-input" type="datetime-local" {name} value={local(at, viewer.zone)} readonly={examClosed} required={x !== null} /></label>
-        {/each}
-        <p class="note">Times are in {viewer.zone}{viewer.zone === 'UTC' ? '' : ', this browser’s time zone'}.</p>
+        <ProjectDates dates={p} readonly={examClosed} required={x === null ? [] : ['available_after', 'deadline', 'closes_at']} />
         {#if x !== null}
           <p class="note">{examClosed ? 'These are the dates of a closed exam: they no longer change.' : 'These are the exam’s dates: all three are required, and changing them reaches the participants’ IDEs.'}</p>
         {/if}
@@ -686,7 +695,7 @@ jobs:
         </p>
         <form method="POST" action={actionIn('settings', 'makeExam')}>
           <input type="hidden" name="zone" value={viewer.zone} />
-          {#each [['start', p.available_after], ['deadline', p.deadline], ['closes_at', p.closes_at]] as const as [name, at] (name)}
+          {#each times as [name, , at] (name)}
             <input type="hidden" {name} value={local(at, viewer.zone)} />
             <input type="hidden" name="{name}_was" value={at === null ? '' : new Date(at).toISOString()} />
           {/each}

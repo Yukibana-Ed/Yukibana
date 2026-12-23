@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { when } from '../format';
+  import { span, spanFull, when, whenFull } from '../format';
   import { viewer } from '../viewer.svelte';
   import { ideUrl } from '../ide';
   import { refresh } from '../live.svelte';
   import { trustId, type ProjectId } from '../ids';
   import type { ExamJson } from '../api';
-  import { countdown, EXAM_MIN_IDE_VERSION, examCardOf, sittingStateOf, type SittingState } from '../exam-times';
+  import { countdown, examCardOf, sittingStateOf, type SittingState } from '../exam-times';
   import { followRow } from '../row-link';
   import Chip from '../Chip.svelte';
-  import Hint from '../Hint.svelte';
 
   /** A student's upcoming and running exams (`app.my_exams`, times their own, extra time included), above their
    *  projects, as loud as they are close (#lib/exam-times `examCardOf`): until the last hour, one quiet line with the
@@ -20,8 +19,15 @@
    *  so the buttons appear when the exam starts, not when somebody reloads (the database's signals, #lib/live, cover
    *  what staff change; nothing signals the time passing). A running exam's card opens its project's page, as a row of a
    *  project list does (#lib/row-link). Only a running one: before it the student cannot see the project, and the link
-   *  was a 404. The list is for pages outside the exam's project: on its own page the exam is the project. */
-  let { exams }: { exams: readonly ExamJson[] } = $props();
+   *  was a 404. The list is for pages outside the exam's project: on its own page the exam is the project.
+   *
+   *  The times read as one block, the start to the student's own deadline (#lib/format `span`: "tomorrow
+   *  14:00–16:00"): a sitting is a day and its hours, not two dates to compare. The close is said only once the exam
+   *  runs, only when it is later than the deadline, and quietly, on a line of its own under the hours: it is a margin
+   *  for a slow upload, not an invitation to hand in late, so it reads as a footnote ("Late submissions may be
+   *  considered until 16:05").
+   *  `showCourse` adds the course, for a list across courses (the home page). */
+  let { exams, showCourse = false }: { exams: readonly ExamJson[]; showCourse?: boolean } = $props();
 
   // One clock for everything on screen, set again whenever the exams are, so new times are read against the present.
   // The timer depends only on whether there is anything to count down: it used to restart with every reload, and a
@@ -66,7 +72,7 @@
     {#if card === 'later'}
       <li class="later">
         <span>{e.title}</span>
-        <span class="muted small">exam · starts {when(at(e.start), viewer.zone)}</span>
+        <span class="muted small" title={spanFull(at(e.start), at(e.deadline), viewer.zone)}>{showCourse ? `${e.courseCode} · ${e.courseTitle} · ` : ''}exam {span(at(e.start), at(e.deadline), viewer.zone, now)}</span>
       </li>
     {:else}
       <!-- The click is the pointer's larger target only: the title is the link a keyboard and a screen reader use. -->
@@ -74,15 +80,19 @@
       <li class="exam" data-state={card} data-href={href} onclick={href === undefined ? undefined : followRow}>
         <div class="what">
           <strong>{#if href !== undefined}<a class="title" {href}>{e.title}</a>{:else}{e.title}{/if}</strong>
+          {#if showCourse}<div class="muted small">{e.courseCode} · {e.courseTitle}</div>{/if}
           {#if card === 'soon'}
             <Chip tone="info">exam</Chip>
-            <div class="muted small">Starts {when(at(e.start), viewer.zone)} · your deadline {when(at(e.deadline), viewer.zone)}</div>
+            <div class="when" title={spanFull(at(e.start), at(e.deadline), viewer.zone)}>{span(at(e.start), at(e.deadline), viewer.zone, now)}</div>
           {:else if card === 'waiting'}
             <Chip tone="warn">waiting for the teacher</Chip>
             <div class="muted small">It was due to start {when(at(e.start), viewer.zone)}. It starts as soon as the teacher opens it; this page updates by itself.</div>
           {:else if card === 'running'}
             <Chip tone="open">running</Chip>
-            <div class="muted small">Until {when(at(e.deadline), viewer.zone)} (your deadline) · submissions close {when(at(e.closesAt), viewer.zone)}</div>
+            <div class="when" title={spanFull(at(e.start), at(e.deadline), viewer.zone)}>{span(at(e.start), at(e.deadline), viewer.zone, now)}</div>
+            {#if at(e.closesAt).getTime() > at(e.deadline).getTime()}
+              <div class="muted small" title={whenFull(at(e.closesAt), viewer.zone)}>Late submissions may be considered until {when(at(e.closesAt), viewer.zone, now)}.</div>
+            {/if}
           {:else}
             <Chip>over</Chip>
           {/if}
@@ -104,12 +114,6 @@
     {/if}
   {/each}
 </ul>
-{#if exams.some((e) => examCardOf(stateOf(e), at(e.start), now) !== 'later')}
-  <p class="note">
-    Use Yukibana IDE {EXAM_MIN_IDE_VERSION} or later.
-    <Hint label="the IDE version">From {EXAM_MIN_IDE_VERSION} the IDE shows the time left, warns you before the deadline and submits for you when it comes. An older IDE still opens and submits the exam, without any of that.</Hint>
-  </p>
-{/if}
 
 <style>
   .exams {
@@ -171,6 +175,14 @@
   .actions {
     display: flex;
     align-items: center;
+  }
+  /* The sitting's hours: what the student reads first, after the title. */
+  .when {
+    font-variant-numeric: tabular-nums;
+  }
+  /* `span` is lowercase, for a sentence; on a line of its own it starts with a capital ("Today 14:00–16:00"). */
+  .when::first-letter {
+    text-transform: uppercase;
   }
   .countdown {
     font-variant-numeric: tabular-nums;

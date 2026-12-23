@@ -95,6 +95,8 @@ test('staff make a project an exam with every student a participant, which stude
 
     const upcoming = (await myExams(ctx, claimsOf(ALICE))).find(x => x.projectId === project);
     expect(upcoming).toMatchObject({ title: 'Midterm', start: start.toISOString(), ready: false, running: false });
+    expect(upcoming?.courseCode).not.toBe('');
+    expect(upcoming?.courseTitle).not.toBe('');
     expect(upcoming?.closesAt).toBe(new Date(input.deadline.getTime() + 5 * MINUTE).toISOString());
     expect(await myExams(ctx, claimsOf(TEACHER))).toEqual([]);
     expect(await status(projectOf(ctx, claimsOf(ALICE), project))).toBe(404);

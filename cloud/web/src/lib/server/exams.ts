@@ -48,18 +48,30 @@ export async function myExamRows(tx: Tx): Promise<ExamJson[]> {
             edition_id: string;
             project_slug: string;
             title: string;
+            course_code: string;
+            course_title: string;
+            edition_label: string;
             start: Date;
             deadline: Date;
             closes_at: Date;
             ready: boolean;
             running: boolean;
         }[]
-    >`select project_id, edition_id, project_slug, title, start, deadline, closes_at, ready, running from app.my_exams()`;
+    >`
+    select m.project_id, m.edition_id, m.project_slug, m.title, c.code as course_code, e.title as course_title, e.label as edition_label,
+           m.start, m.deadline, m.closes_at, m.ready, m.running
+    from app.my_exams() m
+    join course_edition e on e.edition_id = m.edition_id
+    join course c on c.course_id = e.course_id
+    order by m.start, m.project_id`;
     return rows.map(r => ({
         projectId: r.project_id,
         editionId: r.edition_id,
         projectSlug: r.project_slug,
         title: r.title,
+        courseCode: r.course_code,
+        courseTitle: r.course_title,
+        editionLabel: r.edition_label,
         start: r.start.toISOString(),
         deadline: r.deadline.toISOString(),
         closesAt: r.closes_at.toISOString(),
@@ -277,9 +289,10 @@ export type ExamForm = { readonly ok: true; readonly input: ExamInput } | { read
 
 /** Reads the forms that make a project an exam ("Make this an exam" on the
  *  project's Settings tab, which posts the project's saved dates, and "This
- *  is an exam" on the new project page): `start`, `deadline` and `closes_at` as wall times in the
- *  form's `zone`, each keeping the instant in its `…_was` field when its
- *  text is unchanged (#lib/wall-time); and `telemetry` (`true` or not, a
+ *  is an exam" on the new project page): `available_after` (the start),
+ *  `deadline` and `closes_at`, the project's own fields (#lib/ProjectDates),
+ *  as wall times in the form's `zone`, each keeping the instant in its
+ *  `…_was` field when its text is unchanged (#lib/wall-time); and `telemetry` (`true` or not, a
  *  hidden field, since no page offers it yet). An empty close is the
  *  deadline plus five minutes.
  *
@@ -293,7 +306,7 @@ export function examFormOf(form: FormData): ExamForm {
         const was = new Date(text(form, `${name}_was`));
         return instantOf(text(form, name), zone, Number.isNaN(was.getTime()) ? null : was);
     };
-    const start = read('start');
+    const start = read('available_after');
     if (!start.ok) return start;
     if (start.at === null) return { ok: false, why: 'An exam needs a start.' };
     const deadline = read('deadline');

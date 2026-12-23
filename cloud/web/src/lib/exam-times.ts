@@ -10,18 +10,6 @@
  *  (20261217090000_exams.sql), so moving a date moves everything with it.
  */
 
-/** The oldest Yukibana IDE release that knows exams: the banner, the
- *  warnings, submitting by itself at the deadline. An older IDE still
- *  downloads and submits an exam, without any of that (docs/exams/plan.md,
- *  "Transition rules"), which is why the student view says so. The release
- *  after ide-v0.4.0, the last without exams; change it here if exams ship
- *  in another. */
-export const EXAM_MIN_IDE_VERSION = '0.5.0';
-
-/** How long after the deadline an exam closes when nobody says: five
- *  minutes, as `app.create_exam` defaults it, for a slow upload. */
-export const CLOSE_GRACE_MS = 5 * 60_000;
-
 /** How long before an exam's start staff are warned that it is not ready:
  *  from then on, forgetting is a room of students waiting. */
 export const READY_WARNING_MS = 60 * 60_000;

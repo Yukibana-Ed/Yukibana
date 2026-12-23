@@ -6,7 +6,7 @@
   import WaitForRepository from '#lib/github/WaitForRepository.svelte';
   import type { Pickable } from '#lib/github/types.ts';
   import { newRepositoryUrl, type NewRepository } from '#lib/templates.ts';
-  import ExamFields from '#lib/exams/ExamFields.svelte';
+  import ProjectDates from '#lib/ProjectDates.svelte';
   import Hint from '#lib/Hint.svelte';
   import type { ActionData, PageData } from './$types';
 
@@ -151,10 +151,15 @@
         This is an exam
         <Hint label="an exam project">
           Students see an exam only as participants, once you mark it ready, and only between their own start and close. Every
-          student of the edition starts as a participant; the project's Exam tab adjusts that, and marks it ready.
+          student of the edition starts as a participant; the project's Exam tab adjusts that, and marks it ready. Its dates are the project's, changed later on its Settings tab.
         </Hint>
       </label>
-      {#if exam}<ExamFields />{/if}
+      {#if exam}
+        <!-- The exam's dates are the project's, so they are the same fields as on its Settings tab. -->
+        <ProjectDates required={['available_after', 'deadline']} />
+        <p class="note">A close left empty is five minutes after the deadline: work sent between the two is marked late.</p>
+        <input type="hidden" name="telemetry" value="false" />
+      {/if}
     {/if}
 
     {#if data.github !== null}

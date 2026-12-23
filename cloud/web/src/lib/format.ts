@@ -39,6 +39,58 @@ export function whenAt(d: Date | null, zone: string, now: Date, locale: string |
  *  `whenFull`. */
 export const when = (d: Date | null, zone: string, now: Date = new Date()): string => whenAt(d, zone, now, undefined);
 
+/** `day`, in `locale` (the viewer's when undefined), read at `now`: for the tests. */
+export function dayAt(d: Date, zone: string, now: Date, locale: string | undefined): string {
+    const at = new Date(d);
+    const days = dayIn(at, zone) - dayIn(now, zone);
+    const date = at.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: zone });
+    if (days === 0) return `Today, ${date}`;
+    if (days === 1) return `Tomorrow, ${date}`;
+    const sameYear = new Intl.DateTimeFormat('en', { timeZone: zone, year: 'numeric' });
+    return sameYear.format(at) === sameYear.format(now)
+        ? capitalise(date)
+        : capitalise(at.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: zone }));
+}
+
+const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The day `d` falls on, on its own, for a heading over times of that day:
+ *  "Today, Wednesday 23 December", "Tomorrow, …", the weekday and date
+ *  otherwise, with the year only when it is another. Days are counted in
+ *  `zone`, as `when` counts them. */
+export const day = (d: Date, zone: string, now: Date = new Date()): string => dayAt(d, zone, now, undefined);
+
+/** The time of day `d` alone, in `zone` ("16:30"), for a time under a
+ *  heading that says its day (`day`). */
+export const timeOf = (d: Date, zone: string, locale?: string): string => new Date(d).toLocaleTimeString(locale, { timeStyle: 'short', timeZone: zone });
+
+/** Whether `a` and `b` fall on the same day in `zone`. */
+export const sameDay = (a: Date, b: Date, zone: string): boolean => dayIn(new Date(a), zone) === dayIn(new Date(b), zone);
+
+/** `span`, in `locale` (the viewer's when undefined), read at `now`: for the tests. */
+export function spanAt(from: Date, to: Date, zone: string, now: Date, locale: string | undefined): string {
+    // `when` writes a time today as the time alone; a span says "today", since it reads as a day and its hours.
+    const start = `${dayIn(new Date(from), zone) === dayIn(now, zone) ? 'today ' : ''}${whenAt(from, zone, now, locale)}`;
+    if (dayIn(new Date(from), zone) !== dayIn(new Date(to), zone)) return `${start} – ${whenAt(to, zone, now, locale)}`;
+    return `${start}–${new Date(to).toLocaleTimeString(locale, { timeStyle: 'short', timeZone: zone })}`;
+}
+
+/** From one moment to another, as `when` writes the first, with the day said
+ *  once: "today 14:00–16:00", "tomorrow 14:00–16:00", "Mon 14:00–16:00";
+ *  across midnight, both in full ("Mon 23:00 – Tue 01:00"). For an exam, a
+ *  sitting read as one block of time: its day and its hours at a glance,
+ *  rather than two dates to compare. Lowercase, for the middle of a
+ *  sentence: a line that starts with it capitalises it itself. `spanFull`
+ *  says it with whole dates, for a `title`. */
+export const span = (from: Date, to: Date, zone: string, now: Date = new Date()): string => spanAt(from, to, zone, now, undefined);
+
+/** `span` with its whole date, for a tooltip: "22 Dec 2026, 14:00–16:00" on
+ *  one day, both ends in full across midnight. */
+export function spanFull(from: Date, to: Date, zone: string, locale?: string): string {
+    if (dayIn(new Date(from), zone) !== dayIn(new Date(to), zone)) return `${whenFull(from, zone, locale)} – ${whenFull(to, zone, locale)}`;
+    return `${whenFull(from, zone, locale)}–${new Date(to).toLocaleTimeString(locale, { timeStyle: 'short', timeZone: zone })}`;
+}
+
 /** A moment with its whole date, in the viewer's locale (`locale` for the
  *  tests) and in `zone` ("Dec 22, 2026, 16:30"), or a dash for none: what
  *  `when` shortens, for a tooltip that says it in full. */

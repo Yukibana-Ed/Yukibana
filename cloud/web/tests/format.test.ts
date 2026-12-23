@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { whenAt, whenFull } from '../src/lib/format';
+import { dayAt, spanAt, spanFull, whenAt, whenFull } from '../src/lib/format';
 
 const at = (iso: string) => new Date(iso);
 // Tuesday 22 December 2026, 10:00 in Zurich.
@@ -28,4 +28,27 @@ test('days are counted where the viewer is, not in UTC', () => {
 test('no moment is a dash, and the full form keeps the year', () => {
     expect(whenAt(null, 'UTC', now, 'en-GB')).toBe('—');
     expect(whenFull(at('2026-12-22T15:30:00Z'), 'Europe/Zurich', 'en-GB')).toBe('22 Dec 2026, 16:30');
+});
+
+test.each([
+    ['later the same day, “today” and the hours', '2026-12-22T13:00:00Z', '2026-12-22T15:00:00Z', 'today 14:00–16:00'],
+    ['the next day, the day said once', '2026-12-23T07:00:00Z', '2026-12-23T09:30:00Z', 'tomorrow 08:00–10:30'],
+    ['in the coming week, the weekday once', '2026-12-28T13:00:00Z', '2026-12-28T15:00:00Z', 'Mon 14:00–16:00'],
+    ['across midnight, both ends in full', '2026-12-23T22:00:00Z', '2026-12-23T23:30:00Z', 'tomorrow 23:00 – Thu 00:30'],
+] as const)('a span %s', (_name, from, to, written) => {
+    expect(spanAt(at(from), at(to), 'Europe/Zurich', now, 'en-GB')).toBe(written);
+});
+
+test('a span in full says its date once on one day, and both across midnight', () => {
+    expect(spanFull(at('2026-12-22T13:00:00Z'), at('2026-12-22T15:00:00Z'), 'Europe/Zurich', 'en-GB')).toBe('22 Dec 2026, 14:00–16:00');
+    expect(spanFull(at('2026-12-23T22:00:00Z'), at('2026-12-23T23:30:00Z'), 'Europe/Zurich', 'en-GB')).toBe('23 Dec 2026, 23:00 – 24 Dec 2026, 00:30');
+});
+
+test.each([
+    ['today, said as such with its date', '2026-12-22T15:30:00Z', 'Today, Tuesday 22 December'],
+    ['tomorrow, the same', '2026-12-23T07:00:00Z', 'Tomorrow, Wednesday 23 December'],
+    ['later this year, the weekday and date', '2026-12-28T15:30:00Z', 'Monday 28 December'],
+    ['in another year, with the year', '2027-01-05T15:30:00Z', 'Tuesday, 5 January 2027'],
+] as const)('a day %s', (_name, iso, written) => {
+    expect(dayAt(at(iso), 'Europe/Zurich', now, 'en-GB')).toBe(written);
 });

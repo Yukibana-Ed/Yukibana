@@ -296,6 +296,13 @@
         padding-inline: 7px;
     }
 
+    /* A heading inside a section, over what follows it: the day a student's exam falls on, over its start and deadline. */
+    section h3 {
+        margin: 0 0 var(--yk-space-2);
+        font-size: var(--yk-font-size-md);
+        font-weight: var(--yk-font-weight-bold);
+    }
+
     /* A few figures side by side, at the top of an overview. */
     .stats {
         display: grid;
