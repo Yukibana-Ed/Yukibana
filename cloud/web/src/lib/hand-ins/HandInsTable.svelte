@@ -125,7 +125,7 @@
               {:else}
                 {when(s.submittedAt, viewer.zone)}
               {/if}
-              {#if s !== null && s !== l.latest && s.late}<Chip tone="late">late</Chip>{/if}
+              {#if s !== null && s.late}<Chip tone="late">late</Chip>{/if}
               {#if s !== null && triggers}<Chip tone={s.trigger === 'auto' ? 'info' : 'plain'} title={s.trigger === 'auto' ? 'Sent by the IDE at the deadline' : 'Sent by the student'}>{s.trigger}</Chip>{/if}
             </td>
             <td>{#if s !== null && newest !== null}<BaseNote handIn={s} {newest} />{:else if s !== null}<span class="muted small">no release</span>{/if}</td>
