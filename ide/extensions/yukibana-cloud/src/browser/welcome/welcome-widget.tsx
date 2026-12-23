@@ -9,7 +9,7 @@ import { inject, injectable, named, postConstruct } from '@theia/core/shared/inv
 import { FileDialogService } from '@theia/filesystem/lib/browser';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceCommands, WorkspaceService } from '@theia/workspace/lib/browser';
-import type { Project } from '@yukibana/client';
+import type { Exam, Project } from '@yukibana/client';
 import * as React from 'react';
 import { localizeMarkdown } from '@yukibana/ide-common/lib/localize-markdown';
 import { CloudAccount, CloudService } from '../../common/cloud-protocol';
@@ -17,7 +17,7 @@ import { OpenWorkspacesServer } from '../../common/open-workspaces-protocol';
 import { CloudAccountService, CloudAccountState } from '../cloud-account-service';
 import { LoginCommand, LogoutCommand, SwitchAccountCommand } from '../command-contribution';
 import { ProjectLocations } from '../project-locations';
-import { Assignment, avatarColour, calendarDays, dueAssignments, initials, matches, RecentProject, recentProject, roughly, Urgency } from './welcome-model';
+import { Assignment, avatarColour, calendarDays, dueAssignments, ExamEntry, examEntries, initials, matches, RecentProject, recentProject, roughly, Urgency } from './welcome-model';
 
 /**
  * A page of the screen: `recent` lists the folders opened lately, `assignments` what the registry hands out.
@@ -83,6 +83,11 @@ export class WelcomeWidget extends ReactWidget {
     protected openInAWindow: ReadonlySet<string> = new Set();
     /** Assignments, or why there are none to show. */
     protected assignments: Assignments = { kind: 'loading' };
+    /**
+     * The person's upcoming and running exams, as last loaded; empty until then, when logged out, and when the registry
+     * could not list them (the assignments say why).
+     */
+    protected exams: readonly Exam[] = [];
     /** Product version, once known. */
     protected version?: string;
     /** Number of requests for assignments so far, so an older answer arriving late is dropped. */
@@ -200,6 +205,7 @@ export class WelcomeWidget extends ReactWidget {
             }
         };
         if (state.kind === 'logged-out') {
+            this.exams = [];
             settle({ kind: 'not-logged-in' });
             return;
         }
@@ -212,7 +218,10 @@ export class WelcomeWidget extends ReactWidget {
             settle({ kind: 'loading' });
         }
         try {
-            const listing = await this.cloud.listProjects();
+            const [listing, exams] = await Promise.all([this.cloud.listProjects(), this.cloud.getExams().catch(() => undefined)]);
+            if (request === this.assignmentsRequest) {
+                this.exams = exams?.kind === 'found' ? exams.exams : [];
+            }
             settle(listing.kind === 'found' ? loaded(listing.projects, Date.now()) : listing);
         } catch (e) {
             settle({ kind: 'error', reason: e instanceof Error ? e.message : String(e) });
@@ -221,6 +230,10 @@ export class WelcomeWidget extends ReactWidget {
 
     /** Works out the shown assignments again as of now: a deadline may have passed, or come within a day. */
     protected tick(): void {
+        if (this.exams.length > 0 && this.isVisible) {
+            // An exam starts or closes on the minute
+            this.update();
+        }
         if (this.assignments.kind === 'loaded' && this.isVisible) {
             // The projects left out are those whose window closed, and those stay closed
             this.assignments = loaded(
@@ -238,6 +251,11 @@ export class WelcomeWidget extends ReactWidget {
      */
     protected get loadedAssignments(): readonly Assignment[] {
         return this.assignments.kind === 'loaded' ? this.assignments.list : [];
+    }
+
+    /** Shows `page`: `assignments` lists the exams first. */
+    showPage(page: Page): void {
+        this.setPage(page);
     }
 
     /** Shows `page`. */
@@ -339,7 +357,7 @@ export class WelcomeWidget extends ReactWidget {
                         'assignments',
                         'mortar-board',
                         nls.localize('yukibana/cloud/welcome/assignments', 'Assignments'),
-                        this.loadedAssignments.filter(isToDo).length,
+                        this.loadedAssignments.filter(a => isToDo(a) && !this.isExam(a.project.projectId)).length + this.examList().filter(e => e.standing === 'running').length,
                     )}
                 </ul>
                 <div className='yukibana-welcome-spacer' />
@@ -474,6 +492,104 @@ export class WelcomeWidget extends ReactWidget {
         );
     }
 
+    // Exams
+
+    /** Returns the person's exams as of now, running first; see {@link examEntries}. */
+    protected examList(): ExamEntry[] {
+        return examEntries(this.exams, Date.now());
+    }
+
+    /** Returns `true` iff `projectId` is sat as one of the person's exams. */
+    protected isExam(projectId: string): boolean {
+        return this.exams.some(e => e.projectId === projectId);
+    }
+
+    /** Returns `entries` under Exams, or nothing when there are none. */
+    protected renderExamSection(entries: readonly ExamEntry[]): React.ReactNode {
+        if (entries.length === 0) {
+            return undefined;
+        }
+        return (
+            <section className='yukibana-welcome-exams'>
+                <header className='yukibana-welcome-section-header'>
+                    <h3>{nls.localize('yukibana/cloud/welcome/exams', 'Exams')}</h3>
+                </header>
+                <ul className='yukibana-welcome-list'>{entries.map(e => this.renderExam(e))}</ul>
+            </section>
+        );
+    }
+
+    /** Returns the row of `entry`, which opens the exam iff it runs: the local copy, or the starter downloaded. */
+    protected renderExam(entry: ExamEntry): React.ReactNode {
+        const { exam, standing } = entry;
+        const canOpen = standing === 'running';
+        const local = this.recent.find(p => p.projectId === exam.projectId);
+        const title = canOpen
+            ? local
+                ? nls.localize('yukibana/cloud/welcome/openLocalCopy', 'Open your copy in {0}', local.location)
+                : nls.localize('yukibana/cloud/welcome/openExam', "Download and open the exam '{0}'", exam.title)
+            : standing === 'waiting'
+              ? nls.localize('yukibana/cloud/welcome/examWaitingDetail', 'Your teacher has not opened the exam yet. It appears here as soon as they do.')
+              : nls.localize('yukibana/cloud/welcome/examUpcomingDetail', 'You can download the exam from its start.');
+        return (
+            <li key={exam.projectId}>
+                <div
+                    className={`yukibana-welcome-row yukibana-welcome-exam${canOpen ? '' : ' disabled'}`}
+                    title={title}
+                    {...(canOpen ? activate(() => this.openExam(exam, local?.uri)) : { 'aria-disabled': true })}
+                >
+                    <div className='yukibana-welcome-avatar square yukibana-welcome-exam-icon' aria-hidden>
+                        <span className={codicon(canOpen ? 'mortar-board' : 'watch')} />
+                    </div>
+                    <div className='yukibana-welcome-row-text'>
+                        <div className='yukibana-welcome-row-title'>{exam.title}</div>
+                        <div className='yukibana-welcome-row-detail'>
+                            {nls.localize('yukibana/cloud/welcome/examTimes', '{0} to {1}', dateTimeText(entry.start), timeText(entry.deadline))}
+                            {local && (
+                                <span className='yukibana-welcome-local'>
+                                    <span className={codicon('folder')} /> {local.location}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                    <div className='yukibana-welcome-row-status'>{this.renderExamStatus(entry)}</div>
+                </div>
+            </li>
+        );
+    }
+
+    /** Returns where `entry` stands in words, coloured as an urgency. */
+    protected renderExamStatus(entry: ExamEntry): React.ReactNode {
+        const now = Date.now();
+        const relative = (at: number) => {
+            const { value, unit } = roughly(at - now);
+            return new Intl.RelativeTimeFormat(nls.locale ?? 'en', { numeric: 'auto' }).format(unit === 'day' ? calendarDays(now, at) : value, unit);
+        };
+        const [urgency, icon, text]: [Urgency, string, string] =
+            entry.standing === 'upcoming'
+                ? ['upcoming', 'calendar', nls.localize('yukibana/cloud/welcome/examStarts', 'Starts {0}', relative(entry.start))]
+                : entry.standing === 'waiting'
+                  ? ['upcoming', 'watch', nls.localize('yukibana/cloud/welcome/examWaiting', 'Waiting for the teacher')]
+                  : now < entry.deadline
+                    ? ['soon', 'flame', nls.localize('yukibana/cloud/welcome/examRunning', 'Running, due {0}', relative(entry.deadline))]
+                    : ['late', 'warning', nls.localize('yukibana/cloud/welcome/examOver', 'Deadline passed')];
+        return (
+            <span className={`yukibana-welcome-due urgency-${urgency}`} title={new Date(entry.deadline).toLocaleString(nls.locale)}>
+                <span className={codicon(icon)} />
+                {text}
+            </span>
+        );
+    }
+
+    /** Opens `exam`: its copy at `local` if there is one, else its starter downloaded, as for an assignment. */
+    protected openExam(exam: Exam, local: URI | undefined): void {
+        if (local) {
+            void this.openFolder(local);
+            return;
+        }
+        void open(this.openers, new URI('yukibana://project/open').withQuery(`id=${encodeURIComponent(exam.projectId)}`));
+    }
+
     // Recent
 
     /** Returns the Recent page: the recent workspaces matching the search, or a start page when there are none. */
@@ -496,6 +612,7 @@ export class WelcomeWidget extends ReactWidget {
             <>
                 {this.renderToolbar(nls.localize('yukibana/cloud/welcome/searchProjects', 'Search projects'), actions)}
                 <div className='yukibana-welcome-scroll'>
+                    {this.renderExamSection(this.examList().filter(e => e.standing === 'running'))}
                     {recent.length > 0 ? (
                         <ul className='yukibana-welcome-list'>{recent.map(p => this.renderRecent(p))}</ul>
                     ) : (
@@ -514,6 +631,7 @@ export class WelcomeWidget extends ReactWidget {
                 <div className='yukibana-welcome-hero-logo' aria-hidden />
                 <h1>{nls.localize('yukibana/cloud/welcome/heading', 'Welcome to Yukibana')}</h1>
                 <p>{nls.localize('yukibana/cloud/welcome/heroDetail', 'Create a new project, open one from disk, or get an assignment from your course.')}</p>
+                {this.renderExamSection(this.examList().filter(e => e.standing === 'running'))}
                 <div className='yukibana-welcome-tiles'>
                     {this.renderTile('add', nls.localize('yukibana/cloud/welcome/newProject', 'New Project'), this.newProject)}
                     {this.renderTile('folder-opened', nls.localize('yukibana/cloud/welcome/open', 'Open'), this.openProject)}
@@ -646,11 +764,14 @@ export class WelcomeWidget extends ReactWidget {
                 );
             case 'loaded':
         }
-        if (this.assignments.list.length === 0) {
+        const exams = this.examList().filter(e => matches(this.query, e.exam.title, e.exam.projectSlug));
+        // An exam shows once, as an exam: never again as an assignment
+        const all = this.assignments.list.filter(a => !this.isExam(a.project.projectId));
+        if (all.length === 0 && this.exams.length === 0) {
             return this.renderEmpty(codicon('check-all'), nls.localize('yukibana/cloud/welcome/noAssignments', 'Nothing due. Enjoy the break!'));
         }
-        const list = this.assignments.list.filter(a => this.matchesAssignment(a));
-        if (list.length === 0) {
+        const list = all.filter(a => this.matchesAssignment(a));
+        if (list.length === 0 && exams.length === 0) {
             return <p className='yukibana-welcome-empty-line'>{nls.localize('yukibana/cloud/welcome/noMatch', 'Nothing matches your search.')}</p>;
         }
         const todo = list.filter(isToDo);
@@ -659,6 +780,7 @@ export class WelcomeWidget extends ReactWidget {
         const teaching = list.filter(a => a.project.role !== 'student');
         return (
             <>
+                {this.renderExamSection(exams)}
                 {todo.length > 0 && this.renderSection(nls.localize('yukibana/cloud/welcome/toDo', 'To do'), todo)}
                 {done.length > 0 && this.renderSection(nls.localize('yukibana/cloud/welcome/handedIn', 'Handed in'), done)}
                 {teaching.length > 0 && this.renderSection(nls.localize('yukibana/cloud/welcome/teaching', 'Teaching'), teaching)}
@@ -779,6 +901,16 @@ export class WelcomeWidget extends ReactWidget {
                 return nls.localize('yukibana/cloud/welcome/due', 'Due {0}', relative(a.deadline!));
         }
     }
+}
+
+/** Returns the date and time of `ms`, in the person's language. */
+function dateTimeText(ms: number): string {
+    return new Date(ms).toLocaleString(nls.locale, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/** Returns the time of `ms`, in the person's language. */
+function timeText(ms: number): string {
+    return new Date(ms).toLocaleTimeString(nls.locale, { hour: '2-digit', minute: '2-digit' });
 }
 
 /** Returns `projects` loaded as of `now`. */

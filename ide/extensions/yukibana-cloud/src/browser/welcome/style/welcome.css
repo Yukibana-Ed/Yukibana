@@ -227,6 +227,17 @@
     border-radius: 50%;
 }
 
+.yukibana-welcome-avatar.yukibana-welcome-exam-icon {
+    /* The colour of the course avatars' palette that reads as a warning, so an exam stands out from assignments */
+    background: var(--yukibana-welcome-avatar-1);
+    font-size: 16px;
+}
+
+.yukibana-welcome-exam.disabled .yukibana-welcome-exam-icon {
+    background: var(--theia-list-hoverBackground);
+    color: var(--theia-descriptionForeground);
+}
+
 .yukibana-welcome-avatar.anonymous {
     background: var(--theia-list-hoverBackground);
     color: var(--theia-descriptionForeground);

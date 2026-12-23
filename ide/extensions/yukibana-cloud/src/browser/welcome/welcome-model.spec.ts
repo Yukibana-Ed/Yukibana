@@ -3,10 +3,10 @@
  */
 /* eslint-disable no-null/no-null */ // the registry sends missing dates as null
 import { Path, URI } from '@theia/core';
-import type { Project } from '@yukibana/client';
+import type { Exam, Project } from '@yukibana/client';
 import { expect } from 'chai';
 import { describe, it } from 'vitest';
-import { AVATAR_COLOURS, avatarColour, calendarDays, dueAssignments, initials, matches, projectIdOf, recentProject, roughly } from './welcome-model';
+import { AVATAR_COLOURS, avatarColour, calendarDays, dueAssignments, examEntries, initials, matches, projectIdOf, recentProject, roughly } from './welcome-model';
 
 /** An hour in milliseconds. */
 const HOUR = 60 * 60 * 1000;
@@ -191,5 +191,39 @@ describe('welcome screen', () => {
             expect(matches('  ', 'anything')).to.equal(true);
             expect(matches('lab math', 'Lab 3: Sorting', 'CS101')).to.equal(false);
         });
+    });
+});
+
+describe('examEntries', () => {
+    /** Returns an exam of the person's, ready, starting `start` ms after `NOW`, for 2 hours, closing 5 minutes after. */
+    const exam = (id: string, start: number, fields: Partial<Exam> = {}): Exam => ({
+        projectId: id,
+        editionId: 'edition',
+        projectSlug: id,
+        title: id,
+        start: at(start),
+        deadline: at(start + 2 * HOUR),
+        closesAt: at(start + 2 * HOUR + 5 * 60 * 1000),
+        ready: true,
+        running: false,
+        ...fields,
+    });
+
+    it('lists running exams first, then those waiting for the teacher, then upcoming ones, each by start', () => {
+        const list = examEntries([exam('later', DAY), exam('soon', HOUR), exam('waiting', -HOUR, { ready: false }), exam('now', -HOUR, { running: true })], NOW);
+        expect(list.map(e => [e.exam.projectId, e.standing])).to.deep.equal([
+            ['now', 'running'],
+            ['waiting', 'waiting'],
+            ['soon', 'upcoming'],
+            ['later', 'upcoming'],
+        ]);
+    });
+
+    it("moves an exam on at the person's own start while the screen stays open", () => {
+        expect(examEntries([exam('shifted', 10 * 60 * 1000)], NOW + 11 * 60 * 1000)[0].standing).to.equal('running');
+    });
+
+    it('leaves out an exam whose close has passed, or whose times do not parse', () => {
+        expect(examEntries([exam('over', -3 * HOUR), exam('broken', 0, { deadline: 'soon' })], NOW)).to.deep.equal([]);
     });
 });

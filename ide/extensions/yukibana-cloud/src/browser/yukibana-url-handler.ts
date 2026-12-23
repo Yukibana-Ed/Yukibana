@@ -6,13 +6,16 @@ import { OpenerOptions, OpenHandler } from '@theia/core/lib/browser';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
 import { CloudAccountService } from './cloud-account-service';
 import { LoginCommand } from './command-contribution';
+import { ShowExamsCommand } from './welcome/welcome-contribution';
 import { YukibanaProjectOpener } from './yukibana-project-opener';
 
 /**
  * Opens `yukibana:` links: `yukibana://project/open?id=<project id>` opens a registry project (see
- * {@link YukibanaProjectOpener}). Any `yukibana://project/...` link, whatever its path, first asks the person to log in
- * when the registry says nobody is; only `/open` then opens a project. A link whose authority is not `project` is
- * logged and otherwise ignored.
+ * {@link YukibanaProjectOpener}), and so does `yukibana://exam/open?id=<project id>` for the project sat as an exam
+ * (a project has at most one exam, named by the project's id); `yukibana://exams` lists the person's running and
+ * upcoming exams on the welcome screen. Any `yukibana://project/...` or `yukibana://exam/...` link, whatever its path,
+ * and `yukibana://exams`, first asks the person to log in when the registry says nobody is; only `/open` then opens a
+ * project. A link whose authority is none of these is logged and otherwise ignored.
  */
 @injectable()
 export class YukibanaOpenHandler implements OpenHandler {
@@ -50,9 +53,12 @@ export class YukibanaOpenHandler implements OpenHandler {
 
         void this.logger.info(`Opening url: ${uri.toString()}`);
 
-        if (subject === 'project') {
-            void this.logger.info(`Running project command: ${command}`);
+        if (subject === 'project' || subject === 'exam') {
+            void this.logger.info(`Running ${subject} command: ${command}`);
             await this.doProjectCommand(command, uri);
+        } else if (subject === 'exams') {
+            await this.ensureLoggedIn();
+            await this.commands.executeCommand(ShowExamsCommand.id);
         }
     }
 
@@ -64,14 +70,18 @@ export class YukibanaOpenHandler implements OpenHandler {
      * Rejects when the login cannot reach the backend.
      */
     protected async doProjectCommand(command: string, uri: URI): Promise<void> {
+        await this.ensureLoggedIn();
+        if (command === '/open') {
+            await this.opener.openProjectURI(uri);
+        }
+    }
+
+    /** Logs in when the registry says nobody is, and settles once that login ended either way. */
+    protected async ensureLoggedIn(): Promise<void> {
         // The registry, not the keystore, says whether the stored session still works
         if ((await this.accounts.refresh()).kind === 'logged-out') {
             void this.logger.info('Logged out');
             await this.commands.executeCommand(LoginCommand.id);
-        }
-
-        if (command === '/open') {
-            await this.opener.openProjectURI(uri);
         }
     }
 }
