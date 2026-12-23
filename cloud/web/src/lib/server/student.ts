@@ -25,7 +25,9 @@ export async function studentProjects(tx: Tx, claims: Claims, edition: EditionId
            app.can_submit(p.project_id) as can_submit,
            app.current_starter(p.project_id) is not null as starter_ready,
            (select count(*)::int from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as submissions,
-           (select max(s.submitted_at) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as last_submitted_at
+           (select max(s.submitted_at) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}) as last_submitted_at,
+           (select s.trigger::text from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub}
+             order by s.submitted_at desc, s.submission_id desc limit 1) as last_trigger
     from project p
     join course_edition e on e.edition_id = p.edition_id
     join course c on c.course_id = e.course_id

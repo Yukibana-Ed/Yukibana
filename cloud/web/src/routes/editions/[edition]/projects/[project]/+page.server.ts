@@ -3,6 +3,7 @@ import { TEMPLATES, type Template } from '#lib/templates.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type TokenId, type UserId } from '#lib/ids.ts';
 import { handInOf, type EnrolledStudent, type Release, type SubmissionRow } from '#lib/hand-ins.ts';
+import { AUTO_SUBMISSION_GRACE_SECONDS } from '#lib/lateness.ts';
 import { asUser, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
@@ -166,10 +167,11 @@ export const load: PageServerLoad = async event => {
             // Late against the author's own deadline: in an exam, the project's
             // moved by their start shift plus their extra time
             // (`app.exam_window_for`, which answers staff for everyone and a
-            // student for themselves); otherwise the project's.
+            // student for themselves); otherwise the project's. An automatic
+            // submission has a grace after it (#lib/lateness.ts).
             const rows = await tx<SubmissionRow[]>`
         select s.submission_id, s.submitted_at, s.byte_size, encode(s.sha256, 'hex') as sha256, s.author_id, u.full_name, u.github_login,
-               coalesce(s.submitted_at > coalesce(w.deadline, ${p.deadline}::timestamptz), false) as late, s.base_release_id as base_id, s.trigger::text as trigger
+               coalesce(s.submitted_at > coalesce(w.deadline, ${p.deadline}::timestamptz) + case when s.trigger = 'auto' then make_interval(secs => ${AUTO_SUBMISSION_GRACE_SECONDS}) else interval '0' end, false) as late, s.base_release_id as base_id, s.trigger::text as trigger
         from submission s
         left join app_user u on u.user_id = s.author_id
         left join lateral app.exam_window_for(s.project_id, s.author_id) w on true

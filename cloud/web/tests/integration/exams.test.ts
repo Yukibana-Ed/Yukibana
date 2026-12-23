@@ -5,7 +5,7 @@ import { examSettingsSchema } from '@yukibana/config/exam';
 import { asUser, connect } from '../../src/lib/server/db.js';
 import { s3Bucket } from '../../src/lib/server/storage.js';
 import { publishRelease } from '../../src/lib/server/releases.js';
-import { project as projectOf } from '../../src/lib/server/catalogue.js';
+import { project as projectOf, submissions } from '../../src/lib/server/catalogue.js';
 import { acceptSubmission } from '../../src/lib/server/submissions.js';
 import {
     markReady,
@@ -162,6 +162,26 @@ test("a submission during the exam is the project's, and carries the trigger the
       select submission_id, trigger::text as trigger from submission where submission_id in (${auto.submissionId}, ${manual.submissionId})`,
     );
     expect(Object.fromEntries(rows.map(r => [r.submission_id, r.trigger]))).toEqual({ [auto.submissionId]: 'auto', [manual.submissionId]: 'manual' });
+});
+
+test("the IDE's automatic submission a moment after the deadline is on time, one sent by hand is late, and an automatic one past the grace is late", async () => {
+    // Bob has neither extra time nor a start shift: his deadline is the project's. Lateness is read against the
+    // deadline as it is when asked, so moving it judges the same submissions again.
+    const moveTo = (start: Date, deadline: Date, closesAt: Date) =>
+        asUser(sql, claimsOf(ASSISTANT), tx => tx`update project set available_after = ${start}, deadline = ${deadline}, closes_at = ${closesAt} where project_id = ${project}`);
+    const late = async (who: string) =>
+        Object.fromEntries((await submissions(ctx, claimsOf(who), project, { latest: false, author: uid(BOB) })).map(s => [s.submissionId, s.late]));
+    const now = Date.now();
+    await moveTo(new Date(now - 10 * MINUTE), new Date(now - 20_000), new Date(now + 5 * MINUTE));
+    const auto = await acceptSubmission(ctx, claimsOf(BOB), project, archive, null, 'auto');
+    const manual = await acceptSubmission(ctx, claimsOf(BOB), project, archive, null);
+
+    expect(await late(TEACHER)).toEqual({ [auto.submissionId]: false, [manual.submissionId]: true });
+    expect(await late(BOB)).toEqual(await late(TEACHER));
+    await moveTo(new Date(now - 10 * MINUTE), new Date(now - 2 * MINUTE), new Date(now + 5 * MINUTE));
+    expect(await late(TEACHER)).toEqual({ [auto.submissionId]: true, [manual.submissionId]: true });
+
+    await moveTo(input.start, input.deadline, new Date(input.deadline.getTime() + 5 * MINUTE));
 });
 
 test('somebody who does not sit the exam gets a 404 for its settings, as for a project that is no exam', async () => {

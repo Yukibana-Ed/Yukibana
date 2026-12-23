@@ -5,6 +5,7 @@
  */
 
 import type { EditionId, ProjectId } from './ids';
+import { isLate } from './lateness';
 
 /** Where a student stands with one project, as `progressOf` decides it. */
 export type Progress =
@@ -58,23 +59,26 @@ export interface StudentProjectRow {
     readonly submissions: number;
     /** The student's newest submission, or null. */
     readonly last_submitted_at: Date | null;
+    /** How the newest submission was sent (`submission.trigger` as text), or null with none: an automatic one has a
+     *  grace after the deadline (#lib/lateness.ts). */
+    readonly last_trigger: string | null;
 }
 
 /** What progress is decided from: the dates, the newest submission, and
  *  whether the database would take another. */
-export type ProgressInput = Pick<StudentProjectRow, 'deadline' | 'closes_at' | 'last_submitted_at' | 'can_submit'>;
+export type ProgressInput = Pick<StudentProjectRow, 'deadline' | 'closes_at' | 'last_submitted_at' | 'last_trigger' | 'can_submit'>;
 
 /** Returns where the student stands with `p` at `now`.
  *
  *  A submission decides first: 'late' iff the newest one came strictly
- *  after the deadline, else 'submitted', whatever the database would take
+ *  after the deadline (an automatic one with its grace, `isLate`), else 'submitted', whatever the database would take
  *  now. Without one, 'missed' iff the database would take none, else
  *  'overdue' once `now` has reached the deadline, else 'todo'. So 'missed'
  *  means only that the database refuses now, for whatever reason it has:
  *  `can_submit` is the one input that says so. */
 export function progressOf(p: ProgressInput, now: Date): Progress {
     if (p.last_submitted_at !== null) {
-        return p.deadline !== null && p.last_submitted_at > p.deadline ? 'late' : 'submitted';
+        return isLate(p.last_submitted_at, p.deadline, p.last_trigger === 'auto' ? 'auto' : 'manual') ? 'late' : 'submitted';
     }
     if (!p.can_submit) return 'missed';
     return p.deadline !== null && p.deadline <= now ? 'overdue' : 'todo';
