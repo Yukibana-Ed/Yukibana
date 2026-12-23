@@ -187,7 +187,7 @@ The IDE's starter download and submission routes do not change: `/api/projects/:
 
 ## Flows
 
-**Setup.** Staff make a project an exam from its Exam tab ("Make this an exam"), or with "This is an exam" on New project: start, deadline and close (the project's own dates, all three required), telemetry on/off. Participants default to the edition's students.
+**Setup.** Staff make a project an exam from its Settings tab ("Make this an exam", which takes the dates as saved there), or with "This is an exam" on New project: start, deadline and close (the project's own dates, all three required), telemetry on/off. Participants default to the edition's students.
 
 **Mark ready** (staff, before the start). The registry pins the release. With telemetry, it calls `POST /api/v1/sessions` with the roster (ids and names only), its public key, the times and the title, and stores `session_ref`, `websocket_url`, `dashboard_url`. Marking it ready is idempotent. Until an exam is ready, participants see "waiting for the teacher" from the start time on, and staff see a warning.
 

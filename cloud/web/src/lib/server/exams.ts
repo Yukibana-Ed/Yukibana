@@ -275,8 +275,9 @@ export async function examStudents(tx: Tx, edition: EditionId, project: ProjectI
 /** What reading an exam form gives: the input, or why not, in a sentence. */
 export type ExamForm = { readonly ok: true; readonly input: ExamInput } | { readonly ok: false; readonly why: string };
 
-/** Reads the "Make this an exam" forms (the project's Exam tab and the new
- *  project page): `start`, `deadline` and `closes_at` as wall times in the
+/** Reads the forms that make a project an exam ("Make this an exam" on the
+ *  project's Settings tab, which posts the project's saved dates, and "This
+ *  is an exam" on the new project page): `start`, `deadline` and `closes_at` as wall times in the
  *  form's `zone`, each keeping the instant in its `…_was` field when its
  *  text is unchanged (#lib/wall-time); and `telemetry` (`true` or not, a
  *  hidden field, since no page offers it yet). An empty close is the

@@ -5,7 +5,7 @@
   import { instantOf, local } from '../wall-time';
   import { CLOSE_GRACE_MS } from '../exam-times';
 
-  /** The fields of the "Make this an exam" forms, as `examFormOf` (#lib/server/exams) reads them: the three times (the
+  /** The exam fields of the New project form ("This is an exam"), as `examFormOf` (#lib/server/exams) reads them: the three times (the
    *  project's window, which an exam's dates are) in the viewer's zone, with the zone and the instants they were written
    *  from, so a time nobody changed is kept to the second (#lib/wall-time), and the telemetry switch, off (no page offers
    *  it before the collector exists). Automatic submission and the warnings are not here: they are becoming each

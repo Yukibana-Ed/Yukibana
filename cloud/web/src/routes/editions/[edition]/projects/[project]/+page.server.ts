@@ -331,7 +331,7 @@ const participantOf = (form: FormData): UserId | null => uuidOf<UserId>(text(for
  *
  *  The two GitHub actions answer 404 where no GitHub App is configured.
  *
- *  The exam actions (the Exam tab) answer 404 while exams are off and act on
+ *  The exam actions (the Exam tab, and Settings for `makeExam`) answer 404 while exams are off and act on
  *  the project's exam by the project's id: `makeExam`, `markReady`,
  *  `closeExam`, `startNow`, `delay`, `deleteExam`,
  *  `include` and `participant`. A refusal is the database's status and
@@ -388,16 +388,19 @@ export const actions: Actions = {
         if (updated === 0) return fail(403, { error: 'You may not change this project; nothing was saved.' });
         return { ok: true };
     },
-    /** "Make this an exam": the form (`examFormOf`), through
-     *  `app.create_exam`, which writes the dates into the project's window
-     *  and makes every student of the edition with an account a
-     *  participant. Answers `{ ok: true }`. */
+    /** "Make this an exam", on the Settings tab: the project's own dates as
+     *  the page had them (`examFormOf`), through `app.create_exam`, which
+     *  writes them into the project's window and makes every student of the
+     *  edition with an account a participant. Redirects to the Exam tab,
+     *  which exists only from then on; a refusal stays on Settings. */
     makeExam: async event => {
         const claims = requireClaims(event);
-        const { project } = ids(event.params);
+        const { edition, project } = ids(event.params);
         const read = examFormOf(await event.request.formData());
         if (!read.ok) return fail(400, { error: read.why });
-        return examWriting(ctx => createExam(ctx, claims, project, read.input));
+        const made = await examWriting(ctx => createExam(ctx, claims, project, read.input));
+        if (!('ok' in made)) return made;
+        redirect(303, `/editions/${edition}/projects/${project}?tab=exam`);
     },
     /** Marks the exam ready (`app.mark_exam_ready`): pins the project's newest release.
      *  Idempotent. Refused without a release, for a closed exam or an
