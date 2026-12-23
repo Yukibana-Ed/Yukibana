@@ -20,6 +20,7 @@ their implementations are located.
 - [Assignment panel](#assignment-panel)
 - [Cloud login and submission](#cloud-login-and-submission)
 - [Open project via custom URI](#open-project-via-custom-uri)
+- [Exams](#exams)
 - [Telemetry](#telemetry)
 - [Notification cleanup](#notification-cleanup)
 - [IDE updates](#ide-updates)
@@ -151,6 +152,44 @@ It handles `yukibana://` URIs, and more specifically, those of the form `yukiban
 When such an URI is opened, the user is asked to choose a destination directory.
 Then the starter archive is fetched from the registry and extracted. Finally,
 the project is opened in the current or a new window, as chosen by the user.
+`yukibana://exam/open?id=<project-uuid>` does the same for a project sat as an exam, and `yukibana://exams` opens the
+welcome screen on the person's exams.
+
+## Exams
+
+A project sat as an exam ([docs/exams/design.md](exams/design.md)) is opened like any other: the welcome screen lists
+the person's running and upcoming exams above their assignments (from the registry's `GET /api/exams`), and a running
+one downloads its starter the usual way. Once a folder whose `yukibana.json` names such a project is open,
+[exam-session.ts](../ide/extensions/yukibana-cloud/src/browser/exam/exam-session.ts):
+
+- fetches the person's exam settings (`GET /api/projects/:id/exam/settings`) when the project opens and every
+  `refreshAfterSec`, and keeps them in the IDE's configuration folder, `exams/<project id>.json`, never in the
+  workspace ([exam-store.ts](../ide/extensions/yukibana-cloud/src/node/exam-store.ts)); offline it goes on with the last
+  copy, which is how an extension or a moved start reaches a running IDE;
+- shows a banner in the status bar: the title and a countdown to the person's own deadline, by the registry's clock
+  (`serverTime` corrects the laptop's);
+- warns before the deadline at the times of the person's setting **`yukibana.exam.warnings`** (default 15, 5 and 1
+  minutes);
+- at the deadline, saves every editor and makes the workspace read-only, open editors included (the
+  [ReadOnlyPolicy](../ide/extensions/yukibana/src/browser/config/read-only-policy.ts)'s lock), and, if the person's
+  setting **`yukibana.exam.autoSubmit`** is on (the default), submits a snapshot marked `auto`, trying again while the
+  registry cannot be reached, until the exam closes. An IDE opened only after the deadline does not submit by itself.
+
+Both settings are the person's own, user scope only: neither the exam settings nor `yukibana.json` set them. The pure
+parts (clock, countdown, warnings, which copy to keep) are in
+[exam-model.ts](../ide/extensions/yukibana-cloud/src/common/exam-model.ts).
+
+A development build (version `0.0.0-dev`) reads two environment variables, which a release ignores:
+
+- `YUKIBANA_EXAM_SETTINGS=<path>`: exam settings are read from that file (contract 1 of the design, checked by
+  `parseExamSettings`) instead of the registry, for the project the file names, anew at each refresh, so editing the
+  file tries an extension. The file's `serverTime` is not used to correct the clock.
+- `YUKIBANA_REGISTRY=<url>`: the registry to log in to and ask, e.g. `http://localhost:5173` for the local one. Its
+  session is kept apart from the production one's.
+
+```bash
+YUKIBANA_REGISTRY=http://localhost:5173 pnpm -C ide start
+```
 
 ## Telemetry
 
