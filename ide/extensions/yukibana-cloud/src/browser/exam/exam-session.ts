@@ -388,7 +388,6 @@ export class ExamSession implements FrontendApplicationContribution {
         const tooltip = [
             nls.localize('yukibana/exam/tooltipDeadline', 'Your deadline: {0}', dateTimeOf(times.deadline)),
             nls.localize('yukibana/exam/tooltipCloses', 'Submissions close: {0}', dateTimeOf(times.closesAt)),
-            nls.localize('yukibana/exam/tooltipClock', "Times follow the registry's clock, {0} s from this computer's.", String(Math.round(exam.offset / 1000))),
         ];
         if (this.offline) {
             tooltip.push(nls.localize('yukibana/exam/tooltipOffline', 'The registry cannot be reached: these are the settings received at {0}.', dateTimeOf(exam.receivedAt)));

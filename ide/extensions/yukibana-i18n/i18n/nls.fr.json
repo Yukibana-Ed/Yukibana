@@ -180,7 +180,6 @@
       "timeLeft": "{0} · encore {1}",
       "tooltipDeadline": "Votre délai : {0}",
       "tooltipCloses": "Clôture des rendus : {0}",
-      "tooltipClock": "Les heures suivent l'horloge du registre, à {0} s de celle de cet ordinateur.",
       "tooltipOffline": "Le registre est injoignable : ces paramètres sont ceux reçus le {0}.",
       "submitting": "rendu en cours...",
       "retrying": "hors ligne, rendu dès le retour du réseau",
