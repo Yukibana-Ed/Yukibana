@@ -4,6 +4,7 @@ import { uuidOf, type ProjectId, type ReleaseId, type UserId } from '#lib/ids.ts
 import { submissions } from '#lib/server/catalogue.ts';
 import { answering, requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
+import { triggerOf } from '#lib/exams.ts';
 import { uuidParam } from '#lib/server/form.ts';
 
 /** Submissions to the project, newest first: everyone's for staff, the
@@ -23,7 +24,9 @@ export const GET: RequestHandler = async event => {
 /** A submission: the archive as the request body, `Content-Type:
  *  application/gzip`, with the session as a bearer token or a cookie.
  *  `?release=<id>` is the release the student's folder started from, as
- *  its yukibana.json says (see `acceptSubmission`). This
+ *  its yukibana.json says (see `acceptSubmission`). `?trigger=auto` says the
+ *  IDE submitted by itself at an exam's deadline; anything else, or nothing,
+ *  is `manual` (`triggerOf`). This
  *  is what an IDE extension calls. The body is read whole: the cap is small
  *  enough that streaming buys nothing yet. */
 export const POST: RequestHandler = async event => {
@@ -31,12 +34,13 @@ export const POST: RequestHandler = async event => {
     const project = uuidOf<ProjectId>(event.params.project);
     if (project === null) error(404, 'No such project.');
     const base = uuidParam<ReleaseId>(event.url, 'release');
+    const trigger = triggerOf(event.url.searchParams.get('trigger'));
     const declared = Number(event.request.headers.get('content-length') ?? '');
     if (!Number.isFinite(declared)) error(411, 'Send a Content-Length.');
     const accepted = await withContext(async ctx => {
         if (declared > ctx.config.submissionMaxBytes) error(413, `The submission is larger than ${ctx.config.submissionMaxBytes} bytes.`);
         const body = new Uint8Array(await event.request.arrayBuffer());
-        return acceptSubmission(ctx, claims, project, body, base);
+        return acceptSubmission(ctx, claims, project, body, base, trigger);
     });
     return json(accepted, { status: 201 });
 };

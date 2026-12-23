@@ -41,11 +41,15 @@ export interface StudentProjectRow {
     readonly title: string;
     /** The project's kind, one of `KINDS` (#lib/kinds), as text. */
     readonly kind: string;
-    /** The deadline, or null for none. Submitting after it is late, not
-     *  refused. */
+    /** The deadline, or null for none: in an exam, the student's own.
+     *  Submitting after it is late, not refused. */
     readonly deadline: Date | null;
-    /** When submissions stop being accepted, or null for never. */
+    /** When submissions stop being accepted, or null for never: in an
+     *  exam, the student's own. */
     readonly closes_at: Date | null;
+    /** `true` iff the project is an exam (listed only while it runs for
+     *  them), which the list marks and links to the project's page. */
+    readonly exam: boolean;
     /** The database's answer to "may this student submit now". */
     readonly can_submit: boolean;
     /** `true` iff the project has a starter to download now. */

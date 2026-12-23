@@ -9,6 +9,7 @@ import { isGzip, sha256 } from '#lib/bytes.ts';
 import { submissionKey, trustId, trustKey, type ObjectKey, type ProjectId, type ReleaseId, type SubmissionId } from '#lib/ids.ts';
 import { report } from '#lib/report.ts';
 import { NOT_ACCEPTING, refusalMessage, type RefusalRow } from '#lib/refusal.ts';
+import type { SubmissionTrigger } from '#lib/exams.ts';
 import { asUser, Misconfigured, statusOf } from './db';
 import type { BucketObject, Context } from './context';
 
@@ -39,8 +40,21 @@ export interface Accepted {
  *  their claim and decides nothing: the database keeps it only when it is a
  *  release of `project`, and records none otherwise (see
  *  20261021130000_release_ids_in_starters.sql), so a wrong id never costs a
- *  student their hand-in. */
-export async function acceptSubmission(ctx: Context, claims: Claims, project: ProjectId, body: Uint8Array, base: ReleaseId | null): Promise<Accepted> {
+ *  student their hand-in.
+ *
+ *  `trigger` is why it was sent (`auto`: the IDE submitted at the exam's
+ *  deadline by itself), recorded as it is and deciding nothing either.
+ *  A submission to a project that is an exam is a submission to that exam:
+ *  nothing is stamped or filtered by exam, and the database decides whether
+ *  the exam runs for the caller (`app.can_submit`). */
+export async function acceptSubmission(
+    ctx: Context,
+    claims: Claims,
+    project: ProjectId,
+    body: Uint8Array,
+    base: ReleaseId | null,
+    trigger: SubmissionTrigger = 'manual',
+): Promise<Accepted> {
     if (body.byteLength === 0) error(400, 'The submission is empty.');
     if (body.byteLength > ctx.config.submissionMaxBytes) error(413, `The submission is larger than ${ctx.config.submissionMaxBytes} bytes.`);
     if (!isGzip(body)) error(415, 'A submission is a .tar.gz archive.');
@@ -52,7 +66,7 @@ export async function acceptSubmission(ctx: Context, claims: Claims, project: Pr
         failed(e);
     }
     if (refused !== null) error(403, refused);
-    return recordSubmission(ctx, claims, project, body, base);
+    return recordSubmission(ctx, claims, project, body, base, trigger);
 }
 
 /** Answers a failure that is not a refusal, always by throwing an HTTP
@@ -86,7 +100,14 @@ function failed(e: unknown): never {
  *    checks. Not checked here: a body that did not is stored and recorded
  *    as it is. `app.can_submit` is not asked first either; the insert's
  *    policies are the only check. */
-export async function recordSubmission(ctx: Context, claims: Claims, project: ProjectId, body: Uint8Array, base: ReleaseId | null): Promise<Accepted> {
+export async function recordSubmission(
+    ctx: Context,
+    claims: Claims,
+    project: ProjectId,
+    body: Uint8Array,
+    base: ReleaseId | null,
+    trigger: SubmissionTrigger = 'manual',
+): Promise<Accepted> {
     const digest = await sha256(body);
     const id = crypto.randomUUID() as SubmissionId; // a v4 is fine here: the key needs to be unguessable, not sortable
     const key = submissionKey(id);
@@ -103,8 +124,9 @@ export async function recordSubmission(ctx: Context, claims: Claims, project: Pr
     try {
         stored = await asUser(ctx.sql, claims, async tx => {
             const rows = await tx<{ submission_id: string }[]>`
-        insert into submission (submission_id, edition_id, project_id, author_id, object_key, byte_size, sha256, base_release_id)
-        select ${id}, p.edition_id, p.project_id, ${claims.sub}, ${key}, ${body.byteLength}, ${digest as Uint8Array<ArrayBuffer>}, ${base}::uuid
+        insert into submission (submission_id, edition_id, project_id, author_id, object_key, byte_size, sha256, base_release_id, trigger)
+        select ${id}, p.edition_id, p.project_id, ${claims.sub}, ${key}, ${body.byteLength}, ${digest as Uint8Array<ArrayBuffer>}, ${base}::uuid,
+               ${trigger}::app.submission_trigger
         from project p where p.project_id = ${project}
         returning submission_id`;
             return rows.length === 1;

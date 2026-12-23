@@ -23,8 +23,11 @@
    *  as `yukibana download --assemble` does (./assembled), and says under
    *  the row what the assembly changed. The arrow beside it downloads the
    *  archive as sent. Download all does the same for every student's latest
-   *  submission, whatever the search shows, into one archive. */
-  let { lines, releases, slug }: { lines: readonly StudentHandIns[]; releases: readonly Release[]; slug: string } = $props();
+   *  submission, whatever the search shows, into one archive.
+   *
+   *  `triggers` marks each submission with how it was sent (`auto` by the IDE at an exam's deadline, or `manual`), for
+   *  an exam's Submissions tab. */
+  let { lines, releases, slug, triggers = false }: { lines: readonly StudentHandIns[]; releases: readonly Release[]; slug: string; triggers?: boolean } = $props();
   const newest = $derived<Base | null>(releases[0] === undefined ? null : { ...releases[0], version: releases.length, latest: true });
 
   type Fetching = { readonly state: 'busy' } | { readonly state: 'done'; readonly findings: readonly string[] } | { readonly state: 'failed'; readonly why: string };
@@ -116,13 +119,14 @@
                 <label class="sr-only" for="pick-{l.key}">Submission of {l.name}</label>
                 <select class="yk-input" id="pick-{l.key}" value={s.submissionId} onchange={(e) => picked.set(l.key, e.currentTarget.value as SubmissionId)}>
                   {#each l.submissions as o, i (o.submissionId)}
-                    <option value={o.submissionId}>#{l.submissions.length - i} · {when(o.submittedAt, viewer.zone)}{o.late ? ' · late' : ''}{i === 0 ? ' (latest)' : ''}</option>
+                    <option value={o.submissionId}>#{l.submissions.length - i} · {when(o.submittedAt, viewer.zone)}{o.late ? ' · late' : ''}{triggers && o.trigger === 'auto' ? ' · auto' : ''}{i === 0 ? ' (latest)' : ''}</option>
                   {/each}
                 </select>
               {:else}
                 {when(s.submittedAt, viewer.zone)}
               {/if}
               {#if s !== null && s !== l.latest && s.late}<Chip tone="late">late</Chip>{/if}
+              {#if s !== null && triggers}<Chip tone={s.trigger === 'auto' ? 'info' : 'plain'} title={s.trigger === 'auto' ? 'Sent by the IDE at the deadline' : 'Sent by the student'}>{s.trigger}</Chip>{/if}
             </td>
             <td>{#if s !== null && newest !== null}<BaseNote handIn={s} {newest} />{:else if s !== null}<span class="muted small">no release</span>{/if}</td>
             <td>

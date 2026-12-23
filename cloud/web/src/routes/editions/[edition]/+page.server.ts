@@ -6,6 +6,7 @@ import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { archiveProject, deleteProject } from '#lib/server/projects.ts';
 import { studentProjects } from '#lib/server/student.ts';
+import { myExamRows } from '#lib/server/exams.ts';
 
 interface ProjectRow {
     project_id: ProjectId;
@@ -24,6 +25,11 @@ interface ProjectRow {
     deleted_on: Date | null;
     /** How many submissions it has, from everyone: what deleting it takes with it. Staff only; 0 for a student. */
     submissions: number;
+    /** The start of its exam that is running, else of its next upcoming one (ready or not, not closed, until the last
+     *  participant's close); null for none, for a student (who reads no exam), and while exams are off. */
+    exam_start: Date | null;
+    /** Whether that exam is running: ready and started. */
+    exam_running: boolean;
 }
 
 interface RosterRow {
@@ -43,7 +49,8 @@ const editionOf = (param: string): EditionId => {
 
 /** An edition as the caller sees it: the projects the policies let them see
  *  (for a student those whose window is open now, all for staff) in the order students see
- *  them, the archived ones apart (`archived`, staff only, most recently archived first), for a student where they stand with each (`mine`), and for staff
+ *  them, the archived ones apart (`archived`, staff only, most recently archived first), for a student where they stand with each (`mine`)
+ *  and, while exams are on, their upcoming and running exams of the edition (`myExams`), and for staff
  *  (admins included) the roster. A 404 for an edition the caller cannot see, whether or not
  *  it exists, and for a parameter that is not a uuid; the login page for
  *  nobody. */
@@ -79,14 +86,30 @@ export const load: PageServerLoad = async event => {
                app.current_starter(p.project_id) is not null as ready,
                (select count(*) from submission s where s.project_id = p.project_id and s.author_id = ${claims.sub})::int as my_submissions,
                p.archived_at, p.archived_at + app.archive_retention() as deleted_on,
-               (select count(*) from submission s where s.project_id = p.project_id)::int as submissions
-        from project p where p.edition_id = ${edition}
+               (select count(*) from submission s where s.project_id = p.project_id)::int as submissions,
+               nx.start as exam_start, coalesce(nx.running, false) as exam_running
+        from project p
+        -- The project's exam, named beside it in a staff list until its last participant's close, by its first
+        -- participant's start. The exam policy shows a student none.
+        left join lateral (
+          select w.first_start as start, (x.ready_at is not null and w.first_start <= now()) as running
+          from exam x
+          cross join lateral (
+            select p.available_after + coalesce(min(ep.start_shift), interval '0') as first_start,
+                   p.closes_at + coalesce(max(ep.start_shift + ep.extra_time), interval '0') as last_close
+            from exam_participant ep where ep.project_id = x.project_id
+          ) w
+          where ${ctx.config.examsEnabled} and x.project_id = p.project_id and x.closed_at is null and now() < w.last_close
+        ) nx on true
+        where p.edition_id = ${edition}
         order by p.position nulls last, p.created_at`;
             // Archived projects are staff's alone (the policy hides them from students), listed apart, most recent first.
             const live = all.filter(p => p.archived_at === null);
             const archived = all.filter(p => p.archived_at !== null).toSorted((a, b) => Number(b.archived_at) - Number(a.archived_at));
             // A student's list says where they stand with each project.
             const mine = head.role === 'student' ? await studentProjects(tx, claims, edition) : [];
+            // And their upcoming and running exams of this edition, above their projects, while exams are on.
+            const myExams = head.role === 'student' && ctx.config.examsEnabled ? (await myExamRows(tx)).filter(x => x.editionId === edition) : [];
             const roster = staff
                 ? await tx<RosterRow[]>`
             select en.email, en.role::text as role, en.source::text as source, en.user_id is not null as linked, u.full_name, u.github_login
@@ -97,7 +120,7 @@ export const load: PageServerLoad = async event => {
             // `canEdit` is the database's answer, the same function its policies
             // ask: the page draws the reorder handles and the new-project form only
             // when they would be accepted.
-            return { edition: head, role: head.role, staff, owner: head.owner, canEdit: head.can_edit, projects: live, archived, mine, roster };
+            return { edition: head, role: head.role, staff, owner: head.owner, canEdit: head.can_edit, projects: live, archived, mine, myExams, roster };
         }),
     );
 };

@@ -78,6 +78,8 @@ export async function startApp(timeoutMs = 90_000, extraEnv: NodeJS.ProcessEnv =
         GITHUB_APP_CLIENT_ID: GITHUB_APP.clientId,
         GITHUB_APP_CLIENT_SECRET: GITHUB_APP.clientSecret,
         GITHUB_APP_SLUG: GITHUB_APP.slug,
+        // On, so that the exam routes are the routes' own code, not a 404, in every suite that serves the app (sibling.test.ts).
+        EXAMS_ENABLED: config.examsEnabled ? 'true' : 'false',
     };
     if (config.oauthClientId !== null) env['SUPABASE_OAUTH_CLIENT_ID'] = config.oauthClientId;
     Object.assign(env, extraEnv);

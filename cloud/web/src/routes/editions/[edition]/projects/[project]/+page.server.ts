@@ -1,13 +1,30 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { TEMPLATES, type Template } from '#lib/templates.ts';
 import type { Actions, PageServerLoad } from './$types';
-import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type SubmissionId, type TokenId, type UserId } from '#lib/ids.ts';
-import type { EnrolledStudent, HandIn, Release } from '#lib/hand-ins.ts';
+import { trustId, uuidOf, type EditionId, type ProjectId, type ReleaseId, type TokenId, type UserId } from '#lib/ids.ts';
+import { handInOf, type EnrolledStudent, type Release, type SubmissionRow } from '#lib/hand-ins.ts';
 import { asUser, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { acceptSubmission } from '#lib/server/submissions.ts';
 import { archiveProject, deleteProject } from '#lib/server/projects.ts';
+import {
+    markReady,
+    closeExam,
+    createExam,
+    deleteExam,
+    examFormOf,
+    examStudents,
+    myExamRows,
+    removeParticipant,
+    requireExams,
+    setParticipant,
+    shiftExam,
+    staffExam,
+    type Shift,
+} from '#lib/server/exams.ts';
+import { extraTimeOf, shiftOf } from '#lib/exam-times.ts';
+import type { Context } from '#lib/server/context.ts';
 import { workerConfig } from '#lib/server/worker.ts';
 import { siteOrigin } from '#lib/server/connect.ts';
 import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
@@ -41,20 +58,9 @@ interface ProjectRow {
     may_delete: boolean;
     /** How many submissions it has, from everyone, as far as the caller may read them. */
     submission_count: number;
-}
-
-interface SubmissionRow {
-    submission_id: string;
-    submitted_at: Date;
-    byte_size: number;
-    sha256: string;
-    author_id: string;
-    full_name: string | null;
-    github_login: string | null;
-    late: boolean;
-    /** The release the registry recorded the submission as started from,
-     *  or null when it said none. */
-    base_id: string | null;
+    /** The project's newest release, which marking its exam ready would pin, and its label; null for none. Staff only. */
+    newest_id: string | null;
+    newest_label: string | null;
 }
 
 interface StudentRow {
@@ -62,25 +68,6 @@ interface StudentRow {
     user_id: string | null;
     full_name: string | null;
     github_login: string | null;
-}
-
-/** `r` as the page reads it (#lib/hand-ins), its base found among
- *  `releases` (the project's, newest first; empty for a student, who cannot
- *  read releases and so sees no base). */
-function handInOf(r: SubmissionRow, releases: readonly Release[]): HandIn {
-    const at = releases.findIndex(x => x.releaseId === r.base_id);
-    const found = releases[at];
-    return {
-        submissionId: trustId<SubmissionId>(r.submission_id),
-        authorId: trustId<UserId>(r.author_id),
-        submittedAt: r.submitted_at,
-        byteSize: r.byte_size,
-        sha256: r.sha256,
-        late: r.late,
-        base: found === undefined ? null : { ...found, version: releases.length - at, latest: at === 0 },
-        fullName: r.full_name,
-        githubLogin: r.github_login,
-    };
 }
 
 interface ReleaseRow {
@@ -135,7 +122,14 @@ function ids(params: { edition: string; project: string }): { edition: EditionId
  *  for an owner (never their secrets, which are not stored). Where the
  *  GitHub App is configured, staff also get the Repository section
  *  (`github`; null otherwise and for students): the link, and what an
- *  owner needs to choose a repository. GitHub is not asked here: the page
+ *  owner needs to choose a repository. While exams are on, staff also get
+ *  the project's exam (`exam`, null when it is no exam) with every student
+ *  of the edition and where they stand in it (`examStudents`), and a
+ *  student their own times in it while it is upcoming or running for them
+ *  (`myExam`, from `app.my_exams`: start shift and extra time included;
+ *  null otherwise); null while exams are off. In an exam project, a
+ *  submission is late against its author's own deadline.
+ *  GitHub is not asked here: the page
  *  asks `/auth/github/repositories` itself, once a repository is wanted, so
  *  GitHub never slows or fails the page. A 404 for a
  *  project the caller cannot see, for one that is not in the edition the
@@ -156,10 +150,12 @@ export const load: PageServerLoad = async event => {
                app.can_submit(p.project_id) as can_submit,
                p.archived_at, p.archived_at + app.archive_retention() as deleted_on,
                app.is_owner(p.edition_id) as may_delete,
-               (select count(*) from submission s where s.project_id = p.project_id)::int as submission_count
+               (select count(*) from submission s where s.project_id = p.project_id)::int as submission_count,
+               n.release_id as newest_id, n.label as newest_label
         from project p
         join course_edition e on e.edition_id = p.edition_id
         join course c on c.course_id = e.course_id
+        left join lateral (select r.release_id, r.label from project_release r where r.project_id = p.project_id order by r.seq desc limit 1) n on true
         where p.project_id = ${project} and p.edition_id = ${edition}`;
             if (p === undefined) error(404, 'No such project.');
             // Staff is the database's answer, admins included. Owner is the
@@ -167,11 +163,16 @@ export const load: PageServerLoad = async event => {
             // in an enrolled owner's name and so stay with them.
             const staff = p.staff;
             const owner = p.role === 'owner';
+            // Late against the author's own deadline: in an exam, the project's
+            // moved by their start shift plus their extra time
+            // (`app.exam_window_for`, which answers staff for everyone and a
+            // student for themselves); otherwise the project's.
             const rows = await tx<SubmissionRow[]>`
         select s.submission_id, s.submitted_at, s.byte_size, encode(s.sha256, 'hex') as sha256, s.author_id, u.full_name, u.github_login,
-               coalesce(s.submitted_at > ${p.deadline}::timestamptz, false) as late, s.base_release_id as base_id
+               coalesce(s.submitted_at > coalesce(w.deadline, ${p.deadline}::timestamptz), false) as late, s.base_release_id as base_id, s.trigger::text as trigger
         from submission s
         left join app_user u on u.user_id = s.author_id
+        left join lateral app.exam_window_for(s.project_id, s.author_id) w on true
         where s.project_id = ${project}
         order by s.submitted_at desc`;
             const releases = staff
@@ -221,7 +222,30 @@ export const load: PageServerLoad = async event => {
             // snippet copied from the workers.dev address would publish
             // nothing (docs/cloud/github.md).
             const origin = siteOrigin(workerConfig().siteUrl, event.url);
-            return { project: p, staff, owner, submissions, students, allReleases: all, releases, tokens, link, origin };
+            // The project's exam, only while exams are on (`EXAMS_ENABLED`):
+            // staff get it and where each student stands in it for the Exam
+            // tab (null when the project is no exam), a student their own
+            // when it is upcoming or running for them, above the starter.
+            const examsEnabled = ctx.config.examsEnabled;
+            const exam = examsEnabled && staff ? await staffExam(tx, project) : null;
+            const examStudentRows = exam !== null ? await examStudents(tx, edition, project) : [];
+            const myExam = examsEnabled && !staff ? ((await myExamRows(tx)).find(x => x.projectId === project) ?? null) : null;
+            return {
+                project: p,
+                staff,
+                owner,
+                submissions,
+                students,
+                allReleases: all,
+                releases,
+                tokens,
+                link,
+                origin,
+                examsEnabled,
+                exam,
+                examStudents: examStudentRows,
+                myExam,
+            };
         });
         const { link, ...rest } = page;
         if (app === null || !page.staff) return { ...rest, github: null };
@@ -272,6 +296,25 @@ function timesOf(form: FormData): { ok: true; availableAfter: Date | null; deadl
     return { ok: true, availableAfter: availableAfter.at, deadline: deadline.at, closesAt: closesAt.at };
 }
 
+/** Runs an exam write with a context, while exams are on (else a 404), and
+ *  answers `{ ok: true }` or the `fail` its refusal makes (403 for a caller
+ *  who may not, 409 for a state that does not allow it). */
+async function examWriting(write: (ctx: Context) => Promise<unknown>) {
+    try {
+        await withContext(async ctx => {
+            requireExams(ctx);
+            await write(ctx);
+        });
+    } catch (e) {
+        const { status, message } = refusalOf('exams', e);
+        return fail(status, { error: message });
+    }
+    return { ok: true as const };
+}
+
+/** The participant a form names (`user_id`), or null when it names nobody. */
+const participantOf = (form: FormData): UserId | null => uuidOf<UserId>(text(form, 'user_id'));
+
 /** The project page's forms. Every action requires a signed-in caller and
  *  parameters that are uuids (else a 404), and leaves the decision of who
  *  may to the database. A refusal is a `fail` whose `error` is a sentence
@@ -286,7 +329,14 @@ function timesOf(form: FormData): { ok: true; availableAfter: Date | null; deadl
  *  that address with a 404. Nothing is widened by it: the database decides
  *  by the project, not the address.
  *
- *  The two GitHub actions answer 404 where no GitHub App is configured. */
+ *  The two GitHub actions answer 404 where no GitHub App is configured.
+ *
+ *  The exam actions (the Exam tab, and Settings for `makeExam`) answer 404 while exams are off and act on
+ *  the project's exam by the project's id: `makeExam`, `markReady`,
+ *  `closeExam`, `startNow`, `delay`, `deleteExam`,
+ *  `include` and `participant`. A refusal is the database's status and
+ *  sentence. The project's own `update` moves an exam's dates too, under
+ *  the same rules (`project_exam_dates`): refused once the exam is closed. */
 export const actions: Actions = {
     /** The page's upload form: the `archive` file, through
      *  `acceptSubmission`, with no base release. Answers `{ submitted }`
@@ -337,6 +387,96 @@ export const actions: Actions = {
         }
         if (updated === 0) return fail(403, { error: 'You may not change this project; nothing was saved.' });
         return { ok: true };
+    },
+    /** "Make this an exam", on the Settings tab: the project's own dates as
+     *  the page had them (`examFormOf`), through `app.create_exam`, which
+     *  writes them into the project's window and makes every student of the
+     *  edition with an account a participant. Redirects to the Exam tab,
+     *  which exists only from then on; a refusal stays on Settings. */
+    makeExam: async event => {
+        const claims = requireClaims(event);
+        const { edition, project } = ids(event.params);
+        const read = examFormOf(await event.request.formData());
+        if (!read.ok) return fail(400, { error: read.why });
+        const made = await examWriting(ctx => createExam(ctx, claims, project, read.input));
+        if (!('ok' in made)) return made;
+        redirect(303, `/editions/${edition}/projects/${project}?tab=exam`);
+    },
+    /** Marks the exam ready (`app.mark_exam_ready`): pins the project's newest release.
+     *  Idempotent. Refused without a release, for a closed exam or an
+     *  archived project. Answers `{ ok: true }`. */
+    markReady: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        return examWriting(ctx => markReady(ctx, claims, project));
+    },
+    /** Closes the exam (`app.close_exam`): it runs for nobody from now on, and
+     *  neither it nor the project's dates change any more. Answers `{ ok: true }`. */
+    closeExam: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        return examWriting(ctx => closeExam(ctx, claims, project));
+    },
+    /** "Start now": moves the three times so that the exam starts now and
+     *  keeps its length (`shiftExam`). Answers `{ ok: true }`. */
+    startNow: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        return examWriting(ctx => shiftExam(ctx, claims, project, { kind: 'now' }));
+    },
+    /** "Delay by…": moves the three times later by the form's `minutes`, a
+     *  whole number from 1 to 10080 (a week), through `shiftExam`. Anything
+     *  else is a 400. Answers `{ ok: true }`. */
+    delay: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        const minutes = text(await event.request.formData(), 'minutes');
+        if (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 10_080) return fail(400, { error: 'Delay by a whole number of minutes, from 1 to 10080 (a week).' });
+        const shift: Shift = { kind: 'delay', ms: Number(minutes) * 60_000 };
+        return examWriting(ctx => shiftExam(ctx, claims, project, shift));
+    },
+    /** Turns the project back into an ordinary one, its exam never marked ready
+     *  (`app.delete_exam`; a ready one is closed instead). Its window
+     *  stays, and decides alone who sees it. Answers `{ ok: true }`. */
+    deleteExam: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        return examWriting(ctx => deleteExam(ctx, claims, project));
+    },
+    /** A participant's checkbox: the form's `user_id` sits the exam when
+     *  `included` is `true` (`app.set_participant`, with the extra time and
+     *  shift the form carries, none when they do not read), and does not
+     *  otherwise (`app.remove_participant`). A `user_id` that is not a uuid
+     *  is a 400. Answers `{ ok: true }`. */
+    include: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        const form = await event.request.formData();
+        const who = participantOf(form);
+        if (who === null) return fail(400, { error: 'No such student.' });
+        const included = text(form, 'included') === 'true';
+        const extra = extraTimeOf(text(form, 'extra_minutes'));
+        const shift = shiftOf(text(form, 'shift_minutes'));
+        return examWriting(ctx =>
+            included ? setParticipant(ctx, claims, project, who, extra.ok ? extra.value : 0, shift.ok ? shift.value : 0) : removeParticipant(ctx, claims, project, who),
+        );
+    },
+    /** A participant's extra time and start shift: the form's
+     *  `extra_minutes` (whole minutes, empty for none) and `shift_minutes`
+     *  (whole minutes, negative for earlier, empty for none) for `user_id`,
+     *  through `app.set_participant`, which makes them a participant if they
+     *  were not. Answers `{ ok: true }`. */
+    participant: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        const form = await event.request.formData();
+        const who = participantOf(form);
+        if (who === null) return fail(400, { error: 'No such student.' });
+        const extra = extraTimeOf(text(form, 'extra_minutes'));
+        if (!extra.ok) return fail(400, { error: extra.why });
+        const shift = shiftOf(text(form, 'shift_minutes'));
+        if (!shift.ok) return fail(400, { error: shift.why });
+        return examWriting(ctx => setParticipant(ctx, claims, project, who, extra.value, shift.value));
     },
     /** Archives the project when the form's `archived` is `true`, and restores it otherwise, through
      *  `app.archive_project`, staff only. Archiving answers with a 303 to the edition's project list, its Archived group open, where it can be

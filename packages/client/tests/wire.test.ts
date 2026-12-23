@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { Unexpected, decodeCiProjects, decodeList, decodeProject, decodeRelease, decodeSubmission } from '../src/lib/wire.js';
+import { Unexpected, decodeCiProjects, decodeExam, decodeExamSettings, decodeList, decodeProject, decodeRelease, decodeSubmission } from '../src/lib/wire.js';
 
 const project = {
     projectId: 'p',
@@ -20,6 +20,7 @@ const project = {
     canSubmit: true,
     mySubmissions: 0,
     myLastSubmittedAt: null,
+    exam: null,
 };
 
 test('a project the registry answers is read as it is, and a missing optional time reads as none', () => {
@@ -81,4 +82,56 @@ test('a release by a linked repository says which repository, and a registry fro
     assert.equal(decodeRelease({ ...release, publishedFrom: 'ada/course' }).publishedFrom, 'ada/course');
     assert.equal(decodeRelease(release).publishedFrom, null);
     assert.throws(() => decodeRelease({ ...release, publishedFrom: 7 }), /release\.publishedFrom as number/);
+});
+
+test('a project with an exam of the caller carries its hint, and a registry from before exams reads as none', () => {
+    const hinted = { ...project, exam: { start: '2026-12-18T13:00:00.000Z' } };
+    assert.deepEqual(decodeProject(hinted), hinted);
+    const { exam: _, ...older } = project;
+    assert.equal(decodeProject(older).exam, null);
+    assert.throws(() => decodeProject({ ...project, exam: { title: 'Midterm' } }), /project\.exam\.start as undefined, not text/);
+});
+
+const exam = {
+    projectId: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
+    editionId: 'e',
+    projectSlug: 'warmup',
+    title: 'Midterm',
+    start: '2026-12-18T13:00:00.000Z',
+    deadline: '2026-12-18T15:30:00.000Z',
+    closesAt: '2026-12-18T15:35:00.000Z',
+    ready: false,
+    running: false,
+};
+
+test("the caller's exams are read as the registry lists them, and a wrong field is named in the list", () => {
+    assert.deepEqual(decodeList(decodeExam, 'exams')([exam]), [exam]);
+    assert.throws(() => decodeList(decodeExam, 'exams')([exam, { ...exam, ready: 'yes' }]), /exams\[1\]\.ready as string, not true or false/);
+});
+
+const settings = {
+    version: 1,
+    projectId: '01a0b563-aeff-7c42-ae73-5aab2f2b5a01',
+    title: 'Midterm',
+    revision: 3,
+    serverTime: '2026-12-18T12:59:58.123Z',
+    refreshAfterSec: 60,
+    timings: { start: '2026-12-18T13:00:00.000Z', deadline: '2026-12-18T15:30:00.000Z', closesAt: '2026-12-18T15:35:00.000Z' },
+    telemetry: null,
+};
+
+test("exam settings are read by the contract's own schema, and settings of another version are refused rather than guessed at", () => {
+    assert.deepEqual(decodeExamSettings(settings), settings);
+    assert.throws(() => decodeExamSettings({ ...settings, version: 2 }), /exam settings\.version as 2, not 1/);
+});
+
+test('exam settings that break the contract name every field that does', () => {
+    assert.throws(
+        () => decodeExamSettings({ ...settings, serverTime: 'yesterday', revision: -1, refreshAfterSec: 0 }),
+        new Unexpected(
+            'the registry answered exam settings.revision as -1, which must be at least 0; ' +
+                'the registry answered exam settings.serverTime as "yesterday", not a date and time in UTC; ' +
+                'the registry answered exam settings.refreshAfterSec as 0, which must be more than 0',
+        ),
+    );
 });

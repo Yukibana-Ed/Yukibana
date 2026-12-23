@@ -3,7 +3,7 @@
  */
 import { ControlId } from '../controls/common';
 
-export type SectionId = 'project' | 'helpers' | 'views' | 'advancedViews' | 'files' | 'submission' | 'telemetry' | 'more';
+export type SectionId = 'project' | 'helpers' | 'views' | 'advancedViews' | 'files' | 'submission' | 'more';
 
 interface FieldHint {
     section: SectionId;
@@ -60,9 +60,6 @@ export const HINTS: Record<string, FieldHint> = {
     'submission.target': { section: 'submission', order: 3, label: 'Target', control: 'select', props: { options: ['cloud', 'file'] } },
     'submission.filename': { section: 'submission', order: 4, label: 'Archive name' },
     'submission.maxBytes': { section: 'submission', order: 5, label: 'Maximum size', control: 'bytesAsMiB' },
-
-    // Telemetry
-    'telemetry.liveTypingStats': { section: 'telemetry', order: 0, label: 'Live typing stats' },
 };
 
 export interface SectionParams {
@@ -78,6 +75,5 @@ export const SECTIONS: SectionParams[] = [
     { id: 'advancedViews', title: 'Advanced Views' },
     { id: 'files', title: 'Files' },
     { id: 'submission', title: 'Submission' },
-    { id: 'telemetry', title: 'Telemetry' },
     { id: 'more', title: 'More' },
 ];

@@ -7,6 +7,7 @@ import { asUser, refusalOf, statusOf } from '#lib/server/db.ts';
 import { createProject } from '#lib/server/projects.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
+import { examFormOf, requireExams, type ExamInput } from '#lib/server/exams.ts';
 import { workerConfig } from '#lib/server/worker.ts';
 import { githubFor, installUrlOf, provenRepository, wantedOf } from '#lib/server/github-link.ts';
 import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
@@ -24,14 +25,14 @@ const editionOf = (param: string): EditionId => {
  *  and the App's installation page (`github`; null otherwise: the project
  *  is then made without a repository). Nothing is asked of GitHub here: the
  *  page asks `/auth/github/repositories` itself, once a repository is
- *  wanted. A 404 for an edition the caller cannot see or may not add
+ *  wanted. `examsEnabled` says whether to offer "This is an exam". A 404 for an edition the caller cannot see or may not add
  *  projects to; the login page for nobody. */
 export const load: PageServerLoad = async event => {
     const claims = requireClaims(event);
     const edition = editionOf(event.params.edition);
     const app = workerConfig().github;
-    const head = await withContext(ctx =>
-        asUser(ctx.sql, claims, async tx => {
+    const [head, examsEnabled] = await withContext(async ctx => [
+        await asUser(ctx.sql, claims, async tx => {
             const [h] = await tx<{ edition_id: EditionId; label: string; code: string; title: string; can_edit: boolean; roster_owner: boolean }[]>`
         select e.edition_id, e.label, c.code, e.title, app.may_edit_projects(e.edition_id) as can_edit,
                coalesce(app.role_in(e.edition_id) = 'owner', false) as roster_owner
@@ -39,11 +40,13 @@ export const load: PageServerLoad = async event => {
         where e.edition_id = ${edition}`;
             return h;
         }),
-    );
+        ctx.config.examsEnabled,
+    ]);
     if (head === undefined || !head.can_edit) error(404, 'No such edition.');
     return {
         edition: { edition_id: head.edition_id, label: head.label, code: head.code, title: head.title },
         kinds: KINDS,
+        examsEnabled,
         github: app !== null && head.roster_owner ? { templates: TEMPLATES, install: installUrlOf(app.slug).toString() } : null,
     };
 };
@@ -63,7 +66,13 @@ export const actions: Actions = {
      *  nothing. The connection stays for its fifteen minutes, so the next
      *  project needs no Connect.
      *
-     *  Answers with a 303 to the new project's Releases tab, or, with
+     *  With `exam` checked ("This is an exam"), the exam's fields
+     *  (`examFormOf`: the dates, which become the project's window, required)
+     *  make it an exam in the same transaction; a form that does not read is
+     *  a 400 that says why, and 404 while exams are off.
+     *
+     *  Answers with a 303 to the new project's Releases tab (its Exam tab for
+     *  an exam), or, with
      *  `answer=id` (the page creating a repository on GitHub first, which
      *  links once it exists), `{ project }`, its id. */
     create: async event => {
@@ -77,6 +86,12 @@ export const actions: Actions = {
         if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return fail(400, { ...values, error: 'A slug is lowercase letters, digits and dashes: it names the folder students unpack.' });
         if (title === '') return fail(400, { ...values, error: 'A project needs a title.' });
         if (!(KINDS as readonly string[]).includes(kind)) return fail(400, { ...values, error: 'Unknown project kind.' });
+        let exam: ExamInput | null = null;
+        if (form.get('exam') !== null) {
+            const read = examFormOf(form);
+            if (!read.ok) return fail(400, { ...values, error: read.why });
+            exam = read.input;
+        }
         let repository: Repository | null = null;
         const repositoryId = text(form, 'repository_id');
         if (repositoryId !== '') {
@@ -93,7 +108,10 @@ export const actions: Actions = {
         }
         let project: ProjectId;
         try {
-            project = await withContext(ctx => createProject(ctx.sql, claims, edition, { slug, title, kind: kind as Kind }, repository));
+            project = await withContext(ctx => {
+                if (exam !== null) requireExams(ctx);
+                return createProject(ctx.sql, claims, edition, { slug, title, kind: kind as Kind }, repository, exam);
+            });
         } catch (e) {
             // The one refusal a person can fix by typing something else: the
             // constraint's own sentence names an index, not the slug.
@@ -102,6 +120,6 @@ export const actions: Actions = {
             return fail(status, { ...values, error: message });
         }
         if (text(form, 'answer') === 'id') return { project };
-        redirect(303, `/editions/${edition}/projects/${project}?tab=releases`);
+        redirect(303, `/editions/${edition}/projects/${project}?tab=${exam === null ? 'releases' : 'exam'}`);
     },
 };

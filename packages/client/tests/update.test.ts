@@ -1,7 +1,7 @@
-import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { onlyTheStamp, planUpdate, wantedPaths, type Change, type Folder, type FolderEntry } from '../src/lib/update.js';
+import { test } from 'vitest';
 import type { Entry } from '../src/lib/tar.js';
+import { onlyTheStamp, planUpdate, wantedPaths, type Change, type Folder, type FolderEntry } from '../src/lib/update.js';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const V1 = '00000000-0000-7000-8000-000000000001';

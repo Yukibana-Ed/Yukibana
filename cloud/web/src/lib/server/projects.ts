@@ -10,6 +10,7 @@ import { asPublisher, asUser, type Sql } from './db';
 import type { Bucket } from './storage';
 import type { Repository } from './github';
 import { recordLink } from './github-link';
+import { createExamIn, type ExamInput } from './exams';
 
 /** What a new project is. */
 export interface NewProject {
@@ -27,9 +28,19 @@ export interface NewProject {
  *  returns its id. With `repository` (one `provenRepository` returned, for
  *  this person), links it in the same transaction through `recordLink`, so
  *  a link the database refuses (anybody but an owner on the roster) makes
- *  no project either. Throws the database's refusal: 23505 for a slug the
- *  edition has, 42501 for a person who may not. */
-export async function createProject(sql: Sql, claims: Claims, edition: EditionId, project: NewProject, repository: Repository | null): Promise<ProjectId> {
+ *  no project either. With `exam` (New project's "This is an exam"), makes
+ *  it an exam in the same transaction too (`app.create_exam`, whose dates
+ *  become the project's window), so an exam the database refuses makes no
+ *  project. Throws the database's refusal: 23505 for a slug the edition
+ *  has, 42501 for a person who may not, 23514 for exam dates out of order. */
+export async function createProject(
+    sql: Sql,
+    claims: Claims,
+    edition: EditionId,
+    project: NewProject,
+    repository: Repository | null,
+    exam: ExamInput | null = null,
+): Promise<ProjectId> {
     return asUser(sql, claims, async tx => {
         const [row] = await tx<{ project_id: string }[]>`
         insert into project (edition_id, slug, title, kind) values (${edition}, ${project.slug}, ${project.title}, ${project.kind}::app.project_kind)
@@ -37,6 +48,7 @@ export async function createProject(sql: Sql, claims: Claims, edition: EditionId
         if (row === undefined) throw new Error('insert returned nothing');
         const id = trustId<ProjectId>(row.project_id);
         if (repository !== null) await recordLink(tx, id, repository);
+        if (exam !== null) await createExamIn(tx, id, exam);
         return id;
     });
 }

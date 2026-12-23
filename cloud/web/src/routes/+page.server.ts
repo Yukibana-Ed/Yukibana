@@ -5,6 +5,7 @@ import { asUser, clashOf, refusalOf } from '#lib/server/db.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
 import { studentProjects } from '#lib/server/student.ts';
+import { myExamRows } from '#lib/server/exams.ts';
 
 interface EditionRow {
     edition_id: string;
@@ -16,14 +17,15 @@ interface EditionRow {
 }
 
 /** What the home screen shows: the editions the person is in, a student's
- *  projects for the to-do list, and for a teacher the courses they may add
+ *  projects for the to-do list and, while exams are on, their upcoming and
+ *  running exams (`exams`), and for a teacher the courses they may add
  *  an edition to, each named after the latest edition they can see
  *  (`app.course_name`). Every row comes through the policies, and which
  *  courses take a new edition is `app.may_add_edition`'s answer. An admin
  *  can read every edition; this page lists those they have a role in, and
  *  `/admin` lists them all. */
 export const load: PageServerLoad = async event => {
-    if (event.locals.claims === null) return { user: null, editions: [], courses: [], platformRole: null, tasks: [] };
+    if (event.locals.claims === null) return { user: null, editions: [], courses: [], platformRole: null, tasks: [], exams: [] };
     const claims = event.locals.claims;
     return withContext(ctx =>
         asUser(ctx.sql, claims, async tx => {
@@ -41,8 +43,11 @@ export const load: PageServerLoad = async event => {
                     : [];
             // The to-do list: every project the person has as a student, across
             // editions. The page sorts and splits it.
-            const tasks = editions.some(e => e.role === 'student') ? await studentProjects(tx, claims, null) : [];
-            return { user: claims.sub, editions, courses, platformRole, tasks };
+            const student = editions.some(e => e.role === 'student');
+            const tasks = student ? await studentProjects(tx, claims, null) : [];
+            // Their upcoming and running exams, above the to-do list, while exams are on.
+            const exams = student && ctx.config.examsEnabled ? await myExamRows(tx) : [];
+            return { user: claims.sub, editions, courses, platformRole, tasks, exams };
         }),
     );
 };

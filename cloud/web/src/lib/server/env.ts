@@ -93,6 +93,13 @@ export interface Config {
      *  the Worker sees the request, so the 413 this value exists to give is
      *  never given. */
     readonly releaseMaxBytes: number;
+    /** Whether exams are on (`EXAMS_ENABLED`). Off, every exam route
+     *  answers 404, a project says nothing of its exams, and no exam UI
+     *  shows, whatever the database holds: exams stay hidden until an IDE
+     *  release supports them (docs/exams/plan.md, "Transition rules"). The
+     *  database follows exams either way, so the starter and submission
+     *  routes do too: turning this off hides exams, it does not stop one. */
+    readonly examsEnabled: boolean;
 }
 
 function text(env: Record<string, unknown>, name: string): string {
@@ -143,13 +150,25 @@ function github(env: Record<string, unknown>): GitHubConfig | null {
     return { clientId, clientSecret, slug };
 }
 
+/** A switch: `true` or `1` is on; unset, empty, `false` or `0` is off.
+ *  Anything else is a mistake, reported naming the value, and off, so a
+ *  typo never turns a feature on, nor takes the site down. */
+function flag(env: Record<string, unknown>, name: string): boolean {
+    const v = env[name];
+    if (v === undefined || v === '' || v === false || v === 'false' || v === '0') return false;
+    if (v === true || v === 'true' || v === '1') return true;
+    report('config', `${name} is ${JSON.stringify(v)}, which is neither true nor false, so it is off`);
+    return false;
+}
+
 /** Returns the configuration in `env`.
  *
  *  - Requires: every value `Config` does not make optional is set and
  *    non-empty, and the two byte limits are positive whole numbers; throws
  *    an Error naming the first that is not (`S3_BUCKET is not set`). Set
  *    but empty is unset. `S3_PUBLIC_ENDPOINT` unset is `S3_ENDPOINT`;
- *    `SUPABASE_OAUTH_CLIENT_ID` and `SITE_URL` unset are null. The GitHub
+ *    `SUPABASE_OAUTH_CLIENT_ID` and `SITE_URL` unset are null;
+ *    `EXAMS_ENABLED` unset is off (see `flag`). The GitHub
  *    App's three values are all set, or `github` is null (reported when only
  *    some are set). Values are
  *    not checked beyond that: an address that is not one fails where it is
@@ -173,5 +192,6 @@ export function configOf(env: Cloudflare.Env): Config {
         github: github(env),
         submissionMaxBytes: bytes(env, 'SUBMISSION_MAX_BYTES'),
         releaseMaxBytes: bytes(env, 'RELEASE_MAX_BYTES'),
+        examsEnabled: flag(env, 'EXAMS_ENABLED'),
     };
 }

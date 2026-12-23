@@ -5,6 +5,7 @@
   import Empty from '#lib/Empty.svelte';
   import StaffProjects from '#lib/StaffProjects.svelte';
   import StudentProjects from '#lib/StudentProjects.svelte';
+  import StudentExams from '#lib/exams/StudentExams.svelte';
   import Confirm from '#lib/Confirm.svelte';
   import InlineEdit from '#lib/InlineEdit.svelte';
   import { when } from '#lib/format.ts';
@@ -52,6 +53,12 @@
 
 {#if tab === 'projects'}
   {#if !data.staff}
+    {#if data.myExams.length > 0}
+      <section>
+        <h2>Exams</h2>
+        <StudentExams exams={data.myExams} />
+      </section>
+    {/if}
     <section>
       <h2>Projects</h2>
       <StudentProjects rows={data.mine} empty={{ title: 'Nothing open to you', text: 'Projects appear here once they open.' }} />

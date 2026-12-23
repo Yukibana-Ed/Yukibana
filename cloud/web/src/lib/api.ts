@@ -90,6 +90,57 @@ export interface ProjectJson {
     readonly mySubmissions: number;
     /** When the caller's newest submission to it arrived; null when they have none. */
     readonly myLastSubmittedAt: string | null;
+    /** The project's exam, when it is one the caller sits that is upcoming
+     *  or running for them (as `GET /api/exams` lists it), so a project list
+     *  can say so; null when there is none, for staff, and
+     *  always while exams are off (`EXAMS_ENABLED`). A hint for showing:
+     *  what the caller may do is still `canSubmit` and `starterReady`. */
+    readonly exam: ExamHintJson | null;
+}
+
+/** A project's exam, as `ProjectJson.exam` hints at it. A project has at
+ *  most one exam, so it has no id of its own (`GET
+ *  /api/projects/:id/exam/settings` takes the project's) and its title is
+ *  the project's. */
+export interface ExamHintJson {
+    /** When it starts for the caller. */
+    readonly start: string;
+}
+
+/** One of the caller's exams that is upcoming or running (`GET /api/exams`):
+ *  one they sit as a student of the edition, not closed, of a project not
+ *  archived, from a day before their start until their own close. Every
+ *  time is the caller's own, extra time included. Staff are listed none:
+ *  they sit no exam. */
+export interface ExamJson {
+    /** The project sat as this exam, and so the exam's id: the starter and the submissions are this project's. */
+    readonly projectId: string;
+    /** The edition the exam's project belongs to. */
+    readonly editionId: string;
+    /** That project's slug. */
+    readonly projectSlug: string;
+    /** The project's title, which is the exam's. */
+    readonly title: string;
+    /** The code of the course the exam is for ("INF101"), its name as the
+     *  exam's edition calls it (`course_edition.title`: a course's own title
+     *  is not for students to read), and the edition's label ("2026
+     *  autumn"): a student's list across courses says which one, as their
+     *  project lists do. */
+    readonly courseCode: string;
+    readonly courseTitle: string;
+    readonly editionLabel: string;
+    /** From when the caller may download and work, once the exam is ready. */
+    readonly start: string;
+    /** When the caller's work is due; a submission after it is late. */
+    readonly deadline: string;
+    /** After it the caller's submissions are refused. */
+    readonly closesAt: string;
+    /** `true` iff staff have marked it ready (pinned the release). Not ready at or
+     *  after `start` is "waiting for the teacher". */
+    readonly ready: boolean;
+    /** `true` iff it runs for the caller now: ready and started (and, by
+     *  being listed, not past `closesAt`). */
+    readonly running: boolean;
 }
 
 /** A submission's record (`GET /api/projects/:id/submissions`): staff see

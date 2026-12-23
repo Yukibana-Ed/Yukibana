@@ -15,6 +15,8 @@ import {
     decodeAccepted,
     decodeCiProjects,
     decodeEdition,
+    decodeExam,
+    decodeExamSettings,
     decodeList,
     decodeMe,
     decodeMember,
@@ -26,6 +28,8 @@ import {
     type CiProjects,
     type Edition,
     type EditionRole,
+    type Exam,
+    type ExamSettings,
     type Me,
     type Member,
     type Project,
@@ -33,6 +37,10 @@ import {
     type Release,
     type Submission,
 } from './lib/wire.js';
+
+/** Why a submission is sent: `auto` when the IDE submits by itself at an
+ *  exam's deadline, `manual` for everything else. */
+export type SubmissionTrigger = 'manual' | 'auto';
 
 /** Where a `YukibanaClient` sends its requests, and as whom. */
 export interface ClientOptions {
@@ -172,17 +180,41 @@ export class YukibanaClient {
         return this.#json('GET', `/api/projects/${seg(project)}/releases`, decodeList(decodeRelease, 'releases'));
     }
 
+    /** Returns the person's upcoming and running exams, by their own start,
+     *  each with their own times. Empty for staff, who sit none. Fails with
+     *  404 from a registry with exams off or older than exams, which the
+     *  caller may read as "no exams". */
+    getExams(): Promise<Exam[]> {
+        return this.#json('GET', '/api/exams', decodeList(decodeExam, 'exams'));
+    }
+
+    /** Returns the person's settings for the exam of `project` (contract 1 of
+     *  docs/exams/design.md): their own times, extra time included, the
+     *  registry's clock, and a revision that moves on every change, checked
+     *  against `examSettingsSchema`; settings of a version this client does
+     *  not know fail with `Unexpected`. A project has at most one exam, so
+     *  the project's id names it. Fails with 404 when the project is no
+     *  exam or they do not sit it, more than a day before their start, with exams off, and
+     *  from a registry older than exams; with 401 for a session not sent as
+     *  a bearer, which this client always does. */
+    getExamSettings(project: string): Promise<ExamSettings> {
+        return this.#json('GET', `/api/projects/${seg(project)}/exam/settings`, decodeExamSettings);
+    }
+
     /** Sends a bundle as a new submission to `project` (the one the bundle
      *  names, by default), with the release the bundle says it started from,
-     *  and returns the registry's receipt.
+     *  and returns the registry's receipt. `trigger` is why it is sent:
+     *  `auto` when the IDE submits by itself at an exam's deadline, `manual`
+     *  (the default) otherwise; the registry records it and decides nothing
+     *  with it.
      *
      *  - Requires: the bundle has no `problems`, and there is a project
      *    (neither null nor ''). Enforced: each throws a plain `Error`,
      *    without sending. */
-    async submit(bundle: SubmissionBundle, project: string | null = bundle.projectId): Promise<Accepted> {
+    async submit(bundle: SubmissionBundle, project: string | null = bundle.projectId, trigger: SubmissionTrigger = 'manual'): Promise<Accepted> {
         if (bundle.problems.length > 0) throw new Error(`not submitted: ${bundle.problems.join('; ')}`);
         if (project === null || project === '') throw new Error('not submitted: the folder names no project; give one');
-        return this.submitArchive(project, await bundle.archive(), bundle.releaseId);
+        return this.submitArchive(project, await bundle.archive(), bundle.releaseId, trigger);
     }
 
     /** Sends an archive made elsewhere (a `.tar.gz`) as a new submission, and
@@ -195,9 +227,13 @@ export class YukibanaClient {
      *  `release` is the release the work started from, as the folder's
      *  yukibana.json says; null when it says none. One that is not a uuid
      *  is a 400; one that names no release of the project is recorded as
-     *  none. */
-    submitArchive(project: string, archive: Uint8Array, release: string | null = null): Promise<Accepted> {
-        const q = release === null ? '' : `?release=${encodeURIComponent(release)}`;
+     *  none. `trigger` is as for `submit`; `manual` is not sent, so a
+     *  manual submission is the same request as before exams. */
+    submitArchive(project: string, archive: Uint8Array, release: string | null = null, trigger: SubmissionTrigger = 'manual'): Promise<Accepted> {
+        const query = new URLSearchParams();
+        if (release !== null) query.set('release', release);
+        if (trigger === 'auto') query.set('trigger', 'auto');
+        const q = query.size === 0 ? '' : `?${query.toString()}`;
         return this.#json('POST', `/api/projects/${seg(project)}/submissions${q}`, decodeAccepted, { bytes: archive, contentType: 'application/gzip' });
     }
 
