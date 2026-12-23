@@ -35,7 +35,7 @@ While the telemetry workflow changes, the IDE, the registry and the collector wi
 - **Removing `liveTypingStats` breaks no file.** The schemas are plain `z.object`s, which drop unknown keys: a `yukibana.json` already published keeps parsing, and an older IDE reading a newer file gets the default (`false`). The flag's only reader is `yukibana-typing-tracker.ts`, the old usage telemetry (Theia's `TelemetryService`, the server's `/telemetry` route), not live v2: decide about the tracker in C0, and tell any teacher who relies on it.
 - **The registry deploys on every merge to `main`, and released IDEs and CLIs use it.** API changes are additive only; the starter and submission routes keep their shape (the database functions follow the exam). An older IDE can download and submit an exam, without the banner, the warnings, automatic submission or telemetry. So the exam UI stays behind `EXAMS_ENABLED` until an IDE release supports exams. The student view no longer states the minimum IDE version (removed 2026-12-23): exams are switched on only once that IDE is out, so the line told students nothing they could act on.
 - **Migrations only add** (`cloud/CLAUDE.md`); a removal takes two deploys. This matters again when the project storage change lands.
-- **The collector pins the protocol package** (the `.tgz` in its `libs/`), so its version is independent of the IDE's. The management API is versioned (`/api/v1`). During the switch, the collector accepts a `Hello` whose `studentId` is missing or equal to the token's `sub`.
+- **The collector pins the protocol package** (a pnpm override in its `pnpm-workspace.yaml`, to one commit of this repository's `packages/telemetry-protocol`), so its version is independent of the IDE's. The management API is versioned (`/api/v1`). During the switch, the collector accepts a `Hello` whose `studentId` is missing or equal to the token's `sub`.
 - **Before I2**, find what calls `LiveTelemetryService.start()` today: sources start unconditionally and `LiveTelemetryPolicy` is empty, so live telemetry must not start by accident in some build in the meantime.
 
 ## Phase 0: contracts (small)
@@ -139,7 +139,7 @@ Asked for while testing R3: staff move one student's start, as they already move
 
 Starting point: one Express server serving the dashboard's static files and a WebSocket hub for students and teachers, with one global session. The hub internals from the live telemetry v2 plan (`LiveHub`, student and teacher endpoints, `SessionRegistry`, `JournalStore`, `Purger`) are reused inside each exam session.
 
-### T1. Exam sessions and storage (large)
+### T1. Exam sessions and storage (large) · done
 
 - `ExamSessionManager`: a map from exam session id to an `ExamSession`, each wrapping today's hub state (student sessions, `SessionState`, `SessionStats`, teacher watchers). Nothing global is left: every lookup goes through the exam session.
 - Routing on one HTTP server: `/ws/student/:examSessionId`, `/ws/teacher/:examSessionId`, `/sessions/:examSessionId/` (dashboard), `/api/v1/…` (management).
@@ -147,45 +147,59 @@ Starting point: one Express server serving the dashboard's static files and a We
 - A scheduler per session: open at `startTime`, end at `endTime`, delete at `expiresAt`.
 - Done when: two exam sessions run side by side, and a restart restores both.
 
-### T2. Management API (medium)
+### T2. Management API (medium) · done
 
 - The routes and types of the design's contract 2, validated at the boundary.
 - `tenantOf(request)`: from the proxy's header in production, from a local key-to-tenant map in development; every route answers 404 for another tenant's session.
 - `POST` idempotent on `(tenant, externalId)`; `PATCH` replaces the roster (disconnecting removed students) and moves times (resetting timers); `GET` status.
 - Done when: unit tests cover idempotency, cross-tenant 404s, a roster change disconnecting a student, `endTime` in the past ending the session.
+- As built: `tenantOf` reads `TENANT_HEADER` (the header the proxy sets) in production, or maps `API_KEYS` (`key=tenant,…`, sent as `Authorization: Bearer <key>`) in development; the collector refuses to start with both, and refuses every call with neither. A call without a tenant answers 401. Only an Ed25519 key is accepted at `POST` (400 otherwise). After the end, a `PATCH` may change only the title (409 otherwise). Once ended, `Status.connected` is 0, even while the last sockets finish closing.
 
-### T3. Student authentication (medium)
+### T3. Student authentication (medium) · done
 
 - On the upgrade: `Authorization: Bearer`, EdDSA only, key of the session in the URL, `aud` equal to it, `sub` in the roster, `nbf`/`exp`. Refuse with 401/403 before accepting, or close with 4401/4403.
 - Identity from `sub`; a `Hello` whose `studentId` differs is refused. Resume (`Hello.sessionId`) only within the same exam session and the same `sub`.
 - Done when: tests cover a token for session A used on B, an `HS256` token made with the public key, an expired token, a student not in the roster.
+- As built: the collector opens the socket, then closes a refused one with 4401 (no valid token) or 4403 (a valid token that does not open this session, or a `Hello` naming another student). It never answers the upgrade with an HTTP 401 or 403, so the IDE always gets a close code it handles rather than a status it cannot tell from a proxy's. Once the session has ended, every socket gets 4410, token or not, so the IDE stops. `nbf` and `exp` allow 60 s of clock skew. JWTs are checked with `jose`, held to `EdDSA` and to the key of the exam session (never one named by the token); a `crit` header is refused before `jose` reads the token. A token whose `aud` is an array holding the exam session is accepted (open decision 13).
+- The token is checked only when the student connects: one that expires during a connection does not close it (open decision 10).
 
-### T4. Dashboard per session (large)
+### T4. Dashboard per session (large) · done
 
 - The dashboard served under `/sessions/:examSessionId/`, taking the session from its path; its teacher WebSocket and `GET …/sessions` snapshot scoped to that session (the global `GET /live/sessions` goes).
 - Launch: the page reads `#token=`, clears the fragment, posts the token to `POST /sessions/:id/launch`; the collector checks it (EdDSA, `aud`, `role: staff`, `exp`, unused `jti`) and sets a `__Host-` cookie for that session; the teacher WebSocket requires the cookie. A teacher can hold several sessions at once.
 - Roster view: every expected student, connected or not ("expected, not connected" is a flag), names from the roster, each student's own deadline, the session's title and times, `ended` shown once over.
 - A **Download journals** button (the archive), until phase 4 brings it into the registry.
 - Done when: a launch token opens exactly one session; a cookie for A opens nothing of B.
+- As built: the cookie is `__Host-exam-<examSessionId>` (`HttpOnly`, `Secure`, `SameSite=Lax`, 12 h, never past `expiresAt`), signed with HMAC-SHA-256 and naming its exam session, so a restart signs no one out. The secret is `DASHBOARD_SECRET`, else one the collector creates in `<JOURNAL_DIR>/.dashboard-secret`; collectors behind one address must share it. A launch token whose `exp` is more than 5 min ahead is refused. Spent `jti`s are kept in memory until they expire, so a restart within a minute of a launch lets that link be used once more. `name` is shown as "Signed in as"; without it, `sub`.
+- As built: the page reads `GET /sessions/:id/exam` (title, times, state, roster, viewer; `DashboardExamInfo`) every 30 s and just after the start and the end, and `GET …/live` replaces the planned `GET …/sessions` snapshot. Those routes, `…/archive` and the teacher WebSocket need the cookie (401, or the socket closes with 4401 and the dashboard stops retrying); `POST …/logout` removes it. The teacher upgrade and the launch refuse an `Origin` other than the request's host or `PUBLIC_URL`'s. The static files stay public, so the page can load and read its token.
+- As built: "Expected, not connected" needs attention once the exam is open; before, it reads "Not connected yet", after, "Never connected". A connected student removed from the roster is flagged "Not in the roster". `pnpm --filter dashboard dashboard-link -- --session <id>` prints a launch link signed with the development key (`create-exam-session` prints one too), and `teacher-probe.mjs --session <id>` signs in by itself.
 
-### T5. End of session and archive (medium)
+### T5. End of session and archive (medium) · done
 
 - At `endTime`: close every student connection with 4410, refuse new ones, then build the archive in the design's format and set `state: archived` with its size and hash.
 - `GET …/archive`; `DELETE`; deletion at `expiresAt`.
+- The dashboard's side is in place (T4): `GET /sessions/:id/archive` (cookie) answers 409 until the archive exists, and **Download journals** turns on when `Status.archive` is set. T5 sets it and serves the file at that route as well as on the management API.
 - `POST …/export { uploadUrl }` is phase 5.
 - Done when: the archive's manifest matches the journals, and a student offline at the end appears as a gap.
+- As built: the end (4410 to every student socket, and to every new one, before and after a restart), `DELETE` and the deletion at `expiresAt` were already in place from T1 and T2; T5 added the archive. It is built right after the end, as a task of its own (a `PATCH` that ends the session answers `ended`, not waiting for it), then the record gets `state: archived` and `archive: { size, sha256 }`, which `Status.archive` and the dashboard report. A collector stopped between the end and the archive builds it on start-up; a failed build stays `ended` and tries again 5 min later. A `DELETE` during the build waits for it, then removes the folder, archive included.
+- As built: the archive is `journal/<tenant>/<examSessionId>/archive.tar.gz`, written to a temporary file and renamed, so there is never half of one. A plain ustar tar, gzipped, with no dependency: `manifest.json` first, then `<studentSessionId>/meta.json` (byte for byte the journal's) and `<studentSessionId>/entries.jsonl`. Files are streamed, never held whole; building it twice gives the same bytes (each file's time is the end).
+- As built: each line of `entries.jsonl` is the journal's own line, `{ seq, recvTs, raw }`, where `raw` is the envelope exactly as received. A line torn by a crash is left out, so every line of the archive is an entry. `lastAckedSeq` is the highest `seq` in the file: acknowledgements only ever report what is durable, and the end makes everything received durable. A connection without an end (the collector stopped without closing it) ends where the next one starts, else at the end; none runs past the end. A student in the roster with no student session never connected.
+- As built: `GET /api/v1/sessions/:id/archive` (the tenant's own; 404 otherwise) and `GET /sessions/:id/archive` (the dashboard cookie) answer the file as `application/gzip` (`exam-session-<id>.tar.gz`, its SHA-256 also in `X-Archive-SHA256`), and 409 until `archived`.
+- Open: the `ArchiveManifest` comment in `@yukibana/telemetry-protocol` says "one `Envelope` per line … with the collector's `recvTs` added", which reads as the envelope with a `recvTs` field merged in; the archive keeps the journal's `{ seq, recvTs, raw }` instead, which keeps the bytes as received. Settle the wording in the package before anyone reads an archive.
 
-### T6. Simulator and isolation tests (medium)
+### T6. Simulator and isolation tests (medium) · done
 
 - The simulator gains `--session` and signs student tokens with a test key; a script creates sessions through the management API.
+- As built: `pnpm --filter dashboard exam-session --project <id>` (`dashboard/scripts/create-exam-session.mjs`) creates an exam session with the simulator's students and one for the IDE, and writes an exam settings file with that student's token for `YUKIBANA_EXAM_SETTINGS` (I2). The IDE uses it only for the project it names. The test key is `.dev/exam-signing-key.json`, created on first use and ignored by git. `fake-students.mjs --session <id>` signs its students' tokens with it.
 - Isolation tests: 3 sessions, 2 tenants, 100 students each; no teacher, student, status or archive of one session ever shows anything of another.
+- As built: `src/exams/isolation.test.ts`, one collector through its steps. Tenant A holds X and Y, signed with one key (only `aud` tells their tokens apart); tenant B holds Z, with its own key and X's `externalId`. Every student id is in all three rosters, and every file name, text and roster name carries a marker of its exam session: another session's marker, exam session id or student session id found anywhere is a leak. Covered: `POST` idempotent per tenant; another tenant's `GET`, `PATCH`, `DELETE` and archive answer 404 with the body of an unknown id; a token refused on any other session (4403 with the same key, 4401 across tenants); no student session resumed on another exam session, in memory or from disk after a restart; each teacher's socket, `…/live` and `…/exam` hold only its own session, a cookie (or its value under another name) opens nothing else, and `watch`, `open` and `history` of another session's student session answer unknown; a watch speeds up that exam session's IDE only; a roster change disconnects the student there only; one session's end leaves the others open; each archive and journal folder holds only its own student sessions; deleting one leaves the others whole. Removing the tenant check, the `aud` check or the per-session journal folder each makes it fail. No leak was found in T1 to T5.
 
 ## Phase 3: integration
 
 ### R4. Registry: provisioning and tokens (medium)
 
 - Configuration: `TELEMETRY_API_URL`, `TELEMETRY_API_KEY`, `EXAM_SIGNING_KEY` (Ed25519 JWK with `kid`), read in `configOf`; without them, proctoring does not show anywhere.
-- `lib/server/exam-token.ts`: pure signing of student and launch tokens, tested as tables.
+- `lib/server/exam-token.ts`: pure signing of student and launch tokens, tested as tables. A launch token carries `name` (shown on the dashboard), a fresh `jti`, and `exp` = `iat` + 60 s; the collector refuses one valid for more than 5 min.
 - `lib/server/collector.ts`: a `Collector` interface (create, edit, status, archive, delete), an HTTP implementation and an in-memory fake for integration tests, like `Bucket`.
 - Marking an exam ready with telemetry: create the exam session, store the references; any later change sends `PATCH`; a failed call is shown on the exam page with a retry.
 - `GET /api/projects/:id/exam/settings` fills `telemetry` with the URL and a fresh student token.
@@ -226,3 +240,8 @@ Registry, collector and IDE (or the simulator) together: one student with extra 
 | 7 | Do exam archives survive the 30-day purge of archived projects? | Decide before phase 4 |
 | 8 | Who lands first: the exam (phase 1) or the storage change | Ask the colleague; the plan assumes the exam |
 | 9 | Does moving one student's start (R3b) move their deadline and close too? | Yes: the whole window moves, so the student keeps the exam's length; extra time stays separate and lengthens it |
+| 10 | Does the collector close a student connection when its token expires? | No: `exp` is `closesAt` plus a margin, and the session's end closes every connection anyway; the token is checked at each connection, and the IDE refetches its settings before `expiresAt` |
+| 11 | Does the collector remember spent launch `jti`s across a restart? | No: they are kept in memory for at most 5 min, so a link spent just before a restart can be used once more by whoever holds it; persist them if that matters |
+| 12 | How long does the dashboard cookie last? | 12 h, never past the exam session's `expiresAt`; a teacher reopens it from the Exam tab after that |
+| 13 | Does the collector accept a token whose `aud` is an array holding the exam session? | Today yes (student and launch tokens), so a token naming X and Y opens both when they share a key, and a launch link can be spent once on each; the design says `aud` equal to the session: accept a string only, unless the registry needs arrays |
+| 14 | May the public routes tell whether an exam session id exists? | Yes: `GET /sessions/:id/` and the WebSocket upgrades answer 404 for an unknown id without signing in (the page must load to read its token), unlike the management API; ids are random UUIDs |
