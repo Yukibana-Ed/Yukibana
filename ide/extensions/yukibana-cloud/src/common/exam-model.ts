@@ -122,15 +122,29 @@ export const DEFAULT_WARNINGS: readonly number[] = [15, 5, 1];
 /**
  * Returns the warnings the person's setting `value` asks for, in minutes before the deadline, largest first, each once.
  *
- * The setting is the person's own and may hold anything: what is not a positive finite number is dropped, and an
- * empty result means no warnings. A value that is not a list at all is read as the default.
+ * The setting is the person's own and may hold anything: each entry is a number or a string of one, and what is not a
+ * positive finite number is dropped; an empty result means no warnings. A value that is not a list at all is read as the default.
  */
 export function warningSchedule(value: unknown): number[] {
     if (!Array.isArray(value)) {
         return [...DEFAULT_WARNINGS];
     }
-    const minutes = value.filter((m): m is number => typeof m === 'number' && Number.isFinite(m) && m > 0);
+    const minutes = value.map(minutesOf).filter((m): m is number => m !== undefined && Number.isFinite(m) && m > 0);
     return [...new Set(minutes)].sort((a, b) => b - a);
+}
+
+/**
+ * Returns the minutes one entry of the warnings setting says, or `undefined`. The Settings editor keeps the entries as
+ * strings, since it edits no other kind of list; settings.json written by hand may hold numbers.
+ */
+function minutesOf(entry: unknown): number | undefined {
+    if (typeof entry === 'number') {
+        return entry;
+    }
+    if (typeof entry === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(entry)) {
+        return Number(entry);
+    }
+    return undefined;
 }
 
 /**

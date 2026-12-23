@@ -28,9 +28,11 @@ export const ExamPreferenceSchema: PreferenceSchema = {
             ),
         },
         [EXAM_WARNINGS_PREFERENCE]: {
+            // Strings, not numbers: the Settings editor edits lists of strings only, and shows any other list as
+            // "Edit in settings.json" without its default. warningSchedule reads numbers too.
             type: 'array',
-            items: { type: 'number', exclusiveMinimum: 0 },
-            default: [...DEFAULT_WARNINGS],
+            items: { type: 'string', pattern: '^\\s*\\d+(\\.\\d+)?\\s*$' },
+            default: DEFAULT_WARNINGS.map(String),
             scope: PreferenceScope.User,
             description: nls.localize('yukibana/exam/preferences/warnings', "When to warn you before an exam's deadline, in minutes before it. Empty: no warnings."),
         },
@@ -40,7 +42,8 @@ export const ExamPreferenceSchema: PreferenceSchema = {
 /** The values of {@link ExamPreferenceSchema}. */
 interface ExamPreferenceValues {
     [EXAM_AUTO_SUBMIT_PREFERENCE]: boolean;
-    [EXAM_WARNINGS_PREFERENCE]: number[];
+    /** Minutes, as the Settings editor keeps them (strings), or numbers written by hand: read with `warningSchedule`. */
+    [EXAM_WARNINGS_PREFERENCE]: (string | number)[];
 }
 
 /** The injection key of {@link ExamPreferences}, the frontend's proxy to the exam preferences. */

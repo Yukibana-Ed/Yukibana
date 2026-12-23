@@ -118,8 +118,13 @@ describe('warnings', () => {
     });
 
     it('drops what is not a positive number, and an empty list means none', () => {
-        expect(warningSchedule([0, -5, '3', null, Number.NaN, Infinity, 2])).to.deep.equal([2]);
+        expect(warningSchedule([0, -5, '0', 'soon', '-3', null, Number.NaN, Infinity, 2])).to.deep.equal([2]);
         expect(warningSchedule([])).to.deep.equal([]);
+    });
+
+    it('reads minutes written as strings, as the Settings editor keeps them, like numbers', () => {
+        expect(warningSchedule(['15', '5', '1'])).to.deep.equal([15, 5, 1]);
+        expect(warningSchedule([' 10 ', 5, '2.5', '5'])).to.deep.equal([10, 5, 2.5]);
     });
 
     it('reads a setting that is not a list as the default', () => {
