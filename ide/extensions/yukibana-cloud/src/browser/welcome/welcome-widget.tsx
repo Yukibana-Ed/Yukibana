@@ -598,6 +598,7 @@ export class WelcomeWidget extends ReactWidget {
             return this.renderHero();
         }
         const recent = this.recent.filter(p => this.matchesRecent(p));
+        const running = this.examList().filter(e => e.standing === 'running');
         const actions = (
             <>
                 <button className='theia-button main' onClick={this.newProject}>
@@ -612,12 +613,20 @@ export class WelcomeWidget extends ReactWidget {
             <>
                 {this.renderToolbar(nls.localize('yukibana/cloud/welcome/searchProjects', 'Search projects'), actions)}
                 <div className='yukibana-welcome-scroll'>
-                    {this.renderExamSection(this.examList().filter(e => e.standing === 'running'))}
-                    {recent.length > 0 ? (
-                        <ul className='yukibana-welcome-list'>{recent.map(p => this.renderRecent(p))}</ul>
-                    ) : (
-                        <p className='yukibana-welcome-empty-line'>{nls.localize('yukibana/cloud/welcome/noMatch', 'Nothing matches your search.')}</p>
-                    )}
+                    {this.renderExamSection(running)}
+                    <section>
+                        {running.length > 0 && (
+                            // Under the exams, the projects need their own heading, or they read as exams
+                            <header className='yukibana-welcome-section-header'>
+                                <h3>{nls.localize('yukibana/cloud/welcome/recentProjects', 'Recent projects')}</h3>
+                            </header>
+                        )}
+                        {recent.length > 0 ? (
+                            <ul className='yukibana-welcome-list'>{recent.map(p => this.renderRecent(p))}</ul>
+                        ) : (
+                            <p className='yukibana-welcome-empty-line'>{nls.localize('yukibana/cloud/welcome/noMatch', 'Nothing matches your search.')}</p>
+                        )}
+                    </section>
                 </div>
             </>
         );
