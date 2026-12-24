@@ -21,9 +21,13 @@ the `@y/y` package, and Papers already keys files by git blob id.
 
 Revised again 2026-12-14 with the design of projects and assignments
 ([Projects and assignments](https://claude.ai/artifact/XoUATbUw2Pyf4qAo2ZxCnd)):
-an assignment points at a release of a source repository, course staff reach
-repositories through assignments, Light and Papers become one workbench, and
+an assignment points at a release of a source project, course staff reach
+projects through assignments, Light and Papers become one workbench, and
 live scratch has separate edit and view links.
+
+Revised 2026-12-21 with Ambrus's answers: prose says project for what people
+make, readers show in who is here, live scratch is for Light's code first,
+and Typst and LaTeX descriptions may come after phase 8.
 
 ## Where we are
 
@@ -46,7 +50,7 @@ live scratch has separate edit and view links.
   - **Cloud**, the course registry: courses, editions, assignments, releases
     and submissions. It is also the home that lists your projects.
 - **One workbench** for code and papers: Light and Papers share the
-  repository home, the file tree, the editor, review and the merge window.
+  project home, the file tree, the editor, review and the merge window.
   Languages and document engines are packs. Papers alone is the workbench
   with document packs and no education code.
 - **One account**, used by every product.
@@ -57,8 +61,8 @@ live scratch has separate edit and view links.
 | Kind | Where its files are | Needs an account | Shared by | Products |
 |---|---|---|---|---|
 | **Scratch** | the browser: URL, sessionStorage, localStorage | no | copying the URL, which gives the receiver a copy of their own | Light |
-| **Live scratch** | every browser, plus a link room's checkpoint, deleted after 7 days without edits | no | an edit link and a view link | Light, Papers |
-| **Cloud** | a room (working copy) and commits in Yukibana cloud, plus a copy on each device | yes | members and links | Light, Papers, IDE |
+| **Live scratch** | every browser, plus a link room's checkpoint, deleted after 7 days without edits | no | an edit link and a view link | Light; Papers through the same workbench, with nothing built for it alone |
+| **Cloud** | a room (working copy) and versions in Yukibana cloud, plus a copy on each device | yes | members and links | Light, Papers, IDE |
 | **GitHub** | a room per branch (working copy) and the GitHub repository | yes, with GitHub connected | GitHub access, members and links | Light, Papers, IDE |
 
 Scratch stays exactly as Light works today (`project.ts`,
@@ -80,8 +84,9 @@ relays terminal text without storing it.
 
 ## Principles
 
-1. **The room is the working copy.** Backends store commits. Editing never
-   waits for a backend, GitHub included, to be reachable.
+1. **The room is the working copy.** Backends store commits, which cloud
+   projects call versions. Editing never waits for a backend, GitHub
+   included, to be reachable.
 2. **Untrusted code never runs on yukibana.dev.** Project code, language
    packs and compilers run on `yukibana.run`, a different registrable
    domain, which holds no login and no cookie:
@@ -105,25 +110,28 @@ relays terminal text without storing it.
    - A boundary test enforces both.
 6. **One region.** Rooms in the EU (`jurisdiction: 'eu'`), and R2 and Postgres
    in the EU.
-7. **Git's own terms** in code and interface: repository, branch, commit,
-   push, pull.
+7. **Git's own terms** for git: branch, commit, push, pull, in GitHub
+   projects. Cloud projects save by themselves and speak of versions
+   (below). What people
+   make is a project, in prose and in the interface, whether the cloud or
+   GitHub keeps it; "repository" names a GitHub repository or this one.
 
 ## Target architecture
 
 ```text
-cloud.yukibana.dev        core routes (sign-in, accounts, repositories, grants, links, GitHub App) + courses
+cloud.yukibana.dev        core routes (sign-in, accounts, projects, grants, links, GitHub App) + courses
 light.yukibana.dev        Light: editor, login token, IndexedDB copies, outbox, the socket to the room
   └─ light.yukibana.run   execution frame and web preview: every pack worker and program; no login, no cookie
 papers.yukibana.dev       Papers: editor and review; holds the Papers session
   └─ user-content-papers.yukibana.run   compilers, language server, preview; no token
-rooms (Durable Objects)   one per branch of a repository (a cloud repository has one); Yjs 14 text + review
-Postgres (Supabase, EU)   core schema (accounts, repositories, grants, links) + edu schema (courses …)
+rooms (Durable Objects)   one per branch of a project (a cloud project has one); Yjs 14 text + review
+Postgres (Supabase, EU)   core schema (accounts, projects, grants, links) + edu schema (courses …)
 R2 (EU)                   commits, binary files, releases, submissions, engine and pack assets
 GitHub                    optional backend, through the one Yukibana App
 desktop IDE               its backend joins rooms and keeps files on disk in step
 ```
 
-**Core and courses.** Accounts, repositories, grants, links, storage and the
+**Core and courses.** Accounts, projects, grants, links, storage and the
 GitHub App are core: routes built from `packages/accounts` and
 `packages/storage`, mounted by the cloud next to the course routes, and
 deployed alone by Papers alone (`apps/core`). Papers needs only core.
@@ -183,7 +191,8 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   ETag requests in case a delivery is lost.
 - **Roles on GitHub repositories come from GitHub:** admin or maintain is
   owner (and may share), write is write, read is read, checked at every
-  ticket. Opening a repository first creates its row and gives no role.
+  ticket. Opening a GitHub repository first creates its project row and
+  gives no role.
   Installation-token reads serve only grants that an owner by that rule
   created, so nobody shares a private repository they could merely read.
 - **The cloud's repository links** keep working unchanged: they bind GitHub's
@@ -203,7 +212,7 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   - presence;
   - usage limits.
 - **Room names use ids, not names:** `repo:<repository id>:<branch>`, where
-  the id is `core.repository`'s and a cloud repository's one branch is
+  the id is `core.repository`'s and a cloud project's one branch is
   `main`. Changing backend therefore keeps the room.
 
   Today a room is named by owner/repository/branch (`roomName` in Papers'
@@ -220,7 +229,7 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
     refused. Today a second writer reusing a client id is credited to the
     first.
   - Attributions are synced to every reader, anonymous outsiders included,
-    so they hold an opaque id per repository (a grant's or a pseudonym's),
+    so they hold an opaque id per project (a grant's or a pseudonym's),
     never an account or a login.
   - The room's check that a commenter's update changes no text (`changesText`)
     is tested again against Yjs 14's encoding, with fuzzed hostile updates.
@@ -236,7 +245,25 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
   missing (sync step 1 from the room), so an eviction loses nothing a browser
   still holds. This writes at most about 360 rows an hour instead of about
   24,000 for a log of every update (Ambrus, 2026-12-14: no need to log every
-  update).
+  update). A checkpoint is stored in parts under 2 MB, the largest value a
+  Durable Object stores.
+- **Compaction** (Ambrus, 2026-12-21: the documents would otherwise grow
+  forever):
+  - Rooms keep `gc` on, so deleted text is dropped, but every edit leaves
+    metadata. Measured on @y/y 14.0.0-rc.31 with simulated typing, one
+    character per transaction: a file held at 39 KB of text reached 143 KB
+    of state after 300,000 keystrokes in the V2 encoding, and 551 KB in V1;
+    the same text in a fresh document is 39 KB.
+  - When a room is empty and its state is more than twice its text, or over
+    1 MB, it starts a fresh document from the current files: a new epoch.
+    Nobody connected notices, since nobody is.
+  - The fresh document keeps who wrote what (text inserted in runs per
+    author, each with its attribution) and every comment's anchor; undo
+    stacks start again, as they do on a reload.
+  - A device that returns on an older epoch with edits the room never saw
+    sends them through the three-way merge (below), against the room's last
+    state before compaction, which it keeps for 30 days, then against the
+    last version or commit.
 - **Sync:**
   - **Alone or together:** `batched` while one person is connected, `live`
     with two or more, coalescing updates for about 50 ms.
@@ -245,11 +272,47 @@ deployed alone by Papers alone (`apps/core`). Papers needs only core.
     silence and stops when everyone is idle, so a ghost cursor lasts at most
     about 15 seconds. A batched send loads base files only when it needs
     them, not with every `RoomCore`.
-  - **One socket per device and repository,** in Light and Papers alike: one
+  - **One socket per device and project,** in Light and Papers alike: one
     tab holds it (a Web Lock) and `BroadcastChannel` reaches the others.
+  - **Coming back online** (Ambrus, 2026-12-21: a merge is always something
+    you know about). Yjs merges whatever is typed while connected, short
+    drops included. Edits made offline are held on the device, with the
+    files' text from the moment the connection dropped as the merge base;
+    the room needs no history for it. Yjs alone would give text nobody
+    wrote where both sides touched the same spot: two identical typo fixes
+    become "thethe", two rewrites of a word become "colourhue", and text
+    typed into a paragraph someone deleted is left as a fragment (checked
+    on @y/y 14.0.0-rc.31). On return:
+    - **only others changed something:** their changes are applied, and a
+      "While you were away" list of files with their diffs stays until
+      dismissed;
+    - **only you did:** your edits are sent;
+    - **both, after less than about 10 minutes offline, and the merge
+      window's wand settles every change:** the result is applied, and a
+      toast names the files with **Review**;
+    - **otherwise:** the merge window (incoming, result, mine) opens with
+      the wand ready, and **Apply** sends the result as ordinary edits, so
+      what others type meanwhile still combines.
+  - **Review after an automatic merge:**
+    - At the merge, the device records each spot the wand decided: Yjs
+      relative positions at both ends, the base, mine and incoming text
+      there, and the wand's choice. It keeps them, and the offline version,
+      until the list is dismissed or the next version or commit is made.
+    - The toast fades; its list stays under the header's Saved or +N.
+    - Review opens the merge window on the files as they are now: the
+      result is the current text, everything anyone typed since included;
+      incoming is the current text without your offline edits, and mine
+      the current text without theirs. Only the recorded spots are choices,
+      and everything outside them stays as it is.
+    - A spot nobody touched since flips cleanly. A spot edited since is
+      marked so; taking a side there replaces it, and the window shows the
+      later text that goes.
+    - **Undo merge** drops every offline spot of yours at once, so the
+      changes can be taken back by hand from the right. Each choice is an
+      edit of the person's own, so undo works.
 - **Review:** the server writes review entries and signs who wrote them, as
   [../review/plan.md](../review/plan.md) describes. This comes before any
-  link lets in people outside the repository.
+  link lets in people outside the project.
 
 ### Storage backends
 
@@ -274,6 +337,22 @@ interface StorageBackend {
     and the shared merge and a move between backends use one id. A tree is
     a JSON listing in R2, and a commit a row in Postgres.
   - There is one branch.
+  - **Saving** happens by itself (Ambrus, 2026-12-21). The header says
+    Saved, or Offline · kept on this device; there is no Commit button and
+    no "ahead N".
+  - **Versions** are commits underneath, and the room writes them: it hashes
+    the files, stores the changed blobs and adds the commit on the head it
+    last saw.
+    - The room saves a version once per session: when everyone has left or
+      after 10 minutes without edits, at most once an hour, and only if the
+      files changed. Its authors are everyone who edited since the last one.
+    - **Save version** in History saves one now, with an optional name.
+      Submit and Publish each save one too, and the room's alarm saves one
+      when an exam closes.
+    - Restoring a version is an edit in the room that makes the files match
+      it, so the person who did it can undo it; nothing is rewound.
+    - Moving to GitHub pushes versions as commits: a named one with its name
+      as the message, an automatic one as "Edits on <date>".
   - The room's 5-minute backup overwrites one object per room.
   - Files over 25 MiB, which Workers static assets refuse, are served from
     R2 through a Worker; this includes the largest pack and engine files.
@@ -288,7 +367,7 @@ interface StorageBackend {
 - **Shared by both:**
   - one three-way merge of an outside change into the room, starting from
     Papers' `lib/model/merge.ts`, its blob store and its merge window;
-  - the outbox and "ahead N" display;
+  - the outbox, and the "ahead N" display of GitHub projects;
   - one conflict view.
 
   The same merge handles pushes from the CLI or desktop IDE and new starter
@@ -297,7 +376,7 @@ interface StorageBackend {
   - cloud → GitHub: push the history to an empty repository;
   - GitHub → cloud: import the latest commit.
 
-  Rooms are keyed by repository id, so a change of backend keeps everyone's
+  Rooms are keyed by project id, so a change of backend keeps everyone's
   working copy: GitHub → cloud keeps the default branch's room.
 
 ### Courses and assignments
@@ -305,32 +384,32 @@ interface StorageBackend {
 Designed in
 [Projects and assignments](https://claude.ai/artifact/XoUATbUw2Pyf4qAo2ZxCnd).
 
-- **A repository is what anyone makes:** a paper, a scratch or personal
-  project, a teacher's source, a student's copy. Most repositories have no
+- **A project is what anyone makes:** a paper, a scratch, something
+  personal, a teacher's source, a student's copy. Most projects have no
   assignment.
-- **An assignment points at a release of a source repository.** Releases
-  belong to the repository, so one source serves a practice assignment, an
+- **An assignment points at a release of a source project.** Releases
+  belong to the project, so one source serves a practice assignment, an
   exam and next year's course without publishing twice. An assignment follows
   the newest release; pinning one release is an advanced setting, for
   freezing it.
 - **An assignment keeps only course facts:** course edition, title, position,
   `available_after`, `deadline`, `closes_at`, feedback setting, team or
   individual. Copying it to a new course edition points at the same source.
-- **Course staff reach repositories through assignments.** A course never
-  owns a repository. Staff of a course edition, owners and assistants alike,
+- **Course staff reach projects through assignments.** A course never
+  owns a project. Staff of a course edition, owners and assistants alike,
   get write on the sources of its assignments (drafts included) and on its
-  student repositories. This is computed by `core.extra_access` when access is
+  student projects. This is computed by `core.extra_access` when access is
   checked, never copied into grants, so a staff change applies at once and
   deleting the assignment ends it. A co-author outside the course gets an
   ordinary grant.
 - **Naming a source in an assignment takes the right to add people to it:**
-  owner of the repository (admin on GitHub) and staff of the course edition.
-  Nobody can pull another person's repository into a course to read it.
+  owner of the project (admin on GitHub) and staff of the course edition.
+  Nobody can pull another person's project into a course to read it.
 - **No registry of sources:** a source is shared only through its own grants
   and course staff.
-- **A repository that an assignment uses** cannot be deleted, only
+- **A project that an assignment uses** cannot be deleted, only
   transferred, so a teacher leaving does not break a course.
-- **A student repository takes its rules from the release,** never from its
+- **A student project takes its rules from the release,** never from its
   own files:
   - the room, Submit and grading read `yukibana.json` from the release it is
     based on;
@@ -346,7 +425,7 @@ Designed in
   compiled once, at Publish, with Papers' engines, and shown in Papers' PDF
   viewer. Revisit Typst when its HTML export is stable.
 - **Questions are files:** a question file in the source and an answers file
-  in the student repository. The question format (a
+  in the student project. The question format (a
   visual editor, or code) is designed later; nothing in the model may assume
   an assignment is only code.
 - **Authoring is fully online, for every language.** The editor highlights
@@ -359,7 +438,11 @@ Designed in
   from before it are marked as possibly outdated.
 - **Submitting needs a connection.** Editing works offline; Submit does not,
   so the server's time decides every deadline.
-- **Exam mode is a setting of the assignment,** never of a repository: the
+- **Students see an assignment from `available_after`,** as today
+  (`app.project_open`): before that they see nothing of it, title included.
+  Its description is a file of the source project, so before then only that
+  project's members and course staff can read it.
+- **Exam mode is a setting of the assignment,** never of a project: the
   same source can be an exam in one assignment and practice in another. It
   gets no lockdown in the browser, which Light cannot enforce; proctoring is a
   separate tool.
@@ -373,18 +456,18 @@ education tables stay in `app`. That keeps today's migrations, policies and
 | Table | Fields | Notes |
 |---|---|---|
 | `core.account` | id (= `auth.users.id`), display name, avatar, platform admin flag | `app.app_user` keeps the teacher role and the GitHub login |
-| `core.repository` | id, title, backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | The interface calls it a project. No product and no language is stored: the workbench reads both from the files (below) |
+| `core.repository` | id, title, backend (`cloud` \| `github`), created_by, archived_at, GitHub repository and owner ids | Prose and the interface call it a project. No product and no language is stored: the workbench reads both from the files (below) |
 | `core.grant` | repository, account or link, role (`owner`, `write`, `comment`, `read`), expiry | Named grants only; core knows no teams or editions |
 | `core.anonymous_grant` | repository, account, role, pseudonym, link, expiry | Never selectable by an owner: security-definer functions return a label and a grant id |
-| `core.access(repository, account)` | function | The highest role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine: course staff get write on their assignments' sources and student repositories, team members on their team's; Papers alone leaves it empty |
+| `core.access(repository, account)` | function | The highest role from grants, from GitHub, and from `core.extra_access`, which the education migrations redefine: course staff get write on their assignments' sources and student projects, team members on their team's; Papers alone leaves it empty |
 | `core.member_activity` | repository, account, last_opened_at | The home page's recent projects, across products; readable by its own account only, and not written for anonymous identities |
 | `core.share_link`, `core.pseudonym` | as in the review plan | |
-| `core.commit` | id, repository, parent, author, message, created_at, tree key | Cloud backend only |
+| `core.commit` | id, repository, parent, authors, message (empty for an automatic version), created_at, tree key | Cloud backend only; the interface calls it a version |
 | `core.github_connection` | account, encrypted user and refresh tokens, verified installations | |
 | `app.assignment` (renamed from `app.project`) | + `source_repository`, + `team_based`, − `kind` | The teacher's source: cloud or GitHub. Follows the source's newest release |
 | `app.assignment_pin` | assignment (unique), release | Only for a pinned assignment, so no column is nullable |
-| `app.release` (from `app.project_release`) | repository, commit, label, starter and teacher archives, compiled description | Belongs to the source repository, so every assignment using it sees it. Published from Light, or from the tag Action as today |
-| `app.repository_link` (existing) | binds a GitHub repository to a source repository | Its CI publishes releases for every assignment using that source |
+| `app.release` (from `app.project_release`) | repository, commit, label, starter and teacher archives, compiled description | Belongs to the source project, so every assignment using it sees it. Published from Light, or from the tag Action as today |
+| `app.repository_link` (existing) | binds a GitHub repository to a source project | Its CI publishes releases for every assignment using that source |
 | `app.team`, `app.team_member` | | Group assignments |
 | `app.student_repository` | assignment, owner (account or team), repository, template release | Unique per (assignment, owner): the first member to open it creates it |
 | `app.submission` (existing) | + `commit`, + `team` | Still append-only, still timed by the server |
@@ -397,7 +480,7 @@ both sets for our deployment, only core for Papers alone.
 
 - **Scratch mode:** unchanged, at `light.yukibana.dev/#project=…`, with Save
   to cloud.
-- **Repository mode,** at `/r/<repository id>` (plus `/<branch>` on GitHub):
+- **Project mode,** at `/r/<project id>` (plus `/<branch>` on GitHub):
   - **Files:** a `Y.Doc` kept in Light's IndexedDB and synced with the room,
     with `Y.Text` for text files and binary files stored by hash, over the
     one socket per device.
@@ -427,7 +510,7 @@ both sets for our deployment, only core for Papers alone.
     setting, never a page parameter. Light is not embedded in other sites,
     so the in-page `workerTransport` remains only for tests, if at all.
   - **Opened with the page**, in parallel with Monaco, so its load is hidden.
-  - **A warm runner** for the open repository's language only, started once
+  - **A warm runner** for the open project's language only, started once
     its language server is idle and within a memory budget, and started
     again after each Run. JavaScript first.
   - **The page decides reuse,** never the worker. A worker in which project
@@ -436,7 +519,7 @@ both sets for our deployment, only core for Papers alone.
     keeps any runner that sends `reusable: true`, and JavaScript programs run
     in the runner's own worker, so a program can keep its runner and read the
     next run's files and stdin.
-  - **Pools per repository,** terminated when the repository changes, and
+  - **Pools per project,** terminated when the project changes, and
     graded runs (hidden tests) in a frame of their own, closed after.
   - **The frame's CSP,** which its blob workers inherit: `connect-src 'self'`,
     `script-src 'self' blob:`, `worker-src 'self' blob:`. Packs fetch only
@@ -446,7 +529,7 @@ both sets for our deployment, only core for Papers alone.
     says so.
   - **First visit:** the page hands the frame pack bytes it already has
     (checked by hash on arrival), so moving packs to the run site downloads
-    nothing twice, and the open repository's packs are prefetched.
+    nothing twice, and the open project's packs are prefetched.
 - **Measured** (real app, JavaScript, Chromium, 15 ms added to every
   request): completion, hover and diagnostics are the same as in-page (105.6
   against 105.5 ms, 10.5 against 10.8 ms). Run to first output is 16 to
@@ -463,7 +546,7 @@ both sets for our deployment, only core for Papers alone.
     the service worker hashes 1 MB chunks with `crypto.subtle` against a
     table of chunk hashes.
 - **Offline:**
-  - Light's service worker keeps the app and every opened repository's
+  - Light's service worker keeps the app and every opened project's
     files, as `verified-cache.ts` already checks them.
   - The run site has a service worker of its own, registered by the frame
     (partitioned under Light's site), serving the frame and the packs with
@@ -481,7 +564,7 @@ both sets for our deployment, only core for Papers alone.
     browser from a commit.
   - **Preview as student:** editable, kept only on the device or not at all,
     with Start over.
-  - **Students:** they get a repository made from the newest starter, and
+  - **Students:** they get a project made from the newest starter, and
     `readOnly` and `hidden` from the release's `yukibana.json` are enforced
     by the room. Submitting packs with the same code as the CLI.
   - **Descriptions:** the file `yukibana.source.json` names, as Markdown or
@@ -505,7 +588,7 @@ both sets for our deployment, only core for Papers alone.
 
 ## Papers
 
-- **New paper** opens a cloud repository by default, without GitHub. Adding
+- **New paper** opens a cloud project by default, without GitHub. Adding
   an existing GitHub repository stays available, and GitHub can be linked
   later.
 - **The project home** lists recent projects from `core.member_activity`.
@@ -515,7 +598,7 @@ both sets for our deployment, only core for Papers alone.
   goes away.
 - **Comments** live in the room. GitHub pull-request comments are shown
   alongside, and people with GitHub can reply.
-- **Alone:** `apps/core` (sign-in, accounts, repositories, the GitHub
+- **Alone:** `apps/core` (sign-in, accounts, projects, the GitHub
   callback), the core schema, rooms, Papers and its content origin, a GitHub
   App of the deployer's own, and no education code. A lab that deploys it
   never sends its users through our cloud.
@@ -533,7 +616,7 @@ both sets for our deployment, only core for Papers alone.
     same exclude rules as submissions.
   - Large changes, such as a `git checkout` across hundreds of files, are
     confirmed before sending.
-- **Opening:** `yukibana://` links open cloud and GitHub repositories.
+- **Opening:** `yukibana://` links open cloud and GitHub projects.
 
 ## Repository layout
 
@@ -610,7 +693,7 @@ Each phase ships on its own and leaves every product working.
   - `lib/comments`, `lib/review` and the thread model become `review-model`
     and `review-ui`, for Monaco, which Papers and Light both use;
   - `lib/editor/y-binding.ts` becomes `collab-client`'s Monaco binding;
-  - the repository home, file tree, merge window and upstream changes become
+  - the project home, file tree, merge window and upstream changes become
     `workbench`, which Light adopts in phase 7.
 - **Add the boundary test.**
 - **Yjs 14:** the collab packages, Papers and the rooms move to one exact
@@ -638,7 +721,7 @@ Each phase ships on its own and leaves every product working.
   `core.member_activity` filled on every named open.
 - **Exit:** one account across Cloud and Papers, and one GitHub App.
 
-### 4. Core repositories and safe review
+### 4. Core projects and safe review
 
 - **Data:** `core.repository`, `core.grant`, `core.anonymous_grant` and
   `core.access`. Every GitHub repository opened in Papers gets a row on
@@ -658,15 +741,17 @@ Each phase ships on its own and leaves every product working.
 
 ### 5. Cloud storage
 
-- **Commits:** `core.commit`, commits in R2, the storage interface, and the
-  shared merge and outbox.
-- **Usage counted** in bytes per repository and per account, for quotas
+- **Versions:** `core.commit`, commits in R2, the storage interface,
+  automatic and named versions, and the shared merge and outbox.
+- **Compaction:** epochs, the merge for a device on an older epoch, and
+  checkpoints in parts.
+- **Usage counted** in bytes per project and per account, for quotas
   later.
-- **Papers:** New paper creates a cloud repository by default; linking to
+- **Papers:** New paper creates a cloud project by default; linking to
   GitHub and unlinking both work.
-- **Backups:** the 5-minute backup goes to R2 for cloud repositories.
-- **Exit:** a paper can be written, shared, reviewed and committed with no
-  GitHub involved.
+- **Backups:** the 5-minute backup goes to R2 for cloud projects.
+- **Exit:** a paper can be written, shared, reviewed and restored to an
+  earlier version with no GitHub involved.
 
 ### 6. Execution frame
 
@@ -686,7 +771,7 @@ before Light holds a login.
   "cache this pack" request for Make available offline, and the web
   preview.
 - **Light's headers:** its CSP and `frame-ancestors 'none'`.
-- **Warm runners** for the open language; pools per repository; the
+- **Warm runners** for the open language; pools per project; the
   debugger takes the program from the runner inside the frame.
 - **Tests:** the app's e2e for every pack through the frame, the cross-site
   checks (`check.mjs`), a program that tries to keep its runner, to connect
@@ -709,7 +794,7 @@ Right after the execution frame, before accounts: it needs no `core` tables.
   workerd delivered to 300 sockets at 28 ms p95 and to 1,000 at 91 ms).
 - **Exit:** a link opened in a meeting is co-edited, and each person runs it.
 
-### 7. Repository mode in one workbench
+### 7. Project mode in one workbench
 
 - **Login and sync** in Light's own origin: the OAuth client, the token in
   IndexedDB, the outbox and the room socket (one per device, which Papers
@@ -723,28 +808,30 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 - **Review:** `review-ui`, as in Papers, so Light gets the same comments and
   suggestions.
 - **Offline:** the "Make available offline" control.
-- **Exit:** a Light project can be created, co-edited, reviewed, run and
-  committed online and offline, and scratch is unchanged.
+- **Exit:** a Light project can be created, co-edited, reviewed and run
+  online and offline, saved by itself in the cloud or committed to GitHub,
+  and scratch is unchanged.
 
 ### 8. Courses in Light
 
 - **Data:** `app.project` renamed `app.assignment`, releases moved to the
-  source repository, `app.assignment_pin`, `core.extra_access` for course
+  source project, `app.assignment_pin`, `core.extra_access` for course
   staff. Today's assignments, releases and submissions in Cloud and Papers
   may be discarded; they are migrated only where that is little work and not
   hacky (releases map one to one; submission archives become commits).
-- **Teachers:** New assignment creates a source repository (cloud or GitHub)
+- **Teachers:** New assignment creates a source project (cloud or GitHub)
   from a template, a form for `yukibana.source.json`, Check, Publish from
-  Light (Typst and LaTeX descriptions compiled there), Preview as student,
-  and assigning one release to several assignments. Grade after the
-  deadline, once, with each student's project in a frame of its own; exam
-  mode per assignment.
-- **Rooms of student repositories** refuse students' changes to protected
+  Light, Preview as student, and assigning one release to several
+  assignments. Grade after the deadline, once, with each student's project
+  in a frame of its own; exam mode per assignment.
+- **Rooms of student projects** refuse students' changes to protected
   paths.
-- **Students:** repositories from starters, Submit from Light (online only),
+- **Students:** projects from starters, Submit from Light (online only),
   pulling in a new starter through the merge, and test results marked as
   possibly outdated after a new release.
 - **Teams** for group assignments.
+- **Typst and LaTeX descriptions,** compiled at Publish, come with this
+  phase or after it: Markdown descriptions are enough for its exit.
 - **Exit:** a whole assignment runs from creation to grading without GitHub
   and without the desktop IDE.
 
@@ -752,14 +839,14 @@ Right after the execution frame, before accounts: it needs no `core` tables.
 
 - The backend joins rooms, keeps disk in step, and opens projects through
   `yukibana://`.
-- **Exit:** Light, Papers and the desktop IDE edit one repository together.
+- **Exit:** Light, Papers and the desktop IDE edit one project together.
 
 ### Later
 
 - **Grading on the server,** so grading never needs a teacher's browser or
   laptop.
-- **Quotas and abuse reports** for free repositories and links. Storage
-  counts bytes per repository and per account from phase 5, so caps can be
+- **Quotas and abuse reports** for free projects and links. Storage
+  counts bytes per project and per account from phase 5, so caps can be
   added later without touching stored data.
 - **Questions:** the question file's format, its editor, and grading of
   answers files.
@@ -803,7 +890,7 @@ from R2 and cached by Cloudflare.
 | Theia live editing against disk (checkouts, formatters, encodings) | 9 | Last on purpose; property tests of disk sync |
 | Offline storage evicted (Safari) | 7 | `navigator.storage.persist()`, and a visible outbox |
 | The frame's isolation and storage in Firefox and Safari: `allow="cross-origin-isolated"` (stdin), a service worker in a cross-site frame, partitioned storage, and whether a cross-site frame gets its own process at all | 6 | Measured in Chromium only: test both before the phase starts, and before Light holds a login; without isolation, programs see end of file on stdin, as on a page that is not isolated |
-| A program sends hidden tests or another project's files elsewhere | 6, 8 | The frame's CSP, runners never reused after project code, pools per repository, a frame per graded project |
+| A program sends hidden tests or another project's files elsewhere | 6, 8 | The frame's CSP, runners never reused after project code, pools per project, a frame per graded project |
 | Yjs 14 changes or breaks between release candidates | 2 | One wrapping package, exact pins, a CI job per release candidate, fixes contributed upstream; stored rooms tested from copies |
 | Owners learn who is anonymous from grants, activity or a refused grant | 4 | Anonymous grants owners cannot select, no activity for them, and owner actions that answer the same whoever they name; part of the frame-inspection test |
 | Server-side GitHub user tokens are a larger target than the fifteen-minute cookie | 3 | Encrypted with a key only the Worker holds, refresh under a lock, deleted on disconnect, client tokens that cannot read them |
@@ -814,27 +901,29 @@ from R2 and cached by Cloudflare.
 
 - `Yukibana-Ed/Yukibana` is the monorepo's home, and Light deploys from it
   after phase 1 (Ambrus, 2026-12-14).
-- No language kind is stored for a repository; it is read from its files
+- No language kind is stored for a project; it is read from its files
   (Ambrus, 2026-12-14).
 - Only people with write access show a cursor (Ambrus, 2026-12-14).
 - Light is not embedded in other sites (Ambrus, 2026-12-11).
 - Live scratch: no sign-in to share live, 7 days without edits, no snapshots
   stored by the server, rooms checkpoint instead of logging every update,
   separate edit and view links (Ambrus, 2026-12-14).
-- Assignments point at releases of a source repository, newest by default,
+- Assignments point at releases of a source project, newest by default,
   pinned only to freeze one; one source serves many assignments (Ambrus,
   2026-12-14).
 - `app.project` becomes `app.assignment`; the interface says project for
-  repositories and assignment for course work (Ambrus, 2026-12-14).
+  repositories and assignment for course work (Ambrus, 2026-12-14). Prose
+  says project too, and repository only for GitHub's and git's own
+  (Ambrus, 2026-12-21).
 - Course staff, owners and assistants alike, can edit course content; a
   source joins a course only by someone who could add people to it; no
   registry of sources (Ambrus, 2026-12-14).
-- Students gain nothing from config files in their repository (Ambrus,
+- Students gain nothing from config files in their project (Ambrus,
   2026-12-14).
 - A description is one file in Markdown, Typst or LaTeX, shown the same way
   whichever it is (Ambrus, 2026-12-14).
 - Questions are a file in the source and answers a file in the student
-  repository, in a format designed later (Ambrus, 2026-12-14).
+  project, in a format designed later (Ambrus, 2026-12-14).
 - Online editing covers every language, with or without a pack (Ambrus,
   2026-12-14).
 - No exam lockdown in Light; proctoring is separate (Ambrus, 2026-12-14).
@@ -847,22 +936,36 @@ from R2 and cached by Cloudflare.
   little work and not hacky (Ambrus, 2026-12-14).
 - No quotas or abuse handling yet, as long as they are easy to add later
   (Ambrus, 2026-12-14).
+- Who is here lists everyone in the room, readers included (anonymous ones
+  by pseudonym), so people can tell when someone is watching; only writers
+  show a cursor (Ambrus, 2026-12-21).
+- Live scratch is needed for Light's code in the first version, not for
+  Papers; Papers documents get it only because the workbench is one
+  (Ambrus, 2026-12-21).
+- Typst and LaTeX descriptions are not needed in the first version, as long
+  as they work at some point (Ambrus, 2026-12-21).
+- Cloud projects save by themselves: no Commit and no push to commit, a
+  Save version with an optional name, and a version the room saves once per
+  session (Ambrus, 2026-12-21).
+- Room documents are compacted from time to time (Ambrus, 2026-12-21).
+- Coming back online is a merge the person knows about: received changes
+  are listed, a short absence without conflicts merges by itself with a
+  toast and Review, and anything else opens the merge window (Ambrus,
+  2026-12-21).
 
 ## Decided by Claude, for Ambrus to revise
 
 Ambrus asked on 2026-12-14 for reasonable choices so the work can start.
 Each can be changed later without redoing a phase.
 
-1. **Who is here** lists everyone in the room, readers included (anonymous
-   ones by pseudonym); only writers show a cursor.
-2. **Exam mode** (per assignment): students cannot add people, make share
-   links or go live on their repository, and a new release reaches them only
+1. **Exam mode** (per assignment): students cannot add people, make share
+   links or go live on their project, and a new release reaches them only
    when the teacher sends it. Practice assignments restrict nothing.
-3. **Released clients through the rename:** the database says assignment
+2. **Released clients through the rename:** the database says assignment
    from phase 8, but the API keeps its project routes and the CLI its
    `project` words as aliases until an IDE and CLI release uses the new
    ones; the aliases go only after that release.
-4. **Deleting an account:** its own repositories follow the 30-day purge.
-   Its student repositories and submissions stay with their course edition,
+3. **Deleting an account:** its own projects follow the 30-day purge.
+   Its student projects and submissions stay with their course edition,
    shown under "deleted account", until staff delete the edition. A source
    an assignment uses passes to that course edition's owners.
