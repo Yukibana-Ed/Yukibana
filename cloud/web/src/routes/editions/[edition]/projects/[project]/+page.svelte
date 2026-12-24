@@ -243,7 +243,8 @@ jobs:
     {#if data.staff && p.available_after === null}<Chip tone="draft">draft</Chip>{/if}
     {#if x !== null && examStatus !== null}<Chip tone="info">exam</Chip> <ExamStatusChip status={examStatus} />{:else if mine !== null}<Chip tone="info">exam</Chip>{/if}
     {#if p.archived_at !== null}<Chip tone="warn">archived</Chip>{/if}
-    {#if pastDeadline}<Chip tone="late">past the deadline</Chip>{/if}
+    <!-- Not on an exam for staff: each student has their own deadline, and the exam's status chip says where it stands. -->
+    {#if pastDeadline && x === null}<Chip tone="late">past the deadline</Chip>{/if}
   </p>
 </div>
 

@@ -16,6 +16,16 @@ export const WelcomeCommand: Command = Command.toLocalizedCommand(
     'yukibana/cloud/welcome/title',
 );
 
+/** Command that opens the welcome screen on the Assignments page, which lists the person's exams first. */
+export const ShowExamsCommand: Command = Command.toLocalizedCommand(
+    {
+        id: 'yukibana.welcome.exams',
+        label: 'Show My Exams',
+        category: 'Yukibana',
+    },
+    'yukibana/cloud/welcome/showExams',
+);
+
 /** Contribution opening the welcome screen in a window without a project, and from Help > Welcome in any window. */
 @injectable()
 export class WelcomeContribution extends AbstractViewContribution<WelcomeWidget> implements FrontendApplicationContribution {
@@ -42,10 +52,13 @@ export class WelcomeContribution extends AbstractViewContribution<WelcomeWidget>
         await this.openView({ activate: true, reveal: true });
     }
 
-    /** Registers `WelcomeCommand`, which opens and activates the screen. */
+    /** Registers `WelcomeCommand`, which opens and activates the screen, and `ShowExamsCommand`, which also shows the exams. */
     override registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(WelcomeCommand, {
             execute: () => this.openView({ activate: true, reveal: true }),
+        });
+        commands.registerCommand(ShowExamsCommand, {
+            execute: async () => (await this.openView({ activate: true, reveal: true })).showPage('assignments'),
         });
     }
 

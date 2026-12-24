@@ -9,6 +9,7 @@
 
 import { error } from '@sveltejs/kit';
 import type { EditionJson, EditionRole, MeJson, MemberJson, ProjectJson, ReleaseJson, SubmissionJson } from '#lib/api.ts';
+import { AUTO_SUBMISSION_GRACE_SECONDS } from '#lib/lateness.ts';
 import type { Claims } from '#lib/claims.ts';
 import type { EditionId, ProjectId, UserId } from '#lib/ids.ts';
 import { asUser, type Tx } from './db';
@@ -161,7 +162,9 @@ export interface SubmissionFilter {
  *  staff, their own for a student), narrowed by `filter`, newest first.
  *  "Newest" is `submitted_at`, which the database stamps; the id breaks a
  *  tie only so the answer is stable. "Late" is that time against the
- *  project's deadline as it is now. Throws a 404 when the caller sees
+ *  author's deadline as it is now (in an exam their own, as the project's
+ *  page says it; an automatic submission with its grace, #lib/lateness.ts).
+ *  Throws a 404 when the caller sees
  *  neither the project nor any submission to it, whether or not it exists.
  *  The deadline comes from `app.deadline_of` rather than a join on
  *  `project`, because a student whose window has closed no longer sees the
@@ -191,11 +194,13 @@ export async function submissions(ctx: Context, claims: Claims, id: ProjectId, f
       select * from (
         select s.submission_id, s.project_id, s.submitted_at, s.byte_size::text as byte_size, encode(s.sha256, 'hex') as sha256,
                s.author_id, u.full_name, u.github_login, en.email, s.base_release_id,
-               coalesce(s.submitted_at > app.deadline_of(s.project_id), false) as late,
+               coalesce(s.submitted_at > coalesce(w.deadline, app.deadline_of(s.project_id))
+                                         + case when s.trigger = 'auto' then make_interval(secs => ${AUTO_SUBMISSION_GRACE_SECONDS}) else interval '0' end, false) as late,
                row_number() over (partition by s.author_id order by s.submitted_at desc, s.submission_id desc) = 1 as latest
         from submission s
         left join app_user u on u.user_id = s.author_id
         left join enrollment en on en.edition_id = s.edition_id and en.user_id = s.author_id
+        left join lateral app.exam_window_for(s.project_id, s.author_id) w on true
         where s.project_id = ${id}
           and (${filter.author}::uuid is null or s.author_id = ${filter.author}::uuid)
       ) x

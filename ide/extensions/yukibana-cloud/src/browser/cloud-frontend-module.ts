@@ -5,13 +5,15 @@ import '../../src/browser/style/download-project-dialog.css';
 import '../../src/browser/update/style/update.css';
 import '../../src/browser/welcome/style/welcome.css';
 
-import { CommandContribution, MenuContribution, ResourceResolver } from '@theia/core';
+import { CommandContribution, MenuContribution, PreferenceContribution, PreferenceProxyFactory, ResourceResolver } from '@theia/core';
 import { bindViewContribution, FrontendApplicationContribution, OpenHandler, RemoteConnectionProvider, ServiceConnectionProvider, WidgetFactory } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { MergeEditorFactory } from '@theia/scm/lib/browser/merge-editor/merge-editor-module';
 import { SubmissionTarget } from '@yukibana/ide-submission-ext/lib/common/submission-target';
 import { CloudAuth, cloudAuthPath, CloudService, cloudServicePath } from '../common/cloud-protocol';
+import { ExamPreferences, ExamPreferenceSchema } from '../common/exam-preferences';
+import { ExamStore, examStorePath } from '../common/exam-protocol';
 import { openWorkspacesPath, OpenWorkspacesServer } from '../common/open-workspaces-protocol';
 import { UpdateService, updateServicePath } from '../common/update-protocol';
 import { CloudAccountMenuContribution } from './cloud-account-menu';
@@ -19,6 +21,7 @@ import { CloudAccountService } from './cloud-account-service';
 import { AuthClientImpl } from './cloud-auth-client';
 import { CloudSubmissionTarget } from './cloud-submission-target';
 import { LoginCommandContribution } from './command-contribution';
+import { ExamSession } from './exam/exam-session';
 import { OpenWorkspacesClientImpl, OpenWorkspacesContribution } from './open-workspaces-client';
 import { ProjectLocations } from './project-locations';
 import { AssignmentUpdates } from './update/assignment-updates';
@@ -34,7 +37,9 @@ import { YukibanaOpenHandler } from './yukibana-url-handler';
 
 /**
  * The cloud extension's frontend: the account and its status bar menu, the login commands, the cloud submission target,
- * the `yukibana:` link handler, the welcome screen, and assignment updates, with proxies to their backend services.
+ * the `yukibana:` link handler, the welcome screen, assignment updates, and the exam of the window's project (its
+ * banner, warnings, lock and automatic submission, and the person's exam preferences), with proxies to their backend
+ * services.
  *
  * It rebinds `@theia/scm`'s `MergeEditorFactory` for the whole window, so that an update's merge never resets the
  * student's file; every other merge, git's, behaves as Theia's (see `update-merge-editor.ts`).
@@ -90,6 +95,16 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(MenuContribution).toService(WelcomeContribution);
     bind(YukibanaProjectOpener).toSelf().inRequestScope();
     bind(ProjectLocations).toSelf().inSingletonScope();
+
+    bind(ExamStore)
+        .toDynamicValue(ctx => ServiceConnectionProvider.createProxy<ExamStore>(ctx.container, examStorePath))
+        .inSingletonScope();
+    bind(ExamPreferences)
+        .toDynamicValue(ctx => ctx.container.get<PreferenceProxyFactory>(PreferenceProxyFactory)(ExamPreferenceSchema))
+        .inSingletonScope();
+    bind(PreferenceContribution).toConstantValue({ schema: ExamPreferenceSchema });
+    bind(ExamSession).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(ExamSession);
 
     bind(UpdateService)
         .toDynamicValue(ctx => ServiceConnectionProvider.createProxy<UpdateService>(ctx.container, updateServicePath))

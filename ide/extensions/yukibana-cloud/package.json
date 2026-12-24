@@ -17,6 +17,7 @@
     "@theia/telemetry": "catalog:",
     "@theia/workspace": "catalog:",
     "@yukibana/client": "catalog:",
+    "@yukibana/config": "catalog:",
     "@yukibana/ide-common": "catalog:",
     "@yukibana/ide-ext": "catalog:",
     "@yukibana/ide-submission-ext": "catalog:"

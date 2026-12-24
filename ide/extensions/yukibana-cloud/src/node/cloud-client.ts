@@ -1,10 +1,11 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { inject, injectable } from '@theia/core/shared/inversify';
+import { inject, injectable, optional } from '@theia/core/shared/inversify';
 import { NotLoggedIn, Project, RegistryError, tokenProvider, YukibanaClient } from '@yukibana/client';
 import { CloudSessionManager, DEFAULT_REGISTRY } from './cloud-session-manager';
 import { CanSubmitStatus, SubmitAvailability } from '../common/cloud-protocol';
+import { RegistryUrl } from './dev-overrides';
 
 /**
  * Whether the registry or the Auth server refused the session, as opposed to not being reached.
@@ -16,17 +17,24 @@ export function isRefused(e: unknown): boolean {
 }
 
 /**
- * The registry at {@link DEFAULT_REGISTRY}, asked as whoever the IDE's one session is for.
+ * The registry at {@link DEFAULT_REGISTRY} (or, in development, the one `YUKIBANA_REGISTRY` names), asked as whoever
+ * the IDE's one session is for.
  *
  * Every call takes its access token from the session, refreshing (and saving) it first when it is about to expire;
  * with no session kept, a call rejects with `NotLoggedIn` before anything is sent.
  */
 @injectable()
 export class CloudClient extends YukibanaClient {
-    /** Makes the client of `cloudService`'s session, which it keeps as `cloudService`: the session every call is made with. */
-    constructor(@inject(CloudSessionManager) protected readonly cloudService: CloudSessionManager) {
+    /**
+     * Makes the client of `cloudService`'s session, which it keeps as `cloudService`: the session every call is made
+     * with, at `registry`, {@link DEFAULT_REGISTRY} when none is bound.
+     */
+    constructor(
+        @inject(CloudSessionManager) protected readonly cloudService: CloudSessionManager,
+        @inject(RegistryUrl) @optional() registry: string = DEFAULT_REGISTRY,
+    ) {
         super({
-            url: DEFAULT_REGISTRY,
+            url: registry,
             accessToken: tokenProvider(cloudService),
         });
     }

@@ -1,7 +1,7 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import { URI } from '@theia/core';
+import { Emitter, URI } from '@theia/core';
 import { injectable } from '@theia/core/shared/inversify';
 import { match } from '@theia/monaco-editor-core/esm/vs/base/common/glob';
 
@@ -23,6 +23,38 @@ export class ReadOnlyPolicy {
     protected root?: URI;
     /** The globs, as the expression Monaco's `match` takes: each glob mapped to `true`. */
     protected patterns: Record<string, boolean> = {};
+    /** The folder locked whole, and why, while one is (see {@link lock}). */
+    protected locked?: { readonly root: URI; readonly message: string };
+
+    /** The emitter of {@link onDidChangeLock}. */
+    protected readonly onDidChangeLockEmitter = new Emitter<string | undefined>();
+    /** Fires with the lock's message when a folder is locked, and with `undefined` when it is unlocked. */
+    readonly onDidChangeLock = this.onDidChangeLockEmitter.event;
+
+    /** Why the files are locked, while a folder is; `undefined` otherwise. */
+    get lockMessage(): string | undefined {
+        return this.locked?.message;
+    }
+
+    /**
+     * Makes every file under `root` read-only, whatever the globs say, until {@link unlock}; `message` says why, and the
+     * editor shows it. Used at an exam's deadline. Locking the same folder for the same reason again fires nothing.
+     */
+    lock(root: URI, message: string): void {
+        if (this.locked?.root.isEqual(root) && this.locked.message === message) {
+            return;
+        }
+        this.locked = { root, message };
+        this.onDidChangeLockEmitter.fire(message);
+    }
+
+    /** Ends {@link lock}; unlocking what is not locked fires nothing. */
+    unlock(): void {
+        if (this.locked !== undefined) {
+            this.locked = undefined;
+            this.onDidChangeLockEmitter.fire(undefined);
+        }
+    }
 
     /**
      * Makes the files under `root` matching `readOnly` the read-only ones, in place of those before; with `root`
@@ -34,12 +66,16 @@ export class ReadOnlyPolicy {
     }
 
     /**
-     * Returns `true` iff `resource` is under the root and its path relative to it matches one of the globs.
+     * Returns `true` iff `resource` is under a locked folder, or under the root with its path relative to it matching one
+     * of the globs.
      *
      * The root itself, and anything outside it, is never read-only: Monaco's glob matches the empty path for `**`, `*`
      * and `**\/*`, so the root is excluded explicitly rather than left to the patterns.
      */
     isFileReadonly(resource: URI): boolean {
+        if (this.locked && this.locked.root.isEqualOrParent(resource) && !this.locked.root.isEqual(resource)) {
+            return true;
+        }
         if (!this.root) {
             return false;
         }

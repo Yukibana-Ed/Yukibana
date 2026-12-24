@@ -227,7 +227,7 @@ describe('CloudServiceImpl', () => {
                 },
             }).submit('project', PREPARED);
 
-            expect(result).to.deep.equal({ ok: false, reason: 'too large' });
+            expect(result).to.deep.equal({ ok: false, reason: 'too large', retryable: false });
         });
 
         it('should refuse a submission that is no longer prepared', async () => {

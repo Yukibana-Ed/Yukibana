@@ -1,7 +1,8 @@
 /**
  * SPDX-License-Identifier: MIT
  */
-import type { Accepted, Me, Project } from '@yukibana/client';
+import type { Accepted, Me, Project, SubmissionTrigger } from '@yukibana/client';
+import type { ExamListing, ExamSettingsLookup } from './exam-protocol';
 
 /** The path the frontend reaches the backend's {@link CloudAuth} at; each window's connection gets one of its own. */
 export const cloudAuthPath = '/services/yukibana/cloud-auth';
@@ -112,6 +113,11 @@ export type SubmissionResult =
           readonly ok: false;
           /** Why not, in a sentence: the submission is no longer prepared, or what the registry or the network said. */
           readonly reason: string;
+          /**
+           * `true` iff sending again may work: the registry could not be reached, or answered a server error. A refusal
+           * (4xx), a submission no longer prepared and a session the registry refuses are not.
+           */
+          readonly retryable?: boolean;
       };
 
 /** A starter unpacked, with the entries left out (each `path: reason`), or why nothing was unpacked. */
@@ -209,9 +215,12 @@ export interface CloudService {
      * Sends submission `submissionId`, as the submission service prepared it, to the registry for `projectId`, with
      * the release its folder started from, and returns what the registry answered or why it was not sent.
      *
+     * `trigger` is why it is sent: `auto` when the IDE submits by itself at an exam's deadline, `manual` (the default)
+     * otherwise; the registry records it.
+     *
      * Never rejects: a submission no longer prepared, a refusal and a network failure are each `ok: false`.
      */
-    submit(projectId: string, submissionId: string): Promise<SubmissionResult>;
+    submit(projectId: string, submissionId: string, trigger?: SubmissionTrigger): Promise<SubmissionResult>;
     /**
      * Returns project `projectId` as the registry shows it to the logged-in person, or why there is none.
      *
@@ -239,4 +248,17 @@ export interface CloudService {
      * tell logged out apart asks {@link CloudAuth.whoAmI}.
      */
     canSubmitProject(projectId: string): Promise<SubmitAvailability>;
+    /**
+     * Returns the logged-in person's upcoming and running exams, each with their own times. A registry with exams off,
+     * or older than exams, answers 404, which is an empty list. Never rejects.
+     */
+    getExams(): Promise<ExamListing>;
+    /**
+     * Returns the logged-in person's settings for the exam of `projectId`, checked against `examSettingsSchema`, or why
+     * there are none. Never rejects.
+     *
+     * In a development build, with `YUKIBANA_EXAM_SETTINGS=<path>` set, they come from that file instead of the
+     * registry, for the project the file names (`none` for any other); a release build ignores the variable.
+     */
+    getExamSettings(projectId: string): Promise<ExamSettingsLookup>;
 }

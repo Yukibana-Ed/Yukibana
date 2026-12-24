@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: MIT
  */
 import { ILogger, URI } from '@theia/core';
+import { MarkdownStringImpl } from '@theia/core/lib/common/markdown-rendering';
 import { inject, injectable, named } from '@theia/core/shared/inversify';
 import {
     createFileSystemProviderError,
@@ -33,9 +34,15 @@ export class YukibanaRemoteFileSystemProvider extends RemoteFileSystemProvider {
     /** Says when the provider is initialized. */
     @inject(ILogger) @named('yukibana:RemoteFileSystemProvider') protected readonly logger!: ILogger;
 
-    /** Initializes as Theia does, and logs that it has. */
+    /**
+     * Follows {@link ReadOnlyPolicy}'s lock (an exam's deadline) as Theia's read-only message: while a folder is locked,
+     * Theia opens every `file:` resource read-only, open editors included, and shows why. The message is per provider,
+     * so files outside the workspace are read-only in the editor too while it lasts; writes are still refused only under
+     * the locked folder. Initializes as Theia does, and logs that it has.
+     */
     protected override init(): void {
         super.init();
+        this.toDispose.push(this.readOnlyPolicy.onDidChangeLock(message => this.setReadOnlyMessage(message === undefined ? undefined : new MarkdownStringImpl(message))));
         void this.logger.info('Initialized');
     }
 

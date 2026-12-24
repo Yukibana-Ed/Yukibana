@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  */
 import { OS, Path, URI } from '@theia/core';
-import type { Project } from '@yukibana/client';
+import type { Exam, Project } from '@yukibana/client';
 import { CONFIG_FILE, SRC_CONFIG_FILE } from '@yukibana/config';
 
 /*
@@ -98,6 +98,46 @@ export function dueAssignments(projects: readonly Project[], now: number): Assig
                 (a.deadline ?? Infinity) - (b.deadline ?? Infinity) ||
                 a.project.title.localeCompare(b.project.title),
         );
+}
+
+/**
+ * Where one of the person's exams stands, for the welcome screen:
+ * - `running`: it runs for them now; it opens like an assignment, downloading the starter the first time;
+ * - `waiting`: their start has passed, but staff have not marked it ready ("waiting for the teacher");
+ * - `upcoming`: their start is ahead; it cannot be downloaded yet.
+ */
+export type ExamStanding = 'running' | 'waiting' | 'upcoming';
+
+/** One of the person's exams as the welcome screen shows it. */
+export interface ExamEntry {
+    /** The exam, as the registry listed it, with the person's own times. */
+    readonly exam: Exam;
+    /** Where it stands. */
+    readonly standing: ExamStanding;
+    /** The person's start, in ms since the epoch. */
+    readonly start: number;
+    /** The person's deadline, in ms since the epoch. */
+    readonly deadline: number;
+}
+
+/**
+ * Returns `exams` as of `now`, running first, then waiting, then upcoming, each by start then title; those whose
+ * close has passed, or whose times do not parse, are left out.
+ *
+ * The registry's `running` decides when it says so; `now`, this computer's clock, only moves an exam on while the
+ * screen stays open, as {@link dueAssignments} does with deadlines.
+ */
+export function examEntries(exams: readonly Exam[], now: number): ExamEntry[] {
+    const order: readonly ExamStanding[] = ['running', 'waiting', 'upcoming'];
+    return exams
+        .map(exam => ({ exam, start: Date.parse(exam.start), deadline: Date.parse(exam.deadline), closesAt: Date.parse(exam.closesAt) }))
+        .filter(e => !Number.isNaN(e.start) && !Number.isNaN(e.deadline) && !Number.isNaN(e.closesAt) && e.closesAt > now)
+        .map(({ exam, start, deadline }): ExamEntry => {
+            const started = exam.running || now >= start;
+            const standing: ExamStanding = !started ? 'upcoming' : exam.ready ? 'running' : 'waiting';
+            return { exam, standing, start, deadline };
+        })
+        .sort((a, b) => order.indexOf(a.standing) - order.indexOf(b.standing) || a.start - b.start || a.exam.title.localeCompare(b.exam.title));
 }
 
 /**

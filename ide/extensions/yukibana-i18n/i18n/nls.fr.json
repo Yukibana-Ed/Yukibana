@@ -101,11 +101,22 @@
         "lateCloses": "En retard, fermeture {0}",
         "due": "À rendre {0}",
         "recent": "Récents",
+        "recentProjects": "Projets récents",
         "toDoCount": "Travaux à rendre",
         "openLocalCopy": "Ouvrir votre copie dans {0}",
         "teaching": "Enseignement",
         "thisWindow": "Cette fenêtre",
-        "openInWindow": "Ouvert"
+        "openInWindow": "Ouvert",
+        "exams": "Examens",
+        "openExam": "Télécharger et ouvrir l'examen « {0} »",
+        "examWaitingDetail": "Votre enseignant·e n'a pas encore ouvert l'examen. Il apparaîtra ici dès que ce sera fait.",
+        "examUpcomingDetail": "Vous pourrez télécharger l'examen dès son début.",
+        "examTimes": "{0} à {1}",
+        "examStarts": "Commence {0}",
+        "examWaiting": "En attente de l'enseignant·e",
+        "examRunning": "En cours, à rendre {0}",
+        "examOver": "Délai passé",
+        "showExams": "Afficher mes examens"
       }
     },
     "submission": {
@@ -155,6 +166,31 @@
       "restartToUpdate": "Redémarrer pour passer à la version {0}",
       "restartToUpdateTooltip": "Yukibana {0} est téléchargé. Redémarrez maintenant pour l'utiliser, sinon il s'installera la prochaine fois que vous quitterez.",
       "upToDate": "Yukibana est à jour."
+    },
+    "exam": {
+      "oneMinuteLeft": "1 minute restante",
+      "minutesLeft": "{0} minutes restantes",
+      "warnAuto": "À {0}, votre travail sera rendu automatiquement et l'éditeur passera en lecture seule.",
+      "warnManual": "À {0}, l'éditeur passera en lecture seule : rendez votre travail avant.",
+      "locked": "Le délai de « {0} » est passé : vos fichiers sont en lecture seule.",
+      "closedBeforeSent": "l'examen a été clos avant que votre travail puisse être envoyé",
+      "autoSubmitted": "Votre travail pour « {0} » a été rendu automatiquement à la fin du délai.",
+      "autoSubmitFailed": "Votre travail n'a pas pu être rendu automatiquement : {0}. Rendez-le vous-même avant la clôture de l'examen.",
+      "startsIn": "Commence dans {0}",
+      "timeLeft": "Encore {0}",
+      "tooltipDeadline": "Votre délai : {0}",
+      "tooltipCloses": "Clôture des rendus : {0}",
+      "tooltipOffline": "Le registre est injoignable : ces paramètres sont ceux reçus le {0}.",
+      "submitting": "rendu en cours...",
+      "retrying": "hors ligne, rendu dès le retour du réseau",
+      "submitted": "rendu automatiquement",
+      "notSubmitted": "pas rendu automatiquement",
+      "closed": "clos",
+      "deadlinePassed": "délai passé, clôture dans {0}",
+      "preferences": {
+        "autoSubmit": "Rendre automatiquement votre travail à la fin du délai d'un examen. Quel que soit ce réglage, l'éditeur passe en lecture seule à la fin du délai.",
+        "warnings": "Quand vous avertir avant la fin du délai d'un examen, en minutes avant celle-ci. Vide : aucun avertissement."
+      }
     }
   }
 }
