@@ -17,6 +17,7 @@ import {
     formatRemaining,
     givenUpTo,
     MINUTE,
+    ProctoringStatus,
     refreshDelay,
     retryDelay,
     serverNow,
@@ -112,6 +113,8 @@ export class ExamSession implements FrontendApplicationContribution {
     protected handled: number | undefined;
     /** How the automatic submission at {@link handled} went. */
     protected auto: AutoSubmission = { state: 'none' };
+    /** The connection to the telemetry server, while live telemetry runs for this exam; `undefined` otherwise. */
+    protected proctoring: ProctoringStatus | undefined;
     /** The emitter of {@link onDidChange}. */
     protected readonly onDidChangeEmitter = new Emitter<void>();
     /** Fires after every tick and refresh, for views that show the exam. */
@@ -120,6 +123,17 @@ export class ExamSession implements FrontendApplicationContribution {
     /** The settings in use, with this window's project; `undefined` while it has no exam. */
     get current(): StoredExam | undefined {
         return this.exam;
+    }
+
+    /**
+     * Sets the connection to the telemetry server the banner shows, or `undefined` when live telemetry does not run.
+     * Called by the telemetry extension; nothing here waits for it, so a collector that cannot be reached never blocks the exam.
+     */
+    setProctoring(status: ProctoringStatus | undefined): void {
+        if (status !== this.proctoring) {
+            this.proctoring = status;
+            this.tick();
+        }
     }
 
     /** Follows the workspace, the preferences, and a window that comes back after its timers were slowed. */
@@ -394,8 +408,12 @@ export class ExamSession implements FrontendApplicationContribution {
         if (this.auto.state === 'failed' || this.auto.state === 'retrying') {
             tooltip.push(this.auto.reason);
         }
+        const proctoring = this.proctoring === undefined ? undefined : PROCTORING[this.proctoring];
+        if (proctoring !== undefined) {
+            tooltip.push(proctoring.tooltip());
+        }
         void this.statusBar.setElement(STATUS_BAR_ID, {
-            text: `$(${icon}) ${text}${this.offline ? ' $(cloud-offline)' : ''}`,
+            text: `$(${icon}) ${text}${this.offline ? ' $(cloud-offline)' : ''}${proctoring?.icon === undefined ? '' : ` $(${proctoring.icon})`}`,
             tooltip: tooltip.join('\n'),
             alignment: StatusBarAlignment.LEFT,
             priority: 1000,
@@ -422,6 +440,29 @@ export class ExamSession implements FrontendApplicationContribution {
         }
     }
 }
+
+/**
+ * How the banner shows each {@link ProctoringStatus}: a line of its tooltip, and an icon after the time when something
+ * is not as it should be. `connected` has none: the telemetry extension's recording indicator, on the right of the
+ * status bar, says it already.
+ */
+const PROCTORING: Record<ProctoringStatus, { readonly icon?: string; readonly tooltip: () => string }> = {
+    connecting: { icon: 'sync~spin', tooltip: () => nls.localize('yukibana/exam/proctoringConnecting', 'Proctoring: connecting...') },
+    connected: { tooltip: () => nls.localize('yukibana/exam/proctoringConnected', 'Proctoring: connected. Your teacher sees your work live.') },
+    reconnecting: {
+        icon: 'debug-disconnect',
+        tooltip: () => nls.localize('yukibana/exam/proctoringReconnecting', 'Proctoring: the telemetry server cannot be reached, reconnecting. Keep working: nothing is lost.'),
+    },
+    ended: { icon: 'circle-slash', tooltip: () => nls.localize('yukibana/exam/proctoringEnded', 'Proctoring: ended.') },
+    refused: {
+        icon: 'warning',
+        tooltip: () => nls.localize('yukibana/exam/proctoringRefused', 'Proctoring: the telemetry server refused this IDE (its token is not valid). Tell your teacher.'),
+    },
+    superseded: {
+        icon: 'warning',
+        tooltip: () => nls.localize('yukibana/exam/proctoringSuperseded', 'Proctoring: stopped, another window took over this exam. Tell your teacher if it was not yours.'),
+    },
+};
 
 /** The storage key of the automatic submission of `projectId`. */
 function autoKey(projectId: string): string {

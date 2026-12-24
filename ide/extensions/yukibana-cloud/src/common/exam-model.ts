@@ -225,3 +225,14 @@ export function refreshDelay(kept: StoredExam | undefined, failed: boolean): num
 export function retryDelay(failures: number): number {
     return Math.min(5000 * 2 ** Math.max(0, failures - 1), MINUTE);
 }
+
+/**
+ * The connection to the telemetry server (the collector) of an exam with telemetry, as the exam banner shows it:
+ * - `connecting`: the first connection is being made;
+ * - `connected`: the collector welcomed the IDE, and receives its journal;
+ * - `reconnecting`: the connection was lost or could not be made, and the IDE tries again (the exam goes on meanwhile);
+ * - `ended`: the collector closed the exam session (its end): final;
+ * - `refused`: the collector refused the token, and a fresh copy of the settings brought no other one: stopped;
+ * - `superseded`: another window or computer took over this student session: stopped.
+ */
+export type ProctoringStatus = 'connecting' | 'connected' | 'reconnecting' | 'ended' | 'refused' | 'superseded';
