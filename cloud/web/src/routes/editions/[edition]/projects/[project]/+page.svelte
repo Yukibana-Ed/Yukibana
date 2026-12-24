@@ -700,7 +700,7 @@ jobs:
           It runs on the dates above, as saved{p.closes_at === null ? ', and closes five minutes after the deadline' : ''}.
           Its participants and actions are then on the Exam tab.
         </p>
-        <form method="POST" action={actionIn('settings', 'makeExam')}>
+        <form method="POST" action={actionIn('settings', 'makeExam')} class="stack">
           <input type="hidden" name="zone" value={viewer.zone} />
           {#each times as [name, , at] (name)}
             <input type="hidden" {name} value={local(at, viewer.zone)} />
