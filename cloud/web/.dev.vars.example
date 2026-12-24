@@ -33,3 +33,11 @@ S3_SECRET_ACCESS_KEY=rustfsadmin
 
 # Exams (docs/exams/plan.md). Off in wrangler.jsonc until an IDE release supports them; on here to work on them.
 EXAMS_ENABLED=true
+
+# Proctoring (docs/cloud/deploy.md, step 9): the collector (the telemetry server, in its own repository) and the
+# Ed25519 key exam tokens are signed with. All three or none; without them, proctoring shows nowhere. Locally, run the
+# collector in its development mode with API_KEYS=<key>=<tenant>, and give that key here. Make a key with:
+#   node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519').privateKey.export({format:'jwk'});console.log(JSON.stringify({...k,kid:'dev'}))"
+# TELEMETRY_API_URL=http://127.0.0.1:5432
+# TELEMETRY_API_KEY=
+# EXAM_SIGNING_KEY=

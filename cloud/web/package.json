@@ -38,6 +38,7 @@
     "@supabase/supabase-js": "catalog:",
     "@yukibana/client": "catalog:",
     "@yukibana/config": "catalog:",
+    "@yukibana/telemetry-protocol": "catalog:",
     "aws4fetch": "catalog:",
     "jose": "catalog:",
     "postgres": "catalog:",

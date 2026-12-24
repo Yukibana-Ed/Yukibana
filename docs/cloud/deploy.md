@@ -278,7 +278,7 @@ pnpm --filter @yukibana/cloud-web exec wrangler secret put S3_SECRET_ACCESS_KEY
 They are not in the deploy workflow: a secret that is re-pushed on every
 deploy is a secret that is in CI's environment on every deploy. The GitHub
 App's three, for linking repositories, are optional and set the same way,
-together (step 8).
+together (step 8), and so are proctoring's three (step 9).
 
 ## 5. The environments' secrets
 
@@ -482,6 +482,51 @@ callback `http://127.0.0.1:5173/auth/github/return` and the homepage
 local stack. Publishing by link does not: GitHub's runners cannot reach
 127.0.0.1, and the integration suite (`cloud/web/tests/integration/ci.test.ts`)
 covers that path with tokens it signs itself.
+
+## 9. Proctoring: the collector and the signing key
+
+Optional. Exams work without it (`docs/exams/design.md`); with it, an exam
+made with telemetry gets an exam session on the collector (the telemetry
+server, its own repository) when it is marked ready, students' IDEs get a
+token to connect to it, and staff open its dashboard from the project's
+Exam tab. Three Worker secrets, all or none:
+
+| Secret | What |
+| --- | --- |
+| `TELEMETRY_API_URL` | The collector's address, such as `https://telemetry.example.org`, under which its management API answers (`/api/v1/sessions`). Not a secret, but a Worker secret so that the three are set and removed together, without a deploy. |
+| `TELEMETRY_API_KEY` | The registry's API key on the collector, sent as `Authorization: Bearer`. The proxy in front of the collector (or, in its development mode, its `API_KEYS`) maps it to the registry's tenant. |
+| `EXAM_SIGNING_KEY` | The Ed25519 private key, a JWK with a `kid`, that the registry signs student and launch tokens with (contract 3). Its public half goes to the collector with every exam session it creates; it never leaves the Worker itself. |
+
+Make a key with Node (any version from 20 on), from anywhere:
+
+```bash
+node -e "const c=require('node:crypto');const k=c.generateKeyPairSync('ed25519').privateKey.export({format:'jwk'});console.log(JSON.stringify({...k,kid:'yukibana-'+new Date().toISOString().slice(0,10)}))"
+```
+
+It prints one line, `{"crv":"Ed25519","d":"…","x":"…","kty":"OKP","kid":"…"}`:
+paste it whole when wrangler asks.
+
+```bash
+pnpm --filter @yukibana/cloud-web exec wrangler secret put TELEMETRY_API_URL
+pnpm --filter @yukibana/cloud-web exec wrangler secret put TELEMETRY_API_KEY
+pnpm --filter @yukibana/cloud-web exec wrangler secret put EXAM_SIGNING_KEY
+```
+
+With only some of them, or a key that is not an Ed25519 private JWK with a
+`kid`, proctoring is off and the log says why (`config: … so proctoring is
+off`); the rest of the site works. Off, nothing about proctoring shows: no
+telemetry choice when a project is made an exam, no proctoring status on
+the Exam tab, and the exam settings carry `telemetry: null`.
+
+**Rotating the key.** Each exam session keeps the public key it was created
+with, so a new key applies to exams marked ready from then on. An exam
+session created under the old key refuses tokens signed with the new one:
+rotate between exams, not during one.
+
+**Locally.** Run the collector in its development mode with
+`API_KEYS=<key>=<tenant>`, and put `TELEMETRY_API_URL` (where it listens),
+`TELEMETRY_API_KEY` (that key) and a key you made as above in
+`cloud/web/.dev.vars` (`cloud/web/.dev.vars.example` lists them).
 
 ## Afterwards
 

@@ -52,3 +52,33 @@ test('exams are off unless EXAMS_ENABLED says true, and a value that is neither 
     }
     expect(logged[0]).toMatch(/EXAMS_ENABLED is "yes", which is neither true nor false, so it is off/);
 });
+
+const KEY = JSON.stringify({ kty: 'OKP', crv: 'Ed25519', d: 'fA2xu3N_92QyUOfmdC4eeRgoYcZUjBx0MOsW0S-Uk9c', x: 'PRbjeRP3a9qRVE4VeFouJd2sB351jgnRd3n9DYZkU9U', kid: 'k1' });
+const proctoring = { TELEMETRY_API_URL: 'https://telemetry.example/', TELEMETRY_API_KEY: 'tenant-key', EXAM_SIGNING_KEY: KEY };
+
+test('proctoring is off when none of its three values is set, and that is not an error', () => {
+    expect(configOf(base).telemetry).toBeNull();
+    expect(configOf({ ...base, TELEMETRY_API_URL: '', TELEMETRY_API_KEY: '', EXAM_SIGNING_KEY: '' }).telemetry).toBeNull();
+});
+
+test('proctoring with all three values is on, the address without its trailing slash', () => {
+    expect(configOf({ ...base, ...proctoring }).telemetry).toEqual({
+        apiUrl: 'https://telemetry.example',
+        apiKey: 'tenant-key',
+        signingKey: { kty: 'OKP', crv: 'Ed25519', d: 'fA2xu3N_92QyUOfmdC4eeRgoYcZUjBx0MOsW0S-Uk9c', x: 'PRbjeRP3a9qRVE4VeFouJd2sB351jgnRd3n9DYZkU9U', kid: 'k1' },
+    });
+});
+
+test('proctoring configured by halves, or with a key that is not a private Ed25519 JWK, is off and said so, never quoting the key', () => {
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((line: string) => void logged.push(line));
+    try {
+        expect(configOf({ ...base, TELEMETRY_API_URL: 'https://telemetry.example' }).telemetry).toBeNull();
+        expect(configOf({ ...base, ...proctoring, EXAM_SIGNING_KEY: KEY.replace(/"d":"[^"]+",/, '') }).telemetry).toBeNull();
+    } finally {
+        spy.mockRestore();
+    }
+    expect(logged[0]).toMatch(/TELEMETRY_API_KEY and EXAM_SIGNING_KEY is not set, so proctoring is off/);
+    expect(logged[1]).toMatch(/no private part.*so proctoring is off/);
+    expect(logged.join('\n')).not.toContain('PRbjeRP3');
+});

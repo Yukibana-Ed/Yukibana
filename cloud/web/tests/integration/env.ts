@@ -35,6 +35,8 @@ export const config: Config = {
     releaseMaxBytes: 1024 * 1024,
     // On, so the exam suites reach the code; app.ts serves the app with them on too.
     examsEnabled: true,
+    // No collector: the proctoring suite gives its own context a fake one and a key (proctoring.test.ts).
+    telemetry: null,
 };
 
 /** The local stack's mail catcher (`[local_smtp]` in cloud/db/supabase/config.toml),
