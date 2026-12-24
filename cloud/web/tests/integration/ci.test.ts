@@ -23,7 +23,7 @@ import { signIn } from './browser.js';
 
 const sql = await connect(config.databaseUrl);
 const bucket = s3Bucket(config.s3);
-const ctx: Context = { config, sql, bucket };
+const ctx: Context = { config, sql, bucket, collector: null };
 let app: App | undefined;
 
 const archive = new Uint8Array(readFileSync(createRequire(import.meta.url).resolve('@yukibana/fixtures/repo.tar.gz')));

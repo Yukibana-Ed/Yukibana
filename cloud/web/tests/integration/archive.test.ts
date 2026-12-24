@@ -11,7 +11,7 @@ import { ASSISTANT, TEACHER, claimsOf, config } from './env.js';
 
 const sql = await connect(config.databaseUrl);
 const bucket = s3Bucket(config.s3);
-const ctx: Context = { config, sql, bucket };
+const ctx: Context = { config, sql, bucket, collector: null };
 afterAll(() => sql.end({ timeout: 5 }));
 
 const archive = new Uint8Array(readFileSync(createRequire(import.meta.url).resolve('@yukibana/fixtures/repo.tar.gz')));

@@ -32,7 +32,7 @@ import { ALICE, ASSISTANT, BOB, TEACHER, claimsOf, config, uid } from './env.js'
 // and turned back into an ordinary project.
 
 const sql = await connect(config.databaseUrl);
-const ctx: Context = { config, sql, bucket: s3Bucket(config.s3) };
+const ctx: Context = { config, sql, bucket: s3Bucket(config.s3), collector: null };
 const archive = new Uint8Array(readFileSync(createRequire(import.meta.url).resolve('@yukibana/fixtures/repo.tar.gz')));
 const MINUTE = 60_000;
 

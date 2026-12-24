@@ -1,5 +1,5 @@
 /** What a route needs to do anything: the configuration, a database client
- *  for this request, the bucket, and the person asking.
+ *  for this request, the bucket, the collector, and the person asking.
  *
  *  `withContext` opens the client, runs the route, and closes the client
  *  after the response, so a route cannot forget to. `requireClaims` is the
@@ -15,6 +15,7 @@ import { afterResponse, workerConfig } from './worker.ts';
 import { connect, Misconfigured, statusOf, type Sql } from './db';
 import { report } from '#lib/report.ts';
 import { s3Bucket, type Bucket } from './storage';
+import { httpCollector, type Collector } from './collector';
 import { siteOrigin } from './connect';
 import { isCiToken, verifyCiToken, type CiIdentity } from './oidc';
 
@@ -27,6 +28,11 @@ export interface Context {
     readonly sql: Sql;
     /** The bucket the archives are in. */
     readonly bucket: Bucket;
+    /** The collector exam sessions are made on (#lib/server/collector), or
+     *  null where proctoring is not configured (`config.telemetry` null):
+     *  never null while `config.telemetry` is set, and never set while it is
+     *  null. */
+    readonly collector: Collector | null;
 }
 
 /** Runs `run` with a context made for this request, returns what it returns, and closes the database client after the
@@ -38,8 +44,9 @@ export async function withContext<T>(run: (ctx: Context) => Promise<T>): Promise
     const config = workerConfig();
     const sql = await connect(config.databaseUrl);
     const bucket = s3Bucket(config.s3);
+    const collector = config.telemetry === null ? null : httpCollector(config.telemetry);
     try {
-        return await run({ config, sql, bucket });
+        return await run({ config, sql, bucket, collector });
     } finally {
         afterResponse(sql.end({ timeout: 5 }));
     }
