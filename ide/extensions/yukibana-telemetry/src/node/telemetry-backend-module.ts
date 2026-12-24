@@ -4,8 +4,9 @@
 import { ConnectionContainerModule } from '@theia/core/lib/node/messaging/connection-container-module';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { TelemetrySink } from '@theia/telemetry/lib/node';
-import { IdentityService } from '@yukibana/ide-ext/lib/node/identity-service';
+import { ExamStore } from '@yukibana/ide-cloud-ext/lib/common/exam-protocol';
 import { LiveTelemetryClient, LiveTelemetryService, LiveTelemetryServicePath } from '../common/telemetry-protocol';
+import { LiveExamSettings } from './live-exam-settings';
 import { LiveFlushScheduler } from './live-flush-scheduler';
 import { LiveHubConnection } from './live-hub-connection';
 import { LiveJournalStore } from './live-journal-store';
@@ -14,11 +15,12 @@ import { LiveTelemetryServiceImpl } from './live-telemetry-service';
 import { YukibanaTelemetrySink } from './yukibana-telemetry-sink';
 
 export const liveTelemetryConnectionContainerModule = ConnectionContainerModule.create(({ bind, bindBackendService }) => {
-    // IdentityService is a root singleton. Created from here, its named ContributionProvider would be looked up in
-    // this connection container, whose own ContributionProvider bindings hide the root's.
-    bind(IdentityService)
-        .toDynamicValue(ctx => ctx.container.parent!.get(IdentityService))
+    // ExamStore is the cloud extension's root singleton, shared by every window. Created from here, its dependencies
+    // would be looked up in this connection container, whose own ContributionProvider bindings hide the root's.
+    bind(ExamStore)
+        .toDynamicValue(ctx => ctx.container.parent!.get(ExamStore))
         .inSingletonScope();
+    bind(LiveExamSettings).toSelf().inSingletonScope();
     bind(LiveSessionIdentity).toSelf().inSingletonScope();
     bind(LiveJournalStore).toSelf().inSingletonScope();
     bind(LiveHubConnection).toSelf().inSingletonScope();

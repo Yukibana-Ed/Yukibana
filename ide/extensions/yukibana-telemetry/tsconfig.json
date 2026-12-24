@@ -4,5 +4,13 @@
     "rootDir": "src",
     "outDir": "lib"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../yukibana-cloud"
+    },
+    {
+      "path": "../../../packages/config/tsconfig.build.json"
+    }
+  ]
 }

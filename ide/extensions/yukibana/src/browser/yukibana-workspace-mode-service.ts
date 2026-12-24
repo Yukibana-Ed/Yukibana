@@ -41,6 +41,9 @@ export class YukibanaWorkspaceModeService implements FrontendApplicationContribu
             await this.updateMode();
             this.workspaceConfigSource.onDidChange(() => this.updateMode());
             this.workspace.onWorkspaceChanged(() => this.updateMode());
+            for (const resolver of this.resolvers.getContributions()) {
+                resolver.onDidChange?.(() => this.updateMode());
+            }
         });
     }
 

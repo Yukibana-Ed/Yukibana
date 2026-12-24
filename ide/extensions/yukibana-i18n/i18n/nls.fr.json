@@ -187,6 +187,12 @@
       "notSubmitted": "pas rendu automatiquement",
       "closed": "clos",
       "deadlinePassed": "délai passé, clôture dans {0}",
+      "proctoringConnecting": "Surveillance : connexion...",
+      "proctoringConnected": "Surveillance : connectée. Votre professeur·e voit votre travail en direct.",
+      "proctoringReconnecting": "Surveillance : le serveur de télémétrie est injoignable, reconnexion. Continuez à travailler : rien n'est perdu.",
+      "proctoringEnded": "Surveillance : terminée.",
+      "proctoringRefused": "Surveillance : le serveur de télémétrie a refusé cet IDE (son jeton n'est pas valide). Prévenez votre professeur·e.",
+      "proctoringSuperseded": "Surveillance : arrêtée, une autre fenêtre a pris le relais pour cet examen. Prévenez votre professeur·e si ce n'était pas la vôtre.",
       "preferences": {
         "autoSubmit": "Rendre automatiquement votre travail à la fin du délai d'un examen. Quel que soit ce réglage, l'éditeur passe en lecture seule à la fin du délai.",
         "warnings": "Quand vous avertir avant la fin du délai d'un examen, en minutes avant celle-ci. Vide : aucun avertissement."

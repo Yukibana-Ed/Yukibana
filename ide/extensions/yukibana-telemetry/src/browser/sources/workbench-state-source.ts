@@ -23,6 +23,8 @@ export class WorkbenchStateSource implements LiveTelemetrySourceContribution {
         this.toDispose.push(this.focus.onDidWindowChangeFocus(() => this.sendState()));
         this.toDispose.push(this.editors.onCurrentEditorChanged(() => this.sendState()));
         this.toDispose.push(this.editors.onCreated(() => this.sendState()));
+        // The collector gets a State as soon as live telemetry starts, and the backend sends the latest again after every Welcome
+        void this.sendState();
     }
 
     dispose(): void {
