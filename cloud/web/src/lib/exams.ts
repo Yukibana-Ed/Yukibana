@@ -31,8 +31,13 @@ export interface ExamSettingsRow {
     readonly deadline: Date;
     readonly closes_at: Date;
     readonly telemetry: boolean;
+    /** The collector's student endpoint; null without telemetry, before the
+     *  exam is ready, or before the collector made its session. */
     readonly websocket_url: string | null;
     readonly ready: boolean;
+    /** The collector's exam session, which the participant's token names as
+     *  its `aud`; null exactly when `websocket_url` is. */
+    readonly session_ref: string | null;
 }
 
 /** The ways `examSettingsOf` can fail: the database answered something the
@@ -45,13 +50,14 @@ export class InvalidExamSettings extends Error {}
  *  bug is a 500 here rather than settings an IDE refuses.
  *
  *  Every time is written as `Date.toISOString` writes it, in UTC with a
- *  `Z`, as the contract requires. `telemetry` is null whatever the row
- *  says: the token is the registry's to sign, and until it signs one
- *  (docs/exams/plan.md, R4) there is no telemetry to give.
+ *  `Z`, as the contract requires. `telemetry` is what the caller gives,
+ *  whatever the row says: the token is the registry's to sign
+ *  (#lib/server/exams `examSettings` signs it), and without one there is no
+ *  telemetry to give, so it defaults to null.
  *
  *  - Throws `InvalidExamSettings` naming every field that fails the schema,
  *    such as a revision past `Number.MAX_SAFE_INTEGER`. */
-export function examSettingsOf(row: ExamSettingsRow): ExamSettings {
+export function examSettingsOf(row: ExamSettingsRow, telemetry: ExamSettings['telemetry'] = null): ExamSettings {
     const revision = Number(row.revision);
     const parsed = examSettingsSchema.safeParse({
         version: EXAM_SETTINGS_VERSION,
@@ -61,7 +67,7 @@ export function examSettingsOf(row: ExamSettingsRow): ExamSettings {
         serverTime: row.server_time.toISOString(),
         refreshAfterSec: row.refresh_after_sec,
         timings: { start: row.start.toISOString(), deadline: row.deadline.toISOString(), closesAt: row.closes_at.toISOString() },
-        telemetry: null,
+        telemetry,
     } satisfies ExamSettings);
     if (parsed.success) return parsed.data;
     const fields = parsed.error.issues.map(i => `${i.path.map(String).join('.')}: ${i.message}`).join('; ');

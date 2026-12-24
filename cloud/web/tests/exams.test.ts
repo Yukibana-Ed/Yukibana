@@ -25,6 +25,7 @@ const row: ExamSettingsRow = {
     telemetry: false,
     websocket_url: null,
     ready: true,
+    session_ref: null,
 };
 
 test("a student's exam settings carry their own times in UTC, the registry's clock and their revision, as the contract says", () => {
@@ -42,8 +43,12 @@ test("a student's exam settings carry their own times in UTC, the registry's clo
     expect(examSettingsSchema.parse(settings)).toEqual(settings);
 });
 
-test('an exam with telemetry gives none until the registry signs tokens', () => {
-    expect(examSettingsOf({ ...row, telemetry: true, websocket_url: 'wss://collector.example/ws/student' }).telemetry).toBeNull();
+test('an exam with telemetry gives none unless the registry signed a token for it', () => {
+    expect(examSettingsOf({ ...row, telemetry: true, websocket_url: 'wss://collector.example/ws/student/s1', session_ref: 's1' }).telemetry).toBeNull();
+    const telemetry = { websocketURL: 'wss://collector.example/ws/student/s1', token: 'a.b.c', expiresAt: '2026-12-18T16:20:00.000Z' };
+    const settings = examSettingsOf({ ...row, telemetry: true, websocket_url: telemetry.websocketURL, session_ref: 's1' }, telemetry);
+    expect(settings.telemetry).toEqual(telemetry);
+    expect(examSettingsSchema.parse(settings)).toEqual(settings);
 });
 
 test('settings the contract cannot carry are the registry’s bug, named, never sent', () => {

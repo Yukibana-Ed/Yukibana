@@ -23,6 +23,7 @@ import { instantOf, isZone, type Reading } from '#lib/wall-time.ts';
 import { text } from './form';
 import { trustId, type EditionId, type ProjectId, type ReleaseId, type UserId } from '#lib/ids.ts';
 import { asUser, type Tx } from './db';
+import { studentTelemetry } from './proctoring';
 import type { Context } from './context';
 
 /** Answers 404 unless exams are on (`EXAMS_ENABLED`), the same 404 as an
@@ -83,24 +84,27 @@ export async function myExamRows(tx: Tx): Promise<ExamJson[]> {
 /** Returns the caller's settings for the exam of `project` (design,
  *  contract 1), as `app.exam_settings_for` gives them and `examSettingsOf`
  *  checks them: their own times, extra time and start shift included, the
- *  registry's clock, and their own revision. `telemetry` is null until the
- *  registry signs tokens.
+ *  registry's clock, and their own revision. `telemetry` carries the
+ *  collector's student endpoint and a fresh token for the caller, signed
+ *  with `iss` `issuer` (the registry's canonical origin), when the exam has
+ *  telemetry, is ready and has its exam session, and proctoring is
+ *  configured (#lib/server/proctoring `studentTelemetry`); null otherwise.
  *
  *  Throws a 404 when the database gives no row, whichever the reason: the
  *  project is no exam, the caller is not a participant or not a student of
  *  the edition, the project is archived, more than a day before their
  *  start, or no such project. Throws `InvalidExamSettings` when the row
  *  breaks the contract (a server bug). */
-export async function examSettings(ctx: Context, claims: Claims, project: ProjectId): Promise<ExamSettings> {
+export async function examSettings(ctx: Context, claims: Claims, project: ProjectId, issuer: string): Promise<ExamSettings> {
     const row = await asUser(ctx.sql, claims, async tx => {
         const [r] = await tx<ExamSettingsRow[]>`
       select project_id, title, revision::text as revision, server_time, refresh_after_sec,
-             start, deadline, closes_at, telemetry, websocket_url, ready
+             start, deadline, closes_at, telemetry, websocket_url, ready, session_ref
       from app.exam_settings_for(${project})`;
         return r ?? null;
     });
     if (row === null) error(404, 'No such exam.');
-    return examSettingsOf(row);
+    return examSettingsOf(row, await studentTelemetry(ctx, claims, row, issuer));
 }
 
 /** What staff give an exam when they make a project one or edit it. The
@@ -216,8 +220,17 @@ export interface StaffExam {
     readonly ready_at: Date | null;
     /** When staff closed it; null while they have not. */
     readonly closed_at: Date | null;
-    /** Whether it has live telemetry; always false until phase 3. */
+    /** Whether it has live telemetry (proctoring); fixed once it is ready. */
     readonly telemetry: boolean;
+    /** Its revision: counts every change to it, its dates, title or participants. */
+    readonly revision: number;
+    /** The revision the collector last accepted; null until it accepted any
+     *  (#lib/proctoring `proctoringStateOf` compares the two). */
+    readonly collector_revision: number | null;
+    /** Whether the collector made its exam session (stored by `app.set_exam_session`). */
+    readonly has_session: boolean;
+    /** The collector's exam session, for its status; null until it made one. */
+    readonly session_ref: string | null;
     /** The release pinned by marking it ready, and its label ('' for none); null while not ready. */
     readonly release_id: ReleaseId | null;
     readonly release_label: string | null;
@@ -237,6 +250,7 @@ export interface StaffExam {
 export async function staffExam(tx: Tx, project: ProjectId): Promise<StaffExam | null> {
     const [row] = await tx<StaffExam[]>`
     select p.available_after as start, p.deadline, p.closes_at, x.ready_at, x.closed_at, x.telemetry, x.release_id, r.label as release_label,
+           x.revision::float8 as revision, x.collector_revision::float8 as collector_revision, x.session_ref is not null as has_session, x.session_ref,
            (select count(*)::int from exam_participant ep where ep.project_id = x.project_id) as participants,
            p.available_after + coalesce((select min(ep.start_shift) from exam_participant ep where ep.project_id = x.project_id), interval '0') as first_start,
            p.closes_at + coalesce((select max(ep.start_shift + ep.extra_time) from exam_participant ep where ep.project_id = x.project_id), interval '0') as last_closes_at
@@ -292,9 +306,11 @@ export type ExamForm = { readonly ok: true; readonly input: ExamInput } | { read
  *  is an exam" on the new project page): `available_after` (the start),
  *  `deadline` and `closes_at`, the project's own fields (#lib/ProjectDates),
  *  as wall times in the form's `zone`, each keeping the instant in its
- *  `…_was` field when its text is unchanged (#lib/wall-time); and `telemetry` (`true` or not, a
- *  hidden field, since no page offers it yet). An empty close is the
- *  deadline plus five minutes.
+ *  `…_was` field when its text is unchanged (#lib/wall-time); and `telemetry` (`true` or not: the
+ *  proctoring checkbox, shown only where proctoring is configured, and a
+ *  hidden `false` elsewhere). An empty close is the deadline plus five
+ *  minutes. The caller turns `telemetry` off where proctoring is not
+ *  configured (`withoutProctoring`).
  *
  *  Automatic submission and the warnings before the deadline are not the
  *  exam's: they are each person's own IDE settings (decided 2026-12-22),
@@ -349,3 +365,9 @@ export async function shiftExam(ctx: Context, claims: Claims, project: ProjectId
       select app.edit_exam(${project}, ${to.start}, ${to.deadline}, ${to.closesAt}::timestamptz, ${x.telemetry})`;
     });
 }
+
+/** `input` with telemetry off where proctoring is not configured: an exam
+ *  made with telemetry there would carry a promise of proctoring that
+ *  nothing keeps (its settings give no token), and would get an exam session
+ *  the day proctoring is configured, without anybody having chosen it then. */
+export const withoutProctoring = (ctx: Context, input: ExamInput): ExamInput => (ctx.config.telemetry === null ? { ...input, telemetry: false } : input);
