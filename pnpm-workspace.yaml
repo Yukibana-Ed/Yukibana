@@ -130,8 +130,8 @@ catalog:
   jsdom: 31.0.1
   jsonc-parser: 3.3.1
   modern-tar: 0.8.7
-  oxfmt: 0.81.0
-  oxlint: 1.96.0
+  oxfmt: 0.82.0
+  oxlint: 1.97.0
   oxlint-tsgolint: 7.0.2009
   postgres: 4.1.1
   react: 19.3.1
