@@ -1259,6 +1259,12 @@ importers:
       '@theia/workspace':
         specifier: 'catalog:'
         version: 1.77.0(@theia/electron@1.77.0(electron@44.9.1(supports-color@8.1.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
+      '@yukibana/config':
+        specifier: 'catalog:'
+        version: link:../../../packages/config
+      '@yukibana/ide-cloud-ext':
+        specifier: 'catalog:'
+        version: link:../yukibana-cloud
       '@yukibana/ide-ext':
         specifier: 'catalog:'
         version: link:../yukibana
@@ -1278,12 +1284,18 @@ importers:
       '@yukibana/ide':
         specifier: 'catalog:'
         version: link:../..
+      chai:
+        specifier: 'catalog:'
+        version: 6.3.0
       rimraf:
         specifier: 'catalog:'
         version: 6.1.4
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   ide/extensions/yukibana-updater:
     dependencies:

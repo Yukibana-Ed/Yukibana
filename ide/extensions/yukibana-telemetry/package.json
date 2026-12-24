@@ -19,6 +19,8 @@
     "@theia/telemetry": "catalog:",
     "@theia/test": "catalog:",
     "@theia/workspace": "catalog:",
+    "@yukibana/config": "catalog:",
+    "@yukibana/ide-cloud-ext": "catalog:",
     "@yukibana/ide-ext": "catalog:",
     "@yukibana/telemetry-protocol": "catalog:",
     "ws": "catalog:"
@@ -27,14 +29,17 @@
     "@types/archiver": "catalog:",
     "@types/ws": "catalog:",
     "@yukibana/ide": "catalog:",
+    "chai": "catalog:",
     "rimraf": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "scripts": {
     "prepare": "tsc --build",
     "clean": "rimraf lib tsconfig.tsbuildinfo",
     "lint": "oxlint",
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --build",
+    "test": "vitest run"
   },
   "theiaExtensions": [
     {

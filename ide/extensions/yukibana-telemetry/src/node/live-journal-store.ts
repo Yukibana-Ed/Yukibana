@@ -42,6 +42,11 @@ export class LiveJournalStore {
         this.store = this.store.filter(e => e.seq > seq);
     }
 
+    /** The sequence number the next entry gets. */
+    get nextSeq(): number {
+        return this.seq;
+    }
+
     setSeq(seq: number): void {
         this.seq = seq;
     }
