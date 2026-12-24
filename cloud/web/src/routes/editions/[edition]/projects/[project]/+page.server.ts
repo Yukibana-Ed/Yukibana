@@ -19,11 +19,17 @@ import {
     myExamRows,
     removeParticipant,
     requireExams,
+    setExamTelemetry,
     setParticipant,
     shiftExam,
     staffExam,
+    withoutProctoring,
     type Shift,
 } from '#lib/server/exams.ts';
+import { dashboardLaunch, sessionStatus, syncCollector } from '#lib/server/proctoring.ts';
+import { proctoringStateOf, type ProctoringState } from '#lib/proctoring.ts';
+import type { ExamSessionApi } from '@yukibana/telemetry-protocol';
+import type { Claims } from '#lib/claims.ts';
 import { extraTimeOf, shiftOf } from '#lib/exam-times.ts';
 import type { Context } from '#lib/server/context.ts';
 import { workerConfig } from '#lib/server/worker.ts';
@@ -97,6 +103,19 @@ interface GitHubSection {
     templates: readonly Template[];
     /** The App's installation page, where repositories are added to it. */
     install: string;
+}
+
+/** The Exam tab's Proctoring section, for staff, where proctoring is
+ *  configured and the exam has telemetry. */
+interface ProctoringSection {
+    /** Where it stands (#lib/proctoring `proctoringStateOf`). */
+    state: ProctoringState;
+    /** The collector's status of the exam session, read as the page loads;
+     *  null without a session, or when the collector did not answer. */
+    status: ExamSessionApi.Status | null;
+    /** Why there is no status although there is a session: the collector's
+     *  failure, in a sentence. Null otherwise. */
+    unreachable: string | null;
 }
 
 interface TokenRow {
@@ -249,7 +268,30 @@ export const load: PageServerLoad = async event => {
                 myExam,
             };
         });
-        const { link, ...rest } = page;
+        // Proctoring, where it is configured and the exam has telemetry: where
+        // it stands, and the collector's status, asked after the database,
+        // outside its transaction. A collector that is down never fails the page.
+        let proctoring: ProctoringSection | null = null;
+        const x = page.exam;
+        if (x !== null && x.telemetry && ctx.collector !== null) {
+            const state = proctoringStateOf({
+                telemetry: x.telemetry,
+                readyAt: x.ready_at,
+                closedAt: x.closed_at,
+                hasSession: x.has_session,
+                revision: x.revision,
+                collectorRevision: x.collector_revision,
+            });
+            const read = x.session_ref === null ? null : await sessionStatus(ctx, x.session_ref);
+            if (state !== null)
+                proctoring = {
+                    state,
+                    status: read !== null && 'status' in read ? read.status : null,
+                    unreachable: read !== null && 'error' in read ? read.error : null,
+                };
+        }
+        const proctoringConfigured = ctx.config.telemetry !== null;
+        const { link, ...rest } = { ...page, proctoring, proctoringConfigured };
         if (app === null || !page.staff) return { ...rest, github: null };
         const relink = page.owner && event.url.searchParams.has('relink');
         const section: GitHubSection = { link, relink, templates: page.owner ? TEMPLATES : [], install: installUrlOf(app.slug).toString() };
@@ -300,12 +342,17 @@ function timesOf(form: FormData): { ok: true; availableAfter: Date | null; deadl
 
 /** Runs an exam write with a context, while exams are on (else a 404), and
  *  answers `{ ok: true }` or the `fail` its refusal makes (403 for a caller
- *  who may not, 409 for a state that does not allow it). */
-async function examWriting(write: (ctx: Context) => Promise<unknown>) {
+ *  who may not, 409 for a state that does not allow it). With `keep`, a
+ *  write that changed what the collector holds, the collector is brought
+ *  in step once it has committed (#lib/server/proctoring `syncCollector`,
+ *  the one place that tells it); a collector that fails does not fail the
+ *  write, and the Exam tab then says proctoring is out of date. */
+async function examWriting(write: (ctx: Context) => Promise<unknown>, keep: { claims: Claims; project: ProjectId } | null = null) {
     try {
         await withContext(async ctx => {
             requireExams(ctx);
             await write(ctx);
+            if (keep !== null) await syncCollector(ctx, keep.claims, keep.project);
         });
     } catch (e) {
         const { status, message } = refusalOf('exams', e);
@@ -336,8 +383,9 @@ const participantOf = (form: FormData): UserId | null => uuidOf<UserId>(text(for
  *  The exam actions (the Exam tab, and Settings for `makeExam`) answer 404 while exams are off and act on
  *  the project's exam by the project's id: `makeExam`, `markReady`,
  *  `closeExam`, `startNow`, `delay`, `deleteExam`,
- *  `include` and `participant`. A refusal is the database's status and
- *  sentence. The project's own `update` moves an exam's dates too, under
+ *  `include`, `participant`, `setProctoring`, `retryProctoring` and `openDashboard`. A refusal is the database's status and
+ *  sentence. Every one that changes what the collector holds (and `update`)
+ *  then brings it in step (`syncCollector`), where proctoring is configured. The project's own `update` moves an exam's dates too, under
  *  the same rules (`project_exam_dates`): refused once the exam is closed. */
 export const actions: Actions = {
     /** The page's upload form: the `archive` file, through
@@ -375,15 +423,18 @@ export const actions: Actions = {
         const { availableAfter, deadline, closesAt } = times;
         let updated: number;
         try {
-            updated = await withContext(ctx =>
-                asUser(ctx.sql, claims, async tx => {
+            updated = await withContext(async ctx => {
+                const n = await asUser(ctx.sql, claims, async tx => {
                     const rows = await tx`
           update project set title = ${title}, available_after = ${availableAfter}, deadline = ${deadline}, closes_at = ${closesAt}
           where project_id = ${project} and edition_id = ${edition}
           returning project_id`;
                     return rows.length;
-                }),
-            );
+                });
+                // An exam's title and dates are the project's: the collector hears of them (nothing happens for a project without one).
+                if (n > 0) await syncCollector(ctx, claims, project);
+                return n;
+            });
         } catch (e) {
             return failing(e);
         }
@@ -400,7 +451,7 @@ export const actions: Actions = {
         const { edition, project } = ids(event.params);
         const read = examFormOf(await event.request.formData());
         if (!read.ok) return fail(400, { error: read.why });
-        const made = await examWriting(ctx => createExam(ctx, claims, project, read.input));
+        const made = await examWriting(ctx => createExam(ctx, claims, project, withoutProctoring(ctx, read.input)));
         if (!('ok' in made)) return made;
         redirect(303, `/editions/${edition}/projects/${project}?tab=exam`);
     },
@@ -410,21 +461,21 @@ export const actions: Actions = {
     markReady: async event => {
         const claims = requireClaims(event);
         const { project } = ids(event.params);
-        return examWriting(ctx => markReady(ctx, claims, project));
+        return examWriting(ctx => markReady(ctx, claims, project), { claims, project });
     },
     /** Closes the exam (`app.close_exam`): it runs for nobody from now on, and
      *  neither it nor the project's dates change any more. Answers `{ ok: true }`. */
     closeExam: async event => {
         const claims = requireClaims(event);
         const { project } = ids(event.params);
-        return examWriting(ctx => closeExam(ctx, claims, project));
+        return examWriting(ctx => closeExam(ctx, claims, project), { claims, project });
     },
     /** "Start now": moves the three times so that the exam starts now and
      *  keeps its length (`shiftExam`). Answers `{ ok: true }`. */
     startNow: async event => {
         const claims = requireClaims(event);
         const { project } = ids(event.params);
-        return examWriting(ctx => shiftExam(ctx, claims, project, { kind: 'now' }));
+        return examWriting(ctx => shiftExam(ctx, claims, project, { kind: 'now' }), { claims, project });
     },
     /** "Delay by…": moves the three times later by the form's `minutes`, a
      *  whole number from 1 to 10080 (a week), through `shiftExam`. Anything
@@ -435,7 +486,22 @@ export const actions: Actions = {
         const minutes = text(await event.request.formData(), 'minutes');
         if (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 10_080) return fail(400, { error: 'Delay by a whole number of minutes, from 1 to 10080 (a week).' });
         const shift: Shift = { kind: 'delay', ms: Number(minutes) * 60_000 };
-        return examWriting(ctx => shiftExam(ctx, claims, project, shift));
+        return examWriting(ctx => shiftExam(ctx, claims, project, shift), { claims, project });
+    },
+    /** The Proctoring section's switch, on the Exam tab: turns the exam's
+     *  telemetry on (`telemetry` is `true`) or off, keeping its dates
+     *  (`setExamTelemetry`). The database refuses it once the exam is ready;
+     *  turning it on where proctoring is not configured is a 404, as the page
+     *  never offers it there. Nothing reaches the collector: its exam session
+     *  is made only when the exam is marked ready. Answers `{ ok: true }`. */
+    setProctoring: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        const on = text(await event.request.formData(), 'telemetry') === 'true';
+        return examWriting(async ctx => {
+            if (on && ctx.config.telemetry === null) error(404, 'This registry has no proctoring.');
+            await setExamTelemetry(ctx, claims, project, on);
+        });
     },
     /** Turns the project back into an ordinary one, its exam never marked ready
      *  (`app.delete_exam`; a ready one is closed instead). Its window
@@ -459,8 +525,9 @@ export const actions: Actions = {
         const included = text(form, 'included') === 'true';
         const extra = extraTimeOf(text(form, 'extra_minutes'));
         const shift = shiftOf(text(form, 'shift_minutes'));
-        return examWriting(ctx =>
-            included ? setParticipant(ctx, claims, project, who, extra.ok ? extra.value : 0, shift.ok ? shift.value : 0) : removeParticipant(ctx, claims, project, who),
+        return examWriting(
+            ctx => (included ? setParticipant(ctx, claims, project, who, extra.ok ? extra.value : 0, shift.ok ? shift.value : 0) : removeParticipant(ctx, claims, project, who)),
+            { claims, project },
         );
     },
     /** A participant's extra time and start shift: the form's
@@ -478,7 +545,52 @@ export const actions: Actions = {
         if (!extra.ok) return fail(400, { error: extra.why });
         const shift = shiftOf(text(form, 'shift_minutes'));
         if (!shift.ok) return fail(400, { error: shift.why });
-        return examWriting(ctx => setParticipant(ctx, claims, project, who, extra.value, shift.value));
+        return examWriting(ctx => setParticipant(ctx, claims, project, who, extra.value, shift.value), { claims, project });
+    },
+    /** Retry, on the Exam tab, when proctoring is not set up or out of date:
+     *  `syncCollector` again, which makes the exam session if it is missing
+     *  (the collector's POST is idempotent on the project's id) or sends the
+     *  whole exam. Answers `{ ok: true }`, or a 502 with the collector's
+     *  failure; a 404 where proctoring is off. */
+    retryProctoring: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        try {
+            const outcome = await withContext(async ctx => {
+                requireExams(ctx);
+                if (ctx.collector === null) return null;
+                return syncCollector(ctx, claims, project);
+            });
+            if (outcome === null) return fail(404, { error: 'This registry has no proctoring.' });
+            if (outcome.kind === 'failed') return fail(502, { error: `The collector did not take it: ${outcome.why}` });
+        } catch (e) {
+            return failing(e);
+        }
+        return { ok: true };
+    },
+    /** Open dashboard, on the Exam tab: a launch token for the signed-in
+     *  member of staff, and a 303 to the exam session's dashboard with it in
+     *  the fragment (`dashboardLaunch`, which asks `app.open_exam_dashboard`
+     *  whether they may, and audits it). A student, or anybody else who is
+     *  not staff of the edition, is refused (403), as is an exam without a
+     *  session (409); a 404 where proctoring is off. The redirect leaves the
+     *  site for the dashboard's own origin, which is named, as SvelteKit
+     *  requires: the address the collector answered when it made the session. */
+    openDashboard: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        let url: URL | null;
+        try {
+            url = await withContext(async ctx => {
+                requireExams(ctx);
+                if (ctx.collector === null) return null;
+                return dashboardLaunch(ctx, claims, project, siteOrigin(ctx.config.siteUrl, event.url));
+            });
+        } catch (e) {
+            return failing(e);
+        }
+        if (url === null) return fail(404, { error: 'This registry has no proctoring.' });
+        redirect(303, url.toString(), { external: [url.origin] });
     },
     /** Archives the project when the form's `archived` is `true`, and restores it otherwise, through
      *  `app.archive_project`, staff only. Archiving answers with a 303 to the edition's project list, its Archived group open, where it can be

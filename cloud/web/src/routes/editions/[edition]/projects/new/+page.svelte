@@ -6,6 +6,7 @@
   import WaitForRepository from '#lib/github/WaitForRepository.svelte';
   import type { Pickable } from '#lib/github/types.ts';
   import { newRepositoryUrl, type NewRepository } from '#lib/templates.ts';
+  import ProctoringChoice from '#lib/exams/ProctoringChoice.svelte';
   import ProjectDates from '#lib/ProjectDates.svelte';
   import Hint from '#lib/Hint.svelte';
   import type { ActionData, PageData } from './$types';
@@ -158,7 +159,7 @@
         <!-- The exam's dates are the project's, so they are the same fields as on its Settings tab. -->
         <ProjectDates required={['available_after', 'deadline']} />
         <p class="note">A close left empty is five minutes after the deadline: work sent between the two is marked late.</p>
-        <input type="hidden" name="telemetry" value="false" />
+        <ProctoringChoice offered={data.proctoring} />
       {/if}
     {/if}
 

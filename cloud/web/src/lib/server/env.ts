@@ -47,6 +47,38 @@ export interface GitHubConfig {
     readonly slug: string;
 }
 
+/** The Ed25519 private key the registry signs exam tokens with
+ *  (`EXAM_SIGNING_KEY`, design contract 3), as a JWK: `kty` OKP, `crv`
+ *  Ed25519, the private part `d`, the public part `x`, and a `kid` that the
+ *  tokens name in their header. Only these fields are kept. A secret: `d`
+ *  is never logged, answered with or sent anywhere; #lib/server/exam-token
+ *  derives the public half the collector gets. */
+export interface ExamSigningKey {
+    readonly kty: 'OKP';
+    readonly crv: 'Ed25519';
+    /** The private key, base64url (RFC 8037). */
+    readonly d: string;
+    /** The public key, base64url (RFC 8037). */
+    readonly x: string;
+    /** The key's id: lets the registry rotate keys between exams, since each
+     *  exam session keeps the public key it was created with. */
+    readonly kid: string;
+}
+
+/** The collector (the telemetry server, docs/exams/design.md) and the key
+ *  the registry signs exam tokens with: proctoring. All of it or none. */
+export interface TelemetryConfig {
+    /** The collector's address (`TELEMETRY_API_URL`), under which its
+     *  management API answers at `/api/v1/sessions`. No trailing slash. */
+    readonly apiUrl: string;
+    /** The registry's API key on the collector (`TELEMETRY_API_KEY`), sent
+     *  as `Authorization: Bearer`; it names the registry's tenant there. A
+     *  secret. */
+    readonly apiKey: string;
+    /** The key exam tokens are signed with (`EXAM_SIGNING_KEY`). */
+    readonly signingKey: ExamSigningKey;
+}
+
 /** Everything the Worker is configured with.
  *
  *  Invariant: made by `configOf`, so every string is non-empty and both
@@ -100,6 +132,13 @@ export interface Config {
      *  database follows exams either way, so the starter and submission
      *  routes do too: turning this off hides exams, it does not stop one. */
     readonly examsEnabled: boolean;
+    /** Proctoring: the collector and the signing key, or null where they
+     *  are not configured. Then proctoring shows nowhere: no telemetry
+     *  option when a project is made an exam, no proctoring status on the
+     *  Exam tab, and `telemetry` always null in the exam settings, whatever
+     *  an exam row says. Exams themselves work either way (design: Yukibana
+     *  works fully without the collector). */
+    readonly telemetry: TelemetryConfig | null;
 }
 
 function text(env: Record<string, unknown>, name: string): string {
@@ -150,6 +189,52 @@ function github(env: Record<string, unknown>): GitHubConfig | null {
     return { clientId, clientSecret, slug };
 }
 
+/** The signing key in `raw`, a JWK as JSON text, or why not in a sentence
+ *  that never quotes the key (it is a secret). */
+export function signingKeyOf(raw: string): ExamSigningKey | string {
+    let jwk: unknown;
+    try {
+        jwk = JSON.parse(raw);
+    } catch {
+        return 'EXAM_SIGNING_KEY is not JSON';
+    }
+    if (typeof jwk !== 'object' || jwk === null) return 'EXAM_SIGNING_KEY is not a JWK object';
+    const field = (name: string): unknown => (jwk as Record<string, unknown>)[name];
+    const b64url = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v);
+    if (field('kty') !== 'OKP' || field('crv') !== 'Ed25519') return 'EXAM_SIGNING_KEY is not an Ed25519 key (kty "OKP", crv "Ed25519")';
+    if (!b64url(field('d'))) return 'EXAM_SIGNING_KEY has no private part (d): it must be the private key, not the public one';
+    if (!b64url(field('x'))) return 'EXAM_SIGNING_KEY has no public part (x)';
+    const kid = field('kid');
+    if (typeof kid !== 'string' || kid === '') return 'EXAM_SIGNING_KEY has no kid';
+    return { kty: 'OKP', crv: 'Ed25519', d: field('d') as string, x: field('x') as string, kid };
+}
+
+/** Proctoring, all of it or none, as `github` is: all three values unset is
+ *  null and no mistake; some set and some not, or a signing key that is not
+ *  an Ed25519 private JWK with a kid, is reported naming what is wrong (never
+ *  the key itself) and null too, so a mistake turns proctoring off rather
+ *  than taking the site down. */
+function telemetry(env: Record<string, unknown>): TelemetryConfig | null {
+    const apiUrl = optional(env, 'TELEMETRY_API_URL');
+    const apiKey = optional(env, 'TELEMETRY_API_KEY');
+    const rawKey = optional(env, 'EXAM_SIGNING_KEY');
+    if (apiUrl === null && apiKey === null && rawKey === null) return null;
+    if (apiUrl === null || apiKey === null || rawKey === null) {
+        const missing = Object.entries({ TELEMETRY_API_URL: apiUrl, TELEMETRY_API_KEY: apiKey, EXAM_SIGNING_KEY: rawKey })
+            .filter(([, v]) => v === null)
+            .map(([n]) => n)
+            .join(' and ');
+        report('config', `${missing} is not set, so proctoring is off: it needs TELEMETRY_API_URL, TELEMETRY_API_KEY and EXAM_SIGNING_KEY, or none of them`);
+        return null;
+    }
+    const signingKey = signingKeyOf(rawKey);
+    if (typeof signingKey === 'string') {
+        report('config', `${signingKey}, so proctoring is off (docs/cloud/deploy.md says how to make one)`);
+        return null;
+    }
+    return { apiUrl: apiUrl.replace(/\/+$/, ''), apiKey, signingKey };
+}
+
 /** A switch: `true` or `1` is on; unset, empty, `false` or `0` is off.
  *  Anything else is a mistake, reported naming the value, and off, so a
  *  typo never turns a feature on, nor takes the site down. */
@@ -170,7 +255,10 @@ function flag(env: Record<string, unknown>, name: string): boolean {
  *    `SUPABASE_OAUTH_CLIENT_ID` and `SITE_URL` unset are null;
  *    `EXAMS_ENABLED` unset is off (see `flag`). The GitHub
  *    App's three values are all set, or `github` is null (reported when only
- *    some are set). Values are
+ *    some are set); likewise proctoring's three, `TELEMETRY_API_URL`,
+ *    `TELEMETRY_API_KEY` and `EXAM_SIGNING_KEY`, or `telemetry` is null
+ *    (reported when only some are set, or the key is not an Ed25519 private
+ *    JWK with a `kid`). Values are
  *    not checked beyond that: an address that is not one fails where it is
  *    used. */
 export function configOf(env: Cloudflare.Env): Config {
@@ -193,5 +281,6 @@ export function configOf(env: Cloudflare.Env): Config {
         submissionMaxBytes: bytes(env, 'SUBMISSION_MAX_BYTES'),
         releaseMaxBytes: bytes(env, 'RELEASE_MAX_BYTES'),
         examsEnabled: flag(env, 'EXAMS_ENABLED'),
+        telemetry: telemetry(env),
     };
 }

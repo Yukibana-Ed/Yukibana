@@ -26,6 +26,8 @@
   import ReadyBanner from '#lib/exams/ReadyBanner.svelte';
   import ExamParticipants from '#lib/exams/ExamParticipants.svelte';
   import ParticipantsSummary from '#lib/exams/ParticipantsSummary.svelte';
+  import Proctoring from '#lib/exams/Proctoring.svelte';
+  import ProctoringChoice from '#lib/exams/ProctoringChoice.svelte';
   import Hint from '#lib/Hint.svelte';
   import ProjectDates from '#lib/ProjectDates.svelte';
   import { examStatusOf, statusLine } from '#lib/exam-times.ts';
@@ -625,6 +627,16 @@ jobs:
       {/if}
     </section>
 
+    {#if data.proctoringConfigured && (x.telemetry || (x.ready_at === null && !examClosed))}
+      <Proctoring
+        on={x.telemetry}
+        switchable={x.ready_at === null && !examClosed}
+        state={data.proctoring?.state ?? 'waiting'}
+        status={data.proctoring?.status ?? null}
+        unreachable={data.proctoring?.unreachable ?? null}
+      />
+    {/if}
+
     {#if !examClosed}
       <section>
         <h2>Actions</h2>
@@ -694,13 +706,13 @@ jobs:
           It runs on the dates above, as saved{p.closes_at === null ? ', and closes five minutes after the deadline' : ''}.
           Its participants and actions are then on the Exam tab.
         </p>
-        <form method="POST" action={actionIn('settings', 'makeExam')}>
+        <form method="POST" action={actionIn('settings', 'makeExam')} class="stack">
           <input type="hidden" name="zone" value={viewer.zone} />
           {#each times as [name, , at] (name)}
             <input type="hidden" {name} value={local(at, viewer.zone)} />
             <input type="hidden" name="{name}_was" value={at === null ? '' : new Date(at).toISOString()} />
           {/each}
-          <input type="hidden" name="telemetry" value="false" />
+          <ProctoringChoice offered={data.proctoringConfigured} />
           <button class="yk-btn yk-btn--secondary" disabled={editing} title={editing ? 'Save or discard your edits first' : undefined}>Make this an exam</button>
         </form>
       {/if}

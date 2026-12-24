@@ -12,7 +12,7 @@ import { ALICE, TEACHER, claimsOf, config, uid } from './env.js';
 import { codeMailedTo } from './mail.js';
 
 const sql = await connect(config.databaseUrl);
-const ctx: Context = { config, sql, bucket: s3Bucket(config.s3) };
+const ctx: Context = { config, sql, bucket: s3Bucket(config.s3), collector: null };
 // The seeded edition is shared with the other suites, some of which count
 // its people: whoever this file enrolled leaves it again.
 const enrolled: string[] = [];

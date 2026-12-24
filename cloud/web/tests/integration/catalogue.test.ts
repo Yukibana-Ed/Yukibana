@@ -12,7 +12,7 @@ import type { Bucket } from '../../src/lib/server/storage.js';
 import { ALICE, ASSISTANT, BOB, TEACHER, claimsOf, config, uid } from './env.js';
 
 const sql = await connect(config.databaseUrl);
-const ctx: Context = { config, sql, bucket: s3Bucket(config.s3) };
+const ctx: Context = { config, sql, bucket: s3Bucket(config.s3), collector: null };
 afterAll(() => sql.end({ timeout: 5 }));
 
 // The registry checks the gzip magic number and nothing else.

@@ -12,7 +12,7 @@ import { ALICE, ASSISTANT, TEACHER, claimsOf, config } from './env.js';
 
 const sql = await connect(config.databaseUrl);
 const bucket = s3Bucket(config.s3);
-const ctx: Context = { config, sql, bucket };
+const ctx: Context = { config, sql, bucket, collector: null };
 afterAll(() => sql.end({ timeout: 5 }));
 
 // Any two gzip files will do for the registry: it stores, it does not look inside.

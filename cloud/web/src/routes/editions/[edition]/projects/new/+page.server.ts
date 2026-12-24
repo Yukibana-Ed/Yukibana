@@ -7,7 +7,7 @@ import { asUser, refusalOf, statusOf } from '#lib/server/db.ts';
 import { createProject } from '#lib/server/projects.ts';
 import { text } from '#lib/server/form.ts';
 import { requireClaims, withContext } from '#lib/server/context.ts';
-import { examFormOf, requireExams, type ExamInput } from '#lib/server/exams.ts';
+import { examFormOf, requireExams, withoutProctoring, type ExamInput } from '#lib/server/exams.ts';
 import { workerConfig } from '#lib/server/worker.ts';
 import { githubFor, installUrlOf, provenRepository, wantedOf } from '#lib/server/github-link.ts';
 import { GITHUB_COOKIE, openToken } from '#lib/server/github-cookie.ts';
@@ -25,13 +25,13 @@ const editionOf = (param: string): EditionId => {
  *  and the App's installation page (`github`; null otherwise: the project
  *  is then made without a repository). Nothing is asked of GitHub here: the
  *  page asks `/auth/github/repositories` itself, once a repository is
- *  wanted. `examsEnabled` says whether to offer "This is an exam". A 404 for an edition the caller cannot see or may not add
+ *  wanted. `examsEnabled` says whether to offer "This is an exam", and `proctoring` whether to offer telemetry with it (only where proctoring is configured). A 404 for an edition the caller cannot see or may not add
  *  projects to; the login page for nobody. */
 export const load: PageServerLoad = async event => {
     const claims = requireClaims(event);
     const edition = editionOf(event.params.edition);
     const app = workerConfig().github;
-    const [head, examsEnabled] = await withContext(async ctx => [
+    const [head, examsEnabled, proctoring] = await withContext(async ctx => [
         await asUser(ctx.sql, claims, async tx => {
             const [h] = await tx<{ edition_id: EditionId; label: string; code: string; title: string; can_edit: boolean; roster_owner: boolean }[]>`
         select e.edition_id, e.label, c.code, e.title, app.may_edit_projects(e.edition_id) as can_edit,
@@ -41,12 +41,14 @@ export const load: PageServerLoad = async event => {
             return h;
         }),
         ctx.config.examsEnabled,
+        ctx.config.telemetry !== null,
     ]);
     if (head === undefined || !head.can_edit) error(404, 'No such edition.');
     return {
         edition: { edition_id: head.edition_id, label: head.label, code: head.code, title: head.title },
         kinds: KINDS,
         examsEnabled,
+        proctoring,
         github: app !== null && head.roster_owner ? { templates: TEMPLATES, install: installUrlOf(app.slug).toString() } : null,
     };
 };
@@ -110,7 +112,7 @@ export const actions: Actions = {
         try {
             project = await withContext(ctx => {
                 if (exam !== null) requireExams(ctx);
-                return createProject(ctx.sql, claims, edition, { slug, title, kind: kind as Kind }, repository, exam);
+                return createProject(ctx.sql, claims, edition, { slug, title, kind: kind as Kind }, repository, exam === null ? null : withoutProctoring(ctx, exam));
             });
         } catch (e) {
             // The one refusal a person can fix by typing something else: the

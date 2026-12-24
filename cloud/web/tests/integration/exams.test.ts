@@ -32,9 +32,10 @@ import { ALICE, ASSISTANT, BOB, TEACHER, claimsOf, config, uid } from './env.js'
 // and turned back into an ordinary project.
 
 const sql = await connect(config.databaseUrl);
-const ctx: Context = { config, sql, bucket: s3Bucket(config.s3) };
+const ctx: Context = { config, sql, bucket: s3Bucket(config.s3), collector: null };
 const archive = new Uint8Array(readFileSync(createRequire(import.meta.url).resolve('@yukibana/fixtures/repo.tar.gz')));
 const MINUTE = 60_000;
+const ISSUER = 'http://127.0.0.1:5173';
 
 let project: ProjectId;
 let later: ProjectId;
@@ -119,10 +120,10 @@ test('staff move the exam to start now and mark it ready, which pins the release
 });
 
 test("a student's settings carry their own extra time, start shift and revision, and a classmate's do not", async () => {
-    const before = await examSettings(ctx, claimsOf(ALICE), project);
+    const before = await examSettings(ctx, claimsOf(ALICE), project, ISSUER);
     await setParticipant(ctx, claimsOf(TEACHER), project, uid(ALICE), 30 * 60, -5 * 60);
-    const alice = await examSettings(ctx, claimsOf(ALICE), project);
-    const bob = await examSettings(ctx, claimsOf(BOB), project);
+    const alice = await examSettings(ctx, claimsOf(ALICE), project, ISSUER);
+    const bob = await examSettings(ctx, claimsOf(BOB), project, ISSUER);
 
     expect(examSettingsSchema.parse(alice)).toEqual(alice);
     expect(alice).toMatchObject({ projectId: project, title: 'Midterm', telemetry: null });
@@ -138,14 +139,14 @@ test("a student's settings carry their own extra time, start shift and revision,
 });
 
 test("moving the exam project's dates from its own settings reaches every participant, and is refused once the exam is closed", async () => {
-    const bob = await examSettings(ctx, claimsOf(BOB), project);
+    const bob = await examSettings(ctx, claimsOf(BOB), project, ISSUER);
     const deadline = new Date(input.deadline.getTime() + 10 * MINUTE);
     await asUser(
         sql,
         claimsOf(ASSISTANT),
         tx => tx`update project set deadline = ${deadline}, closes_at = ${new Date(deadline.getTime() + 5 * MINUTE)} where project_id = ${project}`,
     );
-    const moved = await examSettings(ctx, claimsOf(BOB), project);
+    const moved = await examSettings(ctx, claimsOf(BOB), project, ISSUER);
     expect(moved.revision).toBeGreaterThan(bob.revision);
     expect(moved.timings.deadline).toBe(deadline.toISOString());
     input = { ...input, deadline };
@@ -186,12 +187,12 @@ test("the IDE's automatic submission a moment after the deadline is on time, one
 
 test('somebody who does not sit the exam gets a 404 for its settings, as for a project that is no exam', async () => {
     await removeParticipant(ctx, claimsOf(TEACHER), project, uid(BOB));
-    expect(await status(examSettings(ctx, claimsOf(BOB), project))).toBe(404);
+    expect(await status(examSettings(ctx, claimsOf(BOB), project, ISSUER))).toBe(404);
     expect((await myExams(ctx, claimsOf(BOB))).some(x => x.projectId === project)).toBe(false);
     expect(await status(projectOf(ctx, claimsOf(BOB), project))).toBe(404);
-    expect(await status(examSettings(ctx, claimsOf(TEACHER), project))).toBe(404);
-    expect(await status(examSettings(ctx, claimsOf(ALICE), later))).toBe(404);
-    expect(await status(examSettings(ctx, claimsOf(ALICE), trustId<ProjectId>('00000000-0000-4000-8000-000000000000')))).toBe(404);
+    expect(await status(examSettings(ctx, claimsOf(TEACHER), project, ISSUER))).toBe(404);
+    expect(await status(examSettings(ctx, claimsOf(ALICE), later, ISSUER))).toBe(404);
+    expect(await status(examSettings(ctx, claimsOf(ALICE), trustId<ProjectId>('00000000-0000-4000-8000-000000000000'), ISSUER))).toBe(404);
 });
 
 test('with exams off, every exam route is a 404 and no project mentions its exam', async () => {

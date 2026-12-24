@@ -548,6 +548,9 @@ importers:
       '@yukibana/config':
         specifier: 'catalog:'
         version: link:../../packages/config
+      '@yukibana/telemetry-protocol':
+        specifier: 'catalog:'
+        version: link:../../packages/telemetry-protocol
       aws4fetch:
         specifier: 'catalog:'
         version: 1.0.20
