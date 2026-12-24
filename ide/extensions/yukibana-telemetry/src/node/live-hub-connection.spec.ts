@@ -48,7 +48,9 @@ function sleep(ms: number): Promise<void> {
 function welcome(socket: WebSocket, sessionId = 'student-session-1', resumed = false): void {
     socket.send(
         JSON.stringify({
-            events: [{ v: 2, seq: 0, ts: Date.now(), payload: { type: 'welcome', sessionId, resumed, ackedSeq: 0, serverTime: Date.now(), heartbeatMs: 10_000, maxDocChars: 1e6 } }],
+            events: [
+                { v: 2, seq: 0, ts: Date.now(), payload: { type: 'welcome', sessionId, resumed, ackedSeq: 0, serverTime: Date.now(), heartbeatMs: 10_000, maxDocChars: 1e6 } },
+            ],
         }),
     );
 }
@@ -123,7 +125,7 @@ describe('LiveHubConnection', () => {
         return accepted[0];
     }
 
-    it('sends the token as Authorization: Bearer on the upgrade, never in the URL, and the token\'s sub as the student', async () => {
+    it("sends the token as Authorization: Bearer on the upgrade, never in the URL, and the token's sub as the student", async () => {
         const first = await startAndHello();
         expect(first.authorization).to.equal(`Bearer ${stored!.token}`);
         expect(first.url).to.equal('/ws/student/session-a');
