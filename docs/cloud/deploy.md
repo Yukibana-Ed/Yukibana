@@ -235,7 +235,9 @@ change it later, change the secret, deploy, then
 Token → "Edit Cloudflare Workers"), limited to this account. Deploy cloud
 deploys the Worker with it, and Preview uploads preview versions with it:
 Cloudflare cannot limit a token to uploads, which is why the `preview`
-environment needs a maintainer's approval (step 5). The Worker is not
+environment needs a maintainer's approval (step 5). Papers' and Light's
+deploys use the same token, so its zones must include `yukibana.run` as well
+as `yukibana.dev`, for their custom domains. The Worker is not
 connected to Workers Builds: the deploy workflow is the only thing that
 deploys it, after the migrations.
 
@@ -285,8 +287,10 @@ together (step 8).
 GitHub → Settings → Environments. Two environments, each with its own
 secrets, which a job reads only if it names the environment.
 
-**`production`**, named by Deploy cloud and Drift. Limit it to the `main`
-branch (Deployment branches and tags).
+**`production`**, named by Deploy cloud and Drift, and by Papers' and
+Light's deploys (`papers-deploy.yml`, `papers-assets.yml`,
+`papers-templates.yml`, `light-release.yml`). Limit it to the `main` branch
+(Deployment branches and tags).
 
 | Secret | Value |
 | --- | --- |
@@ -300,8 +304,9 @@ branch (Deployment branches and tags).
 | `FIRST_ADMIN_EMAIL` | the address your GitHub account reports as primary |
 | `CLOUDFLARE_API_TOKEN` | the API token of step 2 |
 | `CLOUDFLARE_ACCOUNT_ID` | the account id |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | for Papers' assets: an R2 API token's Access Key ID and Secret Access Key, with Object Read & Write on `yukibana-papers-assets` |
 
-**`preview`**, named by Preview, with **required reviewers** (the
+**`preview`**, named by Preview and Papers preview, with **required reviewers** (the
 maintainers) so that each preview waits for one of them:
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the same values.
 

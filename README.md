@@ -17,3 +17,7 @@ Developers eager to contribute to this project can find some info
 to get started in [CONTRIBUTING.md](CONTRIBUTING.md). The cloud the IDE
 talks to, and the CLI that publishes course projects to it, are in
 [docs/cloud/README.md](docs/cloud/README.md), which says how to run them.
+
+This repository also holds [Yukibana Papers](papers/README.md), in `papers/`, and
+[Yukibana Light](light/README.md), the browser IDE, in `light/`: each is a
+workspace of its own, with its own README.

@@ -1,0 +1,28 @@
+.DS_Store
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+*.log
+**/test-results
+**/playwright-report
+**/coverage
+.idea
+
+# Local secrets (this repository is public) and Worker state.
+.env
+.env.local
+.dev.vars
+.wrangler/
+# SvelteKit's generated files and the Workers' builds.
+.svelte-kit/
+/apps/*/build/
+
+# Local agent worktrees.
+/.claude/
+# The engine's release assets and a local TeX Live store, for the content frame's dev server.
+/apps/content/.engine/
+/apps/content/.tlstore/
+# Real TeX logs, the log parser's fixtures.
+!/packages/compiler/tests/*.log
+# The LaTeX language server's Cargo builds.
+/packages/latex-lsp/target/

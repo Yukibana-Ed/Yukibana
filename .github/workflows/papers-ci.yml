@@ -1,0 +1,237 @@
+# Papers' checks, in papers/. Called by ci.yml when its plan finds a change to what Papers reads (papers/, this file, the
+# papers-setup action), and on a run of ci.yml by hand; ci-ok there is the one required check. Its concurrency is ci.yml's.
+name: Papers CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: papers
+
+jobs:
+  check:
+    name: Lint, typecheck, unit tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm and Node.js
+        uses: ./.github/actions/papers-setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --fetch-timeout 100000
+
+      - name: Check formatting
+        run: pnpm run format:check
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit tests
+        run: pnpm run test
+
+      - name: Build
+        run: pnpm run build
+
+      # The built Workers under workerd, with their vars: the app frames the configured content origin and the content
+      # origin lets only the configured app frame it, with production's vars and with a preview's --var overrides.
+      - name: Check the built Workers read their vars
+        run: node .github/scripts/check-workers.mjs --preview
+
+      # Each Worker of a pull request, for the Papers preview workflow to upload once a maintainer approves: bundled here, with
+      # the pull request's dependencies, since SvelteKit's output imports them by name and an upload that bundles would
+      # take them from main's checkout. Only for branches of this repository.
+      - name: Bundle the previews
+        id: preview
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          for app in web content; do
+            (cd "apps/$app" && pnpm exec wrangler versions upload --dry-run --outdir .svelte-kit/preview-worker)
+          done
+
+      # The bundles, and the static assets beside them that each wrangler.jsonc's `assets` names.
+      - name: Upload the previews
+        if: steps.preview.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: papers-preview
+          path: |
+            papers/apps/*/.svelte-kit/cloudflare/
+            papers/apps/*/.svelte-kit/preview-worker/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 5
+
+  # The local toolchain on each desktop platform: the sandbox must exist and hold (PAPERS_REQUIRE_SANDBOX makes a
+  # missing one fail instead of skip), the Windows launcher must build with the in-box csc, and on Linux a real build
+  # with BibTeX runs through the build loop. The confinement tests get no TeX tree on Linux: there TeX lives in /usr,
+  # which every sandbox may read anyway.
+  toolchain:
+    name: Local toolchain (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm and Node.js
+        uses: ./.github/actions/papers-setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --fetch-timeout 100000
+
+      # Ubuntu 24.04 lets AppArmor refuse unprivileged user namespaces, which bubblewrap needs; a desktop that
+      # installs bubblewrap gets a profile for it, a runner does not.
+      - name: Install bubblewrap and TeX (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap texlive-latex-base texlive-latex-recommended
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Sandbox
+        env:
+          PAPERS_REQUIRE_SANDBOX: '1'
+        run: pnpm --filter @yukibana/papers-sandbox run test
+
+      - name: Build loop with TeX (Linux)
+        if: runner.os == 'Linux'
+        env:
+          PAPERS_TEST_TEXBIN: /usr/bin
+        run: pnpm --filter @yukibana/papers-compiler run test
+
+      # The incremental engine is the same WebAssembly on every system; what differs is the disk it reads through
+      # (paths, links, file times), which these tests go through with a folder laid out as TeX Live.
+      - name: Incremental engine on this system's disk
+        run: |
+          pnpm --filter @yukibana/papers-tex-engine run test
+          pnpm --filter @yukibana/papers-cli run test
+
+      - name: CLI
+        shell: bash
+        run: |
+          pnpm --filter @yukibana/papers-cli run build
+          node packages/cli/lib/index.js doctor .
+
+  # The LaTeX language server (packages/latex-lsp), with its own pinned Rust: its tests, its WebAssembly and how much it
+  # weighs, and the module driven as the content frame's worker drives it on hostile edits (scripts/latex-lsp.ts smoke).
+  # The build goes on to the browser tests.
+  latex-lsp:
+    name: LaTeX language server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: ./.github/actions/papers-setup
+        with:
+          cache: 'false'
+
+      - name: Install Rust
+        working-directory: papers/packages/latex-lsp
+        run: rustup toolchain install && cargo --version
+
+      - name: Cache Cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            papers/packages/latex-lsp/target/
+          key: papers-latex-lsp-${{ hashFiles('papers/packages/latex-lsp/Cargo.lock', 'papers/packages/latex-lsp/rust-toolchain.toml') }}
+
+      - name: Tests
+        working-directory: papers/packages/latex-lsp
+        run: cargo test --locked --release --lib
+
+      - name: Build
+        run: node apps/content/scripts/latex-lsp.ts build apps/content/.engine/latex-lsp
+
+      - name: Hostile edits
+        run: node apps/content/scripts/latex-lsp.ts smoke apps/content/.engine/latex-lsp
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: papers-latex-lsp
+          path: papers/apps/content/.engine/latex-lsp/
+          if-no-files-found: error
+          retention-days: 5
+
+  # The core flows in Chromium, and a smoke test in Firefox, against the built app and content Workers (wrangler dev, workerd): typing in the
+  # editor, a comment typed and sent, the theme switch, tooltips at every edge, the new-paper dialog.
+  e2e:
+    name: Browser tests
+    needs: latex-lsp
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm and Node.js
+        uses: ./.github/actions/papers-setup
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --fetch-timeout 100000
+
+      - name: Build
+        run: pnpm --filter @yukibana/papers-web --filter @yukibana/papers-content run build
+
+      - name: Download the LaTeX language server
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: papers-latex-lsp
+          path: papers/apps/content/.engine/latex-lsp/
+
+      - name: Install Chromium and Firefox
+        working-directory: papers/apps/web
+        run: pnpm exec playwright install --with-deps chromium firefox
+
+      # The engine and TeX Live come from the deployed content origin (ASSETS_FALLBACK in playwright.config.ts) into the
+      # local Worker's cache, kept between runs; a new engine release or snapshot (wrangler.jsonc) starts it afresh.
+      - name: Cache the engine and TeX Live
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/apps/content/.wrangler/state
+          key: papers-engine-cache-${{ hashFiles('papers/apps/content/wrangler.jsonc') }}
+
+      - name: Browser tests
+        working-directory: papers/apps/web
+        env:
+          E2E_ENGINE: '1'
+        run: pnpm exec playwright test --trace off
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: papers-e2e-report
+          path: |
+            papers/apps/web/playwright-report/
+            papers/apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 5

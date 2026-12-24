@@ -1,0 +1,233 @@
+# Fills the content origin's R2 bucket (yukibana-papers-assets) with what /engine/* and /tl/* serve:
+#   engine/<version>/<file>   texlyre-busytex's release files for the version in the lockfile, brotli-compressed
+#   tl/<snapshot>/...         the TeX Live store: objects/<xx>/<sha256> (brotli), index/<xx>.json (files by name) and
+#                             paths/<xxx>.json (files by path, with a file database for what the store has)
+#   pdftex/<build>/<file>     our pdfTeX's modules (packages/pdftex-wasm), brotli-compressed, and
+#   pdftex/<build>/<snapshot>/pdflatex.fmt   the LaTeX format that build dumps from the snapshot's installation
+#   typst/<v>/, tinymist/<v>/, typst-fonts/<v>/   the Typst compiler (typst.ts), tinymist's web build and Typst's
+#                             default fonts, brotli-compressed (apps/content/src/lib/typst-assets.ts pins the versions)
+# Typst Universe packages need no upload: the Worker reads them through into typst-packages/ on first use.
+# Everything is immutable once uploaded: a new engine release or TeX Live snapshot is a new folder, and the Worker serves
+# the one wrangler.jsonc names (ENGINE_VERSION, TL_SNAPSHOT, PDFTEX_SNAPSHOT), so a page loaded before a deploy keeps
+# working.
+#
+# By hand only (Actions, Assets, Run workflow), on main. Run it once before the first deploy can compile, and again
+# with `engine` for a new texlyre-busytex, or with `texlive` and a new snapshot name for a newer TeX Live. The TeX Live
+# part installs TeX Live from CTAN (about 3 GB without documentation and sources) and takes 30 to 60 minutes.
+#
+# Secrets, on the `production` environment:
+#   CLOUDFLARE_ACCOUNT_ID       the account of the bucket (the S3 endpoint is <account>.r2.cloudflarestorage.com)
+#   R2_ACCESS_KEY_ID            an R2 API token's S3 credentials, Object Read & Write on yukibana-papers-assets only
+#   R2_SECRET_ACCESS_KEY
+name: Papers assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Upload the engine release of the locked texlyre-busytex
+        type: boolean
+        default: true
+      typst:
+        description: Upload the Typst compiler, tinymist and Typst's fonts
+        type: boolean
+        default: true
+      pdftex:
+        description: Upload our pdfTeX's modules, with the LaTeX format they dump from the deployed snapshot
+        type: boolean
+        default: true
+      luatex:
+        description: Upload our LuaTeX's module, with the LuaLaTeX format and font names it makes from the deployed snapshot
+        type: boolean
+        default: true
+      xetex:
+        description: Upload our XeTeX's modules, with the XeLaTeX format and index of fonts it makes from the deployed snapshot
+        type: boolean
+        default: true
+      texlive:
+        description: Build and upload a TeX Live snapshot, with the formats (and LuaTeX's and XeTeX's fonts) our engines make from it
+        type: boolean
+        default: false
+      snapshot:
+        description: The snapshot's folder name, as TL_SNAPSHOT or PDFTEX_SNAPSHOT in apps/content/wrangler.jsonc
+        type: string
+        default: '2026'
+
+concurrency:
+  group: papers-assets
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Upload
+    if: github.repository == 'Yukibana-Ed/Yukibana' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: production
+    defaults:
+      run:
+        working-directory: papers
+    env:
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+      SNAPSHOT: ${{ inputs.snapshot }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm and Node.js
+        uses: ./.github/actions/papers-setup
+
+      - name: Install dependencies
+        run: pnpm --filter @yukibana/papers-content install --frozen-lockfile --fetch-timeout 100000
+
+      # rclone's own release, checked: Ubuntu 24.04 has 1.60.1 (2022), with which every upload to R2 ended in
+      # `501 Not Implemented` although the file was in the bucket as sent (2026-11-26 and 2026-11-28, with and
+      # without --no-update-modtime, with and without headers).
+      - name: Install rclone
+        env:
+          RELEASE: v1.71.2
+          RELEASE_SHA256: ab9fa5877cee91c64fdfd61a27028a458cf618b39259e5c371dc2ec34a12e415
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rclone.zip" "https://github.com/rclone/rclone/releases/download/$RELEASE/rclone-$RELEASE-linux-amd64.zip"
+          echo "$RELEASE_SHA256  $RUNNER_TEMP/rclone.zip" | sha256sum -c -
+          unzip -q -j "$RUNNER_TEMP/rclone.zip" '*/rclone' -d "$RUNNER_TEMP/rclone"
+          echo "$RUNNER_TEMP/rclone" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/rclone/rclone" version
+
+      - name: Check the snapshot name
+        run: |
+          if ! [[ "$SNAPSHOT" =~ ^[A-Za-z0-9._-]+$ ]]; then echo "::error::snapshot must be letters, digits, '.', '_' or '-'"; exit 1; fi
+
+      # Every file is stored compressed and served as is with Content-Encoding br (src/lib/r2.ts).
+      - name: Upload the engine
+        if: inputs.engine
+        working-directory: papers/apps/content
+        run: |
+          version=$(node scripts/engine.ts version)
+          node scripts/engine.ts fetch "$RUNNER_TEMP/engine"
+          node scripts/engine.ts stage "$RUNNER_TEMP/engine/busytex" "$RUNNER_TEMP/engine-br"
+          rclone copy "$RUNNER_TEMP/engine-br" "r2:yukibana-papers-assets/engine/$version" --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --s3-upload-concurrency 8 --s3-chunk-size 16M --stats-one-line --stats 30s
+
+      - name: Upload Typst
+        if: inputs.typst
+        working-directory: papers/apps/content
+        run: |
+          node scripts/typst.ts stage "$RUNNER_TEMP/typst-br"
+          # Every file is sent again (--ignore-times): for a file already there, rclone would only set its time, by a
+          # copy within the bucket that drops its Content-Encoding, and the origin then serves compressed bytes as
+          # the file (this left the preview without fonts on 2026-11-26). --no-update-modtime keeps rclone from ever
+          # making that copy.
+          rclone copy "$RUNNER_TEMP/typst-br" "r2:yukibana-papers-assets" --ignore-times --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --s3-upload-concurrency 8 --s3-chunk-size 16M --stats-one-line --stats 30s
+
+      - name: Upload pdfTeX
+        if: inputs.pdftex
+        working-directory: papers/apps/content
+        run: |
+          # The modules of the locked build, and the format that build dumps from the TeX Live the origin serves now:
+          # a new build gets its format without TeX Live being installed again. PDFTEX_SNAPSHOT names that TeX Live.
+          snapshot=$(sed -n 's/^ *"PDFTEX_SNAPSHOT": "\([A-Za-z0-9._-]*\)".*/\1/p' wrangler.jsonc)
+          origin=https://$(sed -n 's/.*"pattern": "\([a-z0-9.-]*\)".*/\1/p' wrangler.jsonc)
+          if [ -z "$snapshot" ] || [ "$origin" = "https://" ]; then echo "::error::wrangler.jsonc names no PDFTEX_SNAPSHOT or no route"; exit 1; fi
+          node scripts/pdftex.ts format-from "$origin" "$RUNNER_TEMP/pdflatex-deployed.fmt"
+          node scripts/pdftex.ts stage "$RUNNER_TEMP/pdftex-br" "$RUNNER_TEMP/pdflatex-deployed.fmt" "$snapshot"
+          # What is there stays (--ignore-existing): a build's modules never change, and a format that pages already
+          # run with is not replaced by another dump of the same build and snapshot.
+          rclone copy "$RUNNER_TEMP/pdftex-br" "r2:yukibana-papers-assets" --ignore-existing --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --stats-one-line --stats 30s
+
+      - name: Upload LuaTeX
+        if: inputs.luatex
+        working-directory: papers/apps/content
+        run: |
+          # As for pdfTeX: the module of the locked build, and what that build makes from the TeX Live the origin
+          # serves now. The font names come from reading every font of that TeX Live, which the snapshot's path index
+          # (lengths of files) and many fetches at a time make quick.
+          snapshot=$(sed -n 's/^ *"PDFTEX_SNAPSHOT": "\([A-Za-z0-9._-]*\)".*/\1/p' wrangler.jsonc)
+          origin=https://$(sed -n 's/.*"pattern": "\([a-z0-9.-]*\)".*/\1/p' wrangler.jsonc)
+          if [ -z "$snapshot" ] || [ "$origin" = "https://" ]; then echo "::error::wrangler.jsonc names no PDFTEX_SNAPSHOT or no route"; exit 1; fi
+          rclone copy "r2:yukibana-papers-assets/tl/$snapshot/paths" "$RUNNER_TEMP/tl-paths" --transfers 32 --stats-one-line --stats 30s
+          node scripts/luatex.ts make-from "$origin" "$RUNNER_TEMP/tl-paths" "$RUNNER_TEMP/luatex-made"
+          node scripts/luatex.ts stage "$RUNNER_TEMP/luatex-br" "$RUNNER_TEMP/luatex-made" "$snapshot"
+          rclone copy "$RUNNER_TEMP/luatex-br" "r2:yukibana-papers-assets" --ignore-existing --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --stats-one-line --stats 30s
+
+      # fontconfig, to list the fonts of TeX Live for XeTeX's index (packages/xetex-wasm/src/fontconfig/list.c).
+      - name: Install fontconfig
+        if: inputs.xetex || inputs.texlive
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig-dev
+
+      - name: Upload XeTeX
+        if: inputs.xetex
+        working-directory: papers/apps/content
+        run: |
+          # As for LuaTeX: the modules of the locked build, and what that build makes from the TeX Live the origin serves
+          # now: the XeLaTeX format and the index of the installation's fonts.
+          snapshot=$(sed -n 's/^ *"PDFTEX_SNAPSHOT": "\([A-Za-z0-9._-]*\)".*/\1/p' wrangler.jsonc)
+          origin=https://$(sed -n 's/.*"pattern": "\([a-z0-9.-]*\)".*/\1/p' wrangler.jsonc)
+          if [ -z "$snapshot" ] || [ "$origin" = "https://" ]; then echo "::error::wrangler.jsonc names no PDFTEX_SNAPSHOT or no route"; exit 1; fi
+          [ -d "$RUNNER_TEMP/tl-paths" ] || rclone copy "r2:yukibana-papers-assets/tl/$snapshot/paths" "$RUNNER_TEMP/tl-paths" --transfers 32 --stats-one-line --stats 30s
+          node scripts/xetex.ts make-from "$origin" "$RUNNER_TEMP/tl-paths" "$RUNNER_TEMP/xetex-made"
+          node scripts/xetex.ts stage "$RUNNER_TEMP/xetex-br" "$RUNNER_TEMP/xetex-made" "$snapshot"
+          rclone copy "$RUNNER_TEMP/xetex-br" "r2:yukibana-papers-assets" --ignore-existing --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --stats-one-line --stats 30s
+
+      # TeX Live from a CTAN mirror, runtime files only: what kpathsea can be asked for.
+      - name: Install TeX Live
+        if: inputs.texlive
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz | tar -xz
+          cat > texlive.profile <<EOF
+          selected_scheme scheme-full
+          TEXDIR $RUNNER_TEMP/texlive
+          TEXMFLOCAL $RUNNER_TEMP/texlive/texmf-local
+          TEXMFSYSVAR $RUNNER_TEMP/texlive/texmf-var
+          TEXMFSYSCONFIG $RUNNER_TEMP/texlive/texmf-config
+          tlpdbopt_install_docfiles 0
+          tlpdbopt_install_srcfiles 0
+          tlpdbopt_autobackup 0
+          instopt_adjustpath 0
+          EOF
+          install-tl-*/install-tl --profile texlive.profile --location https://mirror.ctan.org/systems/texlive/tlnet
+
+      - name: Build and upload the TeX Live store
+        if: inputs.texlive
+        working-directory: papers/apps/content
+        run: |
+          node scripts/tlstore.ts build "$RUNNER_TEMP/texlive" "$RUNNER_TEMP/tlstore"
+          # The LaTeX format of this installation, dumped by our pdfTeX as the installation's own fmtutil dumps its own.
+          node scripts/pdftex.ts format "$RUNNER_TEMP/texlive" "$RUNNER_TEMP/pdflatex.fmt"
+          node scripts/pdftex.ts stage "$RUNNER_TEMP/format-br" "$RUNNER_TEMP/pdflatex.fmt" "$SNAPSHOT"
+          # LuaTeX's format and the installation's font names, made by our LuaTeX.
+          node scripts/luatex.ts make "$RUNNER_TEMP/texlive" "$RUNNER_TEMP/luatex-made"
+          node scripts/luatex.ts stage "$RUNNER_TEMP/format-br" "$RUNNER_TEMP/luatex-made" "$SNAPSHOT"
+          # XeTeX's format and the index of the installation's fonts, made by our XeTeX.
+          node scripts/xetex.ts make "$RUNNER_TEMP/texlive" "$RUNNER_TEMP/xetex-made"
+          node scripts/xetex.ts stage "$RUNNER_TEMP/format-br" "$RUNNER_TEMP/xetex-made" "$SNAPSHOT"
+          rm -rf "$RUNNER_TEMP/texlive"
+          # The objects first, then the index that names them: a reader never sees a name without its object.
+          rclone copy "$RUNNER_TEMP/tlstore/objects" "r2:yukibana-papers-assets/tl/$SNAPSHOT/objects" --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 64 --checkers 64 --size-only --stats-one-line --stats 60s
+          rclone copy "$RUNNER_TEMP/tlstore" "r2:yukibana-papers-assets/tl/$SNAPSHOT" --exclude "objects/**" \
+            --transfers 32 --stats-one-line --stats 60s
+          rclone copy "$RUNNER_TEMP/format-br" "r2:yukibana-papers-assets" --ignore-times --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --stats-one-line --stats 30s
