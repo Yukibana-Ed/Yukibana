@@ -3,8 +3,8 @@
 
   /** The telemetry choice in a form that makes a project an exam ("This is an exam" on New project, "Make this an
    *  exam" on Settings): a checkbox named `telemetry` where proctoring is configured (`offered`), and a hidden
-   *  `false` where it is not, so that nothing about proctoring shows there. Once the exam is ready the choice no longer
-   *  changes (the database refuses), so it is made here and nowhere else. */
+   *  `false` where it is not, so that nothing about proctoring shows there. The Exam tab's Proctoring section changes it
+   *  until the exam is ready; the database refuses from then on. */
   let { offered }: { offered: boolean } = $props();
 </script>
 
@@ -14,7 +14,8 @@
     Proctoring
     <Hint label="proctoring">
       Students' IDEs send live telemetry to the collector while they sit the exam, after asking for their consent, and
-      you follow them on its dashboard, opened from the Exam tab. Decided now: it cannot change once the exam is ready.
+      you follow them on its dashboard, opened from the Exam tab. It can be changed on the Exam tab until the exam is marked
+      ready.
     </Hint>
   </label>
 {:else}

@@ -627,8 +627,14 @@ jobs:
       {/if}
     </section>
 
-    {#if data.proctoring !== null}
-      <Proctoring state={data.proctoring.state} status={data.proctoring.status} unreachable={data.proctoring.unreachable} />
+    {#if data.proctoringConfigured && (x.telemetry || (x.ready_at === null && !examClosed))}
+      <Proctoring
+        on={x.telemetry}
+        switchable={x.ready_at === null && !examClosed}
+        state={data.proctoring?.state ?? 'waiting'}
+        status={data.proctoring?.status ?? null}
+        unreachable={data.proctoring?.unreachable ?? null}
+      />
     {/if}
 
     {#if !examClosed}

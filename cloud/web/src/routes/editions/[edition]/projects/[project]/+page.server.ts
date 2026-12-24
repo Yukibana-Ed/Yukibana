@@ -19,6 +19,7 @@ import {
     myExamRows,
     removeParticipant,
     requireExams,
+    setExamTelemetry,
     setParticipant,
     shiftExam,
     staffExam,
@@ -382,7 +383,7 @@ const participantOf = (form: FormData): UserId | null => uuidOf<UserId>(text(for
  *  The exam actions (the Exam tab, and Settings for `makeExam`) answer 404 while exams are off and act on
  *  the project's exam by the project's id: `makeExam`, `markReady`,
  *  `closeExam`, `startNow`, `delay`, `deleteExam`,
- *  `include`, `participant`, `retryProctoring` and `openDashboard`. A refusal is the database's status and
+ *  `include`, `participant`, `setProctoring`, `retryProctoring` and `openDashboard`. A refusal is the database's status and
  *  sentence. Every one that changes what the collector holds (and `update`)
  *  then brings it in step (`syncCollector`), where proctoring is configured. The project's own `update` moves an exam's dates too, under
  *  the same rules (`project_exam_dates`): refused once the exam is closed. */
@@ -486,6 +487,21 @@ export const actions: Actions = {
         if (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 10_080) return fail(400, { error: 'Delay by a whole number of minutes, from 1 to 10080 (a week).' });
         const shift: Shift = { kind: 'delay', ms: Number(minutes) * 60_000 };
         return examWriting(ctx => shiftExam(ctx, claims, project, shift), { claims, project });
+    },
+    /** The Proctoring section's switch, on the Exam tab: turns the exam's
+     *  telemetry on (`telemetry` is `true`) or off, keeping its dates
+     *  (`setExamTelemetry`). The database refuses it once the exam is ready;
+     *  turning it on where proctoring is not configured is a 404, as the page
+     *  never offers it there. Nothing reaches the collector: its exam session
+     *  is made only when the exam is marked ready. Answers `{ ok: true }`. */
+    setProctoring: async event => {
+        const claims = requireClaims(event);
+        const { project } = ids(event.params);
+        const on = text(await event.request.formData(), 'telemetry') === 'true';
+        return examWriting(async ctx => {
+            if (on && ctx.config.telemetry === null) error(404, 'This registry has no proctoring.');
+            await setExamTelemetry(ctx, claims, project, on);
+        });
     },
     /** Turns the project back into an ordinary one, its exam never marked ready
      *  (`app.delete_exam`; a ready one is closed instead). Its window

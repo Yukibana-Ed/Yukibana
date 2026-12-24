@@ -4,13 +4,21 @@
   import { actionIn } from '../tabs';
   import type { ProctoringState } from '../proctoring';
 
-  /** The Exam tab's Proctoring section, shown only where proctoring is configured and the exam has telemetry: where
-   *  it stands (#lib/proctoring `proctoringStateOf`), the collector's status read when the page loaded, Retry when a
-   *  call to the collector failed, and Open dashboard once the exam session exists.
+  /** The Exam tab's Proctoring section, shown only where proctoring is configured, for an exam that has telemetry
+   *  (`on`) or could still be given it: where it stands (#lib/proctoring `proctoringStateOf`), the collector's status
+   *  read when the page loaded, Retry when a call to the collector failed, and Open dashboard once the exam session
+   *  exists. Until the exam is ready (`switchable`), a button turns telemetry on or off; from then on the database
+   *  refuses, since participants' IDEs may have read it.
    *
    *  Open dashboard is a form (a POST, so a sibling page cannot make the browser mint a launch token), opened in a new
    *  tab: the action answers with a redirect to the dashboard, the token in its fragment. */
-  let { state, status, unreachable }: { state: ProctoringState; status: ExamSessionApi.Status | null; unreachable: string | null } = $props();
+  let {
+    on,
+    switchable,
+    state,
+    status,
+    unreachable,
+  }: { on: boolean; switchable: boolean; state: ProctoringState; status: ExamSessionApi.Status | null; unreachable: string | null } = $props();
 
   const STATES: Record<ExamSessionApi.State, string> = {
     scheduled: 'Scheduled',
@@ -18,7 +26,7 @@
     ended: 'Ended',
     archived: 'Ended, journals archived',
   };
-  const hasSession = $derived(state === 'behind' || state === 'in-step');
+  const hasSession = $derived(on && (state === 'behind' || state === 'in-step'));
 </script>
 
 <section>
@@ -28,10 +36,13 @@
       Participants' IDEs send live telemetry to the collector from their start to their close, after asking for their
       consent. The collector's exam session is made when the exam is marked ready and follows every change made here, until
       it ends ten minutes after the last participant's close; after that it can no longer be reopened, even by a delay.
+      It can be turned on or off until the exam is marked ready.
     </Hint>
   </h2>
-  {#if state === 'waiting'}
-    <p class="note">The collector's exam session is made when you mark the exam ready.</p>
+  {#if !on}
+    <p><strong>Disabled</strong> · students' IDEs send nothing to the collector</p>
+  {:else if state === 'waiting'}
+    <p><strong>Enabled</strong> · monitoring is set up when you mark the exam ready</p>
   {:else if state === 'missing'}
     <p class="error" role="alert">
       Proctoring is not set up: the collector could not be reached when the exam was marked ready, so participants' IDEs
@@ -55,7 +66,13 @@
   {/if}
 
   <div class="row">
-    {#if state === 'missing' || state === 'behind'}
+    {#if switchable}
+      <form method="POST" action={actionIn('exam', 'setProctoring')}>
+        <input type="hidden" name="telemetry" value={on ? 'false' : 'true'} />
+        <button class="yk-btn yk-btn--secondary">{on ? 'Turn off proctoring' : 'Turn on proctoring'}</button>
+      </form>
+    {/if}
+    {#if on && (state === 'missing' || state === 'behind')}
       <form method="POST" action={actionIn('exam', 'retryProctoring')}>
         <button class="yk-btn yk-btn--secondary">Retry</button>
       </form>

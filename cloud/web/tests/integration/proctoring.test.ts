@@ -7,7 +7,7 @@ import { examSettingsSchema } from '@yukibana/config/exam';
 import { asUser, connect } from '../../src/lib/server/db.js';
 import { s3Bucket } from '../../src/lib/server/storage.js';
 import { publishRelease } from '../../src/lib/server/releases.js';
-import { closeExam, createExam, examSettings, markReady, removeParticipant, setParticipant, shiftExam, staffExam } from '../../src/lib/server/exams.js';
+import { closeExam, createExam, examSettings, markReady, removeParticipant, setExamTelemetry, setParticipant, shiftExam, staffExam } from '../../src/lib/server/exams.js';
 import { dashboardLaunch, syncCollector } from '../../src/lib/server/proctoring.js';
 import { publicKeyOf } from '../../src/lib/server/exam-token.js';
 import { signingKeyOf, type Config, type ExamSigningKey } from '../../src/lib/server/env.js';
@@ -91,6 +91,19 @@ test('before it is marked ready, an exam with telemetry has no exam session and 
     expect((await examSettings(ctx, claimsOf(ALICE), project, ISSUER)).telemetry).toBeNull();
 });
 
+test('until it is marked ready, staff turn proctoring off and on again, its dates unchanged, and a student cannot', async () => {
+    const telemetryOf = async () => (await asUser(sql, claimsOf(TEACHER), tx => staffExam(tx, project)))?.telemetry;
+    await setExamTelemetry(ctx, claimsOf(ASSISTANT), project, false);
+    expect(await telemetryOf()).toBe(false);
+    await expect(setExamTelemetry(ctx, claimsOf(ALICE), project, true)).rejects.toThrow();
+    expect(await telemetryOf()).toBe(false);
+    await setExamTelemetry(ctx, claimsOf(TEACHER), project, true);
+    expect(await telemetryOf()).toBe(true);
+    const x = await asUser(sql, claimsOf(TEACHER), tx => staffExam(tx, project));
+    expect([x?.start.getTime(), x?.deadline.getTime()]).toEqual([start.getTime(), deadline.getTime()]);
+    expect(collector.calls).toEqual([]);
+});
+
 test('marked ready while the collector is down, the exam stays ready without proctoring, and Retry makes one exam session however often it runs', async () => {
     collector.down = true;
     await markReady(ctx, claimsOf(TEACHER), project);
@@ -117,6 +130,11 @@ test('marked ready while the collector is down, the exam stays ready without pro
     expect(request.endTime).toBe(deadline.getTime() + 5 * MINUTE + SESSION_END_MARGIN_MS);
     expect(request.students.map(s => s.id).toSorted()).toEqual([uid(ALICE), uid(BOB)].toSorted());
     expect(request.students.every(s => s.name !== '' && s.closesAt === deadline.getTime() + 5 * MINUTE)).toBe(true);
+});
+
+test('once the exam is ready, proctoring can no longer be turned off', async () => {
+    await expect(setExamTelemetry(ctx, claimsOf(TEACHER), project, false)).rejects.toMatchObject({ code: '23514' });
+    expect((await asUser(sql, claimsOf(TEACHER), tx => staffExam(tx, project)))?.telemetry).toBe(true);
 });
 
 test('a change sends one PATCH with the whole roster and times, recomputed', async () => {

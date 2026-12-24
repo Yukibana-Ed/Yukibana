@@ -366,6 +366,23 @@ export async function shiftExam(ctx: Context, claims: Claims, project: ProjectId
     });
 }
 
+/** Turns the exam of `project`'s telemetry (proctoring) on or off, keeping
+ *  its dates, through `app.edit_exam`, in one transaction with reading them,
+ *  as `shiftExam` does. Throws a 404 when the caller cannot read the exam,
+ *  else the database's refusal: 23514 once the exam is ready (or closed),
+ *  since participants' IDEs may already have read the choice. The caller
+ *  refuses turning it on where proctoring is not configured. */
+export async function setExamTelemetry(ctx: Context, claims: Claims, project: ProjectId, telemetry: boolean): Promise<void> {
+    await asUser(ctx.sql, claims, async tx => {
+        const [x] = await tx<{ start: Date; deadline: Date; closes_at: Date }[]>`
+          select p.available_after as start, p.deadline, p.closes_at
+          from exam x join project p on p.project_id = x.project_id where x.project_id = ${project}`;
+        if (x === undefined) error(404, 'No such exam.');
+        await tx`
+      select app.edit_exam(${project}, ${x.start}, ${x.deadline}, ${x.closes_at}::timestamptz, ${telemetry})`;
+    });
+}
+
 /** `input` with telemetry off where proctoring is not configured: an exam
  *  made with telemetry there would carry a promise of proctoring that
  *  nothing keeps (its settings give no token), and would get an exam session
