@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use crate::biber::RunOutput;
+use crate::biber::{OutputFile, RunOutput};
 use crate::run::RunInput;
 use crate::session::Session;
 
@@ -123,6 +123,23 @@ pub unsafe extern "C" fn biber_bbl(s: *const FfiSession, len: *mut usize) -> *co
     let s = unsafe { &*s };
     unsafe { *len = s.out.bbl.len() };
     s.out.bbl.as_ptr()
+}
+
+/// What the last run did to its .bbl file: 0 wrote it with `biber_bbl`'s
+/// bytes (empty after a fatal error), 1 left it as it was (biber stopped
+/// before it opened it), 2 deleted it (a malformed control file): the host
+/// must then remove any .bbl it has.
+///
+/// # Safety
+/// `s` must come from `biber_session_new`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn biber_output_file(s: *const FfiSession) -> i32 {
+    let s = unsafe { &*s };
+    match s.out.output {
+        OutputFile::Written => 0,
+        OutputFile::Kept => 1,
+        OutputFile::Deleted => 2,
+    }
 }
 
 /// The last run's .blg, like `biber_bbl`.

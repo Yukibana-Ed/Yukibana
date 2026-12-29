@@ -1,0 +1,3 @@
+replace
+<bcf:options component="biblatex" type="global">
+<bcf:options xmlns:x="" component="biblatex" type="global">

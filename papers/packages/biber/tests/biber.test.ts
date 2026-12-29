@@ -30,6 +30,21 @@ describe.runIf(biber !== null)('a biber session', () => {
         fresh.close();
     });
 
+    it('deletes the .bbl of a control file that LaTeX stopped writing, as biber does', () => {
+        if (biber === null) return;
+        const b = biber();
+        const bcf = fixture('repeat/main.bcf');
+        b.setFile('refs.bib', fixture('repeat/refs.bib'));
+        b.setFile('main.bcf', bcf);
+        expect(b.run('main.bcf').output).toBe('written');
+        b.setFile('main.bcf', bcf.slice(0, Math.floor(bcf.length / 2)));
+        const r = b.run('main.bcf');
+        expect(r.exit).toBe(2);
+        expect(r.output).toBe('deleted');
+        expect(r.blg).toContain('ERROR - main.bcf is malformed, last biblatex run probably failed. Deleted main.bbl');
+        b.close();
+    });
+
     it('reports a data source it cannot find, and writes no .bbl', () => {
         if (biber === null) return;
         const b = biber();

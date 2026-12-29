@@ -32,7 +32,13 @@ bbl::bbl_text ──run::encode_output (NFC, output encoding, perlqq)──▶ R
 over it; `session::Session` keeps parsed `.bib` files between runs (keyed
 by content hash and the options the parse reads), and `ffi` exposes a
 session through a small C ABI for wasm (`biber_set_file`, `biber_remove_file`,
-`biber_set_option`, `biber_run`, `biber_bbl`, `biber_blg`).
+`biber_set_option`, `biber_run`, `biber_bbl`, `biber_output_file`, `biber_blg`).
+`RunOutput::output` says what a run does to the .bbl file: rewrites it
+(empty after a fatal error), keeps it (biber stopped before opening it:
+an unknown encoding, a bad config file) or deletes it (a malformed .bcf:
+biber's `... is malformed, last biblatex run probably failed. Deleted
+main.bbl`, exit 2). The CLI, the TS `BiberRun.output` and tex-engine
+(no .bbl for the next pass, even one the project brings) follow it.
 
 `ts/` is the npm package `@yukibana/papers-biber`: `Biber` keeps one Session
 over the wasm module; `controlFacts` reads a .bcf's biblatex version and data
@@ -90,6 +96,7 @@ Other checks:
 cargo test --release                                   # unit tests (collation against Perl, recode, dates)
                                                        # + tests/labels/: .bcf/.bib with biber 2.24's .bbl and warnings
                                                        #   (labels, uniqueness, CJK collation, translit)
+                                                       # + tests/control/: broken .bcf files (edits of base.bcf), .bbl deleted or not
 cargo run --release --example session_bench -- DIR 5   # cold vs warm Session; asserts warm == cold
 cargo build --release --lib --target wasm32-unknown-unknown
 node scripts/wasm-smoke.mjs target/wasm32-unknown-unknown/release/biber.wasm DIR EXPECTED.bbl
@@ -208,7 +215,13 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   per year. Not modelled: UTF-16/UTF-32 input encodings (unknown encoding);
   biber 2.16-2.21 dying on an unknown output encoding (exit 255 or 25); after an error with
   `--nodieonerror`, btparse's recovery is the published source's.
-  `ffi` does not expose `RunOutput::bbl_written` (an unknown encoding
-  stops biber before it opens the output).
+* Control files: biber's well-formedness check is libxml2's;
+  roxmltree plus `bcf::libxml_rejects` (vertical tab/form feed, character
+  references to surrogates or past U+10FFFF, an XML declaration with a
+  version other than 1.x or a bad `standalone`, `<?xml` PIs after the
+  start, `xmlns:p=""`) agree with it on the cases in `tests/control`. Not
+  modelled: libxml2 accepts U+FFFE/U+FFFF (we reject them), refuses an
+  unknown `encoding` name in the declaration (we accept it), and a .bcf
+  starting with a BOM makes biber 2.24 die (exit 25) while we read it.
 * Logs: `.blg` INFO lines are not biber's (timestamps, paths); only
   WARN/ERROR lines are meant to match.

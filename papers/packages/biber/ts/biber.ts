@@ -1,11 +1,19 @@
 /** biber (the Rust port in this folder, built as `biber.wasm`) as a session that keeps what it parsed between runs. */
 
+/** What a run did to its .bbl file: wrote it (with `bbl`, empty after a fatal error), kept it as it was (biber stopped
+ *  before it opened it), or deleted it (the control file is malformed: the LaTeX run that wrote it stopped early). */
+export type BiberOutput = 'written' | 'kept' | 'deleted';
+
 /** What one run made. */
 export interface BiberRun {
     /** 0, or 2 after an error (as biber exits). */
     readonly exit: number;
-    /** The .bbl biber writes; empty when it wrote none (after a fatal error). */
+    /** The .bbl biber writes; empty when it wrote none (after a fatal error). Meaningful only when `output` is
+     *  `written`. */
     readonly bbl: Uint8Array;
+    /** What happened to the .bbl file: a caller that keeps one must drop it when this is `deleted`, and keep it when
+     *  this is `kept`. */
+    readonly output: BiberOutput;
     /** The .blg. */
     readonly blg: string;
     /** Milliseconds the run took. */
@@ -24,6 +32,7 @@ interface Exports {
     biber_set_option(s: number, name: number, nameLen: number, value: number, valueLen: number): void;
     biber_run(s: number, name: number, nameLen: number): number;
     biber_bbl(s: number, len: number): number;
+    biber_output_file(s: number): number;
     biber_blg(s: number, len: number): number;
 }
 
@@ -37,6 +46,7 @@ const NAMES = [
     'biber_set_option',
     'biber_run',
     'biber_bbl',
+    'biber_output_file',
     'biber_blg',
 ] as const;
 
@@ -128,7 +138,9 @@ export class Biber {
             const exit = this.#with(encoder.encode(bcf), (np, nl) => this.#x.biber_run(this.#session, np, nl));
             const bbl = this.#output((s, l) => this.#x.biber_bbl(s, l));
             const blg = decoder.decode(this.#output((s, l) => this.#x.biber_blg(s, l)));
-            return { exit, bbl, blg, ms: performance.now() - t0 };
+            const file = this.#x.biber_output_file(this.#session);
+            const output: BiberOutput = file === 2 ? 'deleted' : file === 1 ? 'kept' : 'written';
+            return { exit, bbl, output, blg, ms: performance.now() - t0 };
         } catch (e) {
             this.#broken = e;
             throw e;

@@ -33,6 +33,21 @@ impl FileSource for std::collections::HashMap<String, Vec<u8>> {
     }
 }
 
+/// What a run did to its main output file (the .bbl, see
+/// [`crate::run::output_target`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OutputFile {
+    /// (Re)written with `RunOutput::bbl`, which is empty after a fatal error.
+    #[default]
+    Written,
+    /// Left alone: biber stopped before it opened it (an unknown encoding
+    /// on the command line, a bad config file), so an old .bbl stays.
+    Kept,
+    /// Deleted: the control file is malformed (the last LaTeX run stopped
+    /// while biblatex wrote it), so no .bbl is left at all.
+    Deleted,
+}
+
 /// The result of a run: the files biber would write and its exit status.
 #[derive(Debug, Clone, Default)]
 pub struct RunOutput {
@@ -42,13 +57,9 @@ pub struct RunOutput {
     pub blg: String,
     /// 0 for success, 2 after errors.
     pub exit: i32,
-    /// False when biber stops before it opens the output file (an unknown
-    /// encoding on the command line): it then leaves any old .bbl alone.
-    /// Otherwise the .bbl is (re)written, empty after a fatal error.
-    pub bbl_written: bool,
-    /// True when biber deletes the output file instead (a malformed
-    /// control file: "Deleted <file>.bbl"); `bbl_written` is then false.
-    pub bbl_deleted: bool,
+    /// What happens to the .bbl file: written with `bbl`, kept as it was,
+    /// or deleted.
+    pub output: OutputFile,
 }
 
 /// Cache shared between runs (see `session.rs`): parsed .bib files keyed
@@ -63,8 +74,6 @@ pub struct Biber<'a> {
     /// The release pinned by the options (`--texlive-year`,
     /// `--biber-version`), if any: see [`BiberVersion::select`].
     pub pinned: Option<BiberVersion>,
-    /// The output file is to be deleted (a malformed control file).
-    pub output_deleted: bool,
     /// Datafield sets, resolved against the data model (`%DATAFIELD_SETS`).
     pub dfs: HashMap<String, Vec<String>>,
     pub sections: Vec<Section>,
@@ -73,6 +82,10 @@ pub struct Biber<'a> {
     pub files: &'a dyn FileSource,
     pub ctrl_dir: String,
     pub ctrl_file: String,
+    /// The main output's file name (`get_output_target_file`), for messages.
+    pub output_target: String,
+    /// Set when the run deleted its output file (a malformed control file).
+    pub output_deleted: bool,
     pub blg: String,
     pub warnings: Vec<String>,
     /// Transliteration from/to pairs already looked up (`%TRANSLITERATORS`).
@@ -119,7 +132,6 @@ impl<'a> Biber<'a> {
             dm: DataModel::default(),
             version: BiberVersion::V2_24,
             pinned: None,
-            output_deleted: false,
             dfs: HashMap::default(),
             sections: Vec::new(),
             datalists: Vec::new(),
@@ -127,6 +139,8 @@ impl<'a> Biber<'a> {
             files,
             ctrl_dir: String::new(),
             ctrl_file: String::new(),
+            output_target: String::new(),
+            output_deleted: false,
             blg: String::new(),
             warnings: Vec::new(),
             translit_seen: Default::default(),
@@ -253,13 +267,23 @@ impl<'a> Biber<'a> {
             Ok(t) => t.to_string(),
             Err(_) => bcf_bytes.iter().map(|b| *b as char).collect(),
         };
+        // `$checkbuf` is false for an empty file (or one that is just "0")
+        if text.is_empty() || text == "0" {
+            let p = self.ctrl_file.clone();
+            self.error(&format!("{} is not UTF-8 or even latin1, please delete it and run latex again or check that biblatex is writing a valid .bcf file.", p))?;
+        }
+        // The well-formedness check reads the file as it is; the parse reads
+        // it split on \R (which takes vertical tabs and form feeds away).
+        let rejected = bcf::libxml_rejects(&text);
         let text = crate::input::split_lines_r(&text).into_iter().map(|l| if l.contains("<bcf:datasource") { l.to_string() } else { nfd(l) }).collect::<Vec<_>>().join("\n");
-        let cf = match bcf::parse(&text) {
+        let parsed = if rejected { Err(String::new()) } else { bcf::parse(&text) };
+        let cf = match parsed {
             Ok(cf) => cf,
             Err(_) => {
-                let p = self.ctrl_file.clone();
-                self.output_deleted = true;
-                self.error(&format!("{} is malformed, last biblatex run probably failed. Deleted {}", p, p.trim_end_matches(".bcf").to_string() + ".bbl"))?;
+                // biber unlinks the output it opened (not standard output) and stops
+                let target = self.output_target.clone();
+                self.output_deleted = target != "-";
+                self.error(&format!("{} is malformed, last biblatex run probably failed. Deleted {}", self.ctrl_file, target))?;
                 return Err(Fatal);
             }
         };

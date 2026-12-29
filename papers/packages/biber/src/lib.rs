@@ -41,7 +41,7 @@ pub mod utils;
 pub mod validate;
 pub mod version;
 
-pub use biber::{FileSource, RunOutput};
-pub use run::{RunInput, run};
+pub use biber::{FileSource, OutputFile, RunOutput};
+pub use run::{RunInput, output_target, run};
 pub use session::Session;
 pub use version::BiberVersion;

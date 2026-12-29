@@ -4,7 +4,7 @@
 
 use std::process::ExitCode;
 
-use biber::{FileSource, RunInput, run};
+use biber::{FileSource, OutputFile, RunInput, run};
 
 struct Fs;
 
@@ -325,13 +325,6 @@ fn main() -> ExitCode {
         format!("{}.bcf", arg0)
     };
     // output and log names
-    let swap_ext = |s: &str, new: &str| -> String {
-        let cut = match s.rfind(['.', '/', '\\']) {
-            Some(p) if s[p..].starts_with('.') => p,
-            _ => s.len(),
-        };
-        format!("{}{}", &s[..cut], new)
-    };
     let outdir = get(&opts, "output_directory");
     let in_outdir = |p: String| -> String {
         match &outdir {
@@ -339,19 +332,10 @@ fn main() -> ExitCode {
             _ => p,
         }
     };
-    let outfile = match get(&opts, "output_file") {
-        Some(f) => f,
-        None if tool => swap_ext(&arg0, if output_format == "biblatexml" { "_bibertool.bltxml" } else { "_bibertool.bib" }),
-        None => match output_format.as_str() {
-            "dot" => format!("{}dot", input_name.strip_suffix("bcf").unwrap_or(&input_name)),
-            "bibtex" => swap_ext(&input_name, "_biber.bib"),
-            "biblatexml" => {
-                return die(&format!("ERROR - output_format option '{}' only makes sense in tool mode (--tool)", output_format));
-            }
-            _ => format!("{}bbl", input_name.strip_suffix("bcf").unwrap_or(&input_name)),
-        },
-    };
-    let outfile = in_outdir(outfile);
+    if !tool && output_format == "biblatexml" && !has(&opts, "output_file") {
+        return die(&format!("ERROR - output_format option '{}' only makes sense in tool mode (--tool)", output_format));
+    }
+    let outfile = biber::output_target(&input_name, &opts);
     let blg = match get(&opts, "logfile") {
         Some(l) => Some(format!("{}.blg", l.strip_suffix(".blg").unwrap_or(&l))),
         None => Some(format!("{}.blg", input_name.strip_suffix(".bcf").unwrap_or(&input_name))),
@@ -374,12 +358,10 @@ fn main() -> ExitCode {
     };
     let input = RunInput { bcf_name: &input_name, bcf: &bytes, options: &opts };
     let out = run(&input, &Fs, None);
-    if out.bbl_deleted {
-        if outfile != "-" {
-            let _ = std::fs::remove_file(&outfile);
-        }
-    } else if !out.bbl_written {
+    if out.output == OutputFile::Kept {
         // biber stopped before it opened the output
+    } else if out.output == OutputFile::Deleted {
+        let _ = std::fs::remove_file(&outfile);
     } else if outfile == "-" {
         use std::io::Write;
         let _ = std::io::stdout().write_all(&out.bbl);

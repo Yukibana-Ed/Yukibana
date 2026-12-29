@@ -616,3 +616,108 @@ impl OptionScopes {
         self.opttype.get(opt).is_some_and(|t| t == "boolean")
     }
 }
+
+/// Whether libxml2 (XML::LibXML's `load_xml`, biber's well-formedness check
+/// of the control file) rejects `text` where roxmltree accepts it: a
+/// vertical tab or form feed anywhere, a character reference to a
+/// surrogate or beyond U+10FFFF, an XML declaration with a version other
+/// than `1.x` or a `standalone` other than `yes`/`no`, a processing
+/// instruction named `xml` in any case after the start, or a namespace
+/// prefix bound to the empty name (`xmlns:p=""`). Everything else roxmltree
+/// rejects too. Promise: false for any .bcf biblatex writes in full.
+pub fn libxml_rejects(text: &str) -> bool {
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    if text.contains(['\u{0B}', '\u{0C}']) {
+        return true;
+    }
+    let b = text.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        let rest = &text[i..];
+        if rest.starts_with("<!--") {
+            i += rest.find("-->").map_or(rest.len(), |p| p + 3);
+        } else if rest.starts_with("<![CDATA[") {
+            i += rest.find("]]>").map_or(rest.len(), |p| p + 3);
+        } else if let Some(pi) = rest.strip_prefix("<?") {
+            let end = pi.find("?>").unwrap_or(pi.len());
+            let body = &pi[..end];
+            let target_len = body.find(|c: char| c.is_ascii_whitespace()).unwrap_or(body.len());
+            if body[..target_len].eq_ignore_ascii_case("xml") {
+                if i != 0 || &body[..target_len] != "xml" || bad_xml_decl(&body[target_len..]) {
+                    return true;
+                }
+            }
+            i += 2 + end + 2;
+        } else if let Some(r) = rest.strip_prefix("&#") {
+            let (digits, radix) = match r.strip_prefix('x') {
+                Some(h) => (h, 16),
+                None => (r, 10),
+            };
+            let n = digits.find(';').map(|p| &digits[..p]).unwrap_or("");
+            if let Ok(v) = u64::from_str_radix(n, radix) {
+                if (0xD800..=0xDFFF).contains(&v) || v > 0x10FFFF {
+                    return true;
+                }
+            } else if !n.is_empty() && n.chars().all(|c| c.is_digit(radix)) {
+                return true; // too large for u64
+            }
+            i += 2;
+        } else if rest.starts_with('<') && !rest.starts_with("</") {
+            let end = rest.find('>').unwrap_or(rest.len());
+            if empty_prefix_binding(&rest[..end]) {
+                return true;
+            }
+            i += end.max(1);
+        } else {
+            i += rest.chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    false
+}
+
+/// Whether the pseudo-attributes of an XML declaration (after `<?xml`) are
+/// ones libxml2 refuses: a version not `1.` followed by digits, or a
+/// `standalone` other than `yes`/`no`.
+fn bad_xml_decl(attrs: &str) -> bool {
+    let value = |name: &str| -> Option<&str> {
+        let p = attrs.find(name)?;
+        let r = attrs[p + name.len()..].trim_start().strip_prefix('=')?.trim_start();
+        let q = r.chars().next()?;
+        if q != '"' && q != '\'' {
+            return None;
+        }
+        r[1..].find(q).map(|e| &r[1..1 + e])
+    };
+    if let Some(v) = value("version") {
+        if !v.strip_prefix("1.").is_some_and(|d| !d.is_empty() && d.bytes().all(|c| c.is_ascii_digit())) {
+            return true;
+        }
+    }
+    if let Some(s) = value("standalone") {
+        if s != "yes" && s != "no" {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether a start tag's text (from `<` to before `>`) binds a namespace
+/// prefix to the empty name, `xmlns:p=""`, which Namespaces in XML 1.0
+/// forbids.
+fn empty_prefix_binding(tag: &str) -> bool {
+    let mut rest = tag;
+    while let Some(p) = rest.find("xmlns:") {
+        let before = rest[..p].chars().next_back();
+        let after = &rest[p + 6..];
+        rest = after;
+        if !before.is_some_and(|c| c.is_ascii_whitespace()) {
+            continue;
+        }
+        let Some(eq) = after.find('=') else { return false };
+        let v = after[eq + 1..].trim_start();
+        if v.starts_with("\"\"") || v.starts_with("''") {
+            return true;
+        }
+    }
+    false
+}

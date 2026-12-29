@@ -61,7 +61,7 @@ fn diagnostics_match_biber() {
         let want_warn: Vec<String> = String::from_utf8_lossy(&expected("warn").unwrap_or_default()).lines().map(str::to_string).collect();
         let want_exit: i32 = String::from_utf8_lossy(&expected("exit").expect("exit")).trim().parse().expect("exit status");
         let want_bbl = expected("bbl");
-        let got_bbl = out.bbl_written.then_some(out.bbl.clone());
+        let got_bbl = (out.output == biber::OutputFile::Written).then(|| out.bbl.clone());
         let got_warn = warn_lines(&out.blg);
         let mut why = Vec::new();
         if got_warn != want_warn {
@@ -134,7 +134,7 @@ fn diagnostics_match_older_bibers() {
             }
             // Old bibers leave an empty .bbl where they stopped before writing.
             let want_bbl = expected("bbl").filter(|b| !b.is_empty());
-            let got_bbl = out.bbl_written.then_some(out.bbl.clone()).filter(|b| !b.is_empty());
+            let got_bbl = (out.output == biber::OutputFile::Written).then(|| out.bbl.clone()).filter(|b| !b.is_empty());
             if got_bbl != want_bbl {
                 why.push(".bbl".to_string());
             }

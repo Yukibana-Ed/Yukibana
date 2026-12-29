@@ -1790,25 +1790,23 @@ pub type Annotations = BTreeMap<String, BTreeMap<String, BTreeMap<String, BTreeM
 #[allow(dead_code)]
 fn unused(_: ErrClass) {}
 
-/// `split(/\R/, $s, -1)`.
+/// `split(/\R/, $s, -1)` on a character string: `\R` is CR LF or one of
+/// LF, VT, FF, CR, NEL (U+0085), LS (U+2028), PS (U+2029).
 pub fn split_lines_r(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
-    let b = s.as_bytes();
     let mut start = 0;
-    let mut i = 0;
-    while i < b.len() {
-        let c = b[i];
-        if c == b'\r' {
-            out.push(&s[start..i]);
-            i += if i + 1 < b.len() && b[i + 1] == b'\n' { 2 } else { 1 };
-            start = i;
-        } else if c == b'\n' || c == 0x0b || c == 0x0c {
-            out.push(&s[start..i]);
-            i += 1;
-            start = i;
-        } else {
-            i += 1;
-        }
+    let mut it = s.char_indices().peekable();
+    while let Some((i, c)) = it.next() {
+        let len = match c {
+            '\r' if it.peek().is_some_and(|(_, n)| *n == '\n') => {
+                it.next();
+                2
+            }
+            '\n' | '\u{0B}' | '\u{0C}' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}' => c.len_utf8(),
+            _ => continue,
+        };
+        out.push(&s[start..i]);
+        start = i + len;
     }
     out.push(&s[start..]);
     out

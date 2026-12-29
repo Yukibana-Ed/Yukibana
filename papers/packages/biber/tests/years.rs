@@ -105,7 +105,7 @@ fn truncated_control_file_deletes_the_bbl() {
         let options = [("texlive_year".to_string(), year.to_string())];
         let out = run(&RunInput { bcf_name: "main.bcf", bcf: cut, options: &options }, &files, None);
         assert_eq!(out.exit, 2, "{year}");
-        assert!(out.bbl_deleted && !out.bbl_written, "{year}");
+        assert_eq!(out.output, biber::OutputFile::Deleted, "{year}");
         assert_eq!(warn_lines(&out.blg), vec!["ERROR - main.bcf is malformed, last biblatex run probably failed. Deleted main.bbl".to_string()], "{year}");
     }
 }

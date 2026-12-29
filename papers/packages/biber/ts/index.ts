@@ -1,6 +1,6 @@
 import { texLiveYear, type ControlFacts } from './bcf.ts';
 
-export { Biber, type BiberRun } from './biber.ts';
+export { Biber, type BiberOutput, type BiberRun } from './biber.ts';
 export { biblatexVersion, controlFacts, controlKey, texLiveYear, type ControlFacts, type DataSource } from './bcf.ts';
 
 /** The newest biber whose output this port reproduces byte for byte (TeX Live 2026's); the older ones are in
