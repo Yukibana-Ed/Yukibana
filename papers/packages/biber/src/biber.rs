@@ -157,9 +157,26 @@ impl<'a> Biber<'a> {
         self.blg.push_str(&format!("[0] Biber.pm:1> INFO - {}\n", msg));
     }
 
+    /// A message in the wording of the release being followed: before 2.19,
+    /// messages about an entry say "Entry 'key'" (or "in entry 'key'")
+    /// where later releases say "<entrytype> entry 'key'".
+    fn version_message<'m>(&self, msg: &'m str) -> std::borrow::Cow<'m, str> {
+        if self.version.behaviour().entrytype_in_messages {
+            return std::borrow::Cow::Borrowed(msg);
+        }
+        static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+        let re = RE.get_or_init(|| regex::Regex::new(r"^(?:(Datamodel: )[^\s']+|(Field '[^']*' in )?[a-z][a-z0-9_-]*) entry '").expect("regex"));
+        re.replace(msg, |c: &regex::Captures| match (c.get(1), c.get(2)) {
+            (Some(d), _) => format!("{}Entry '", d.as_str()),
+            (None, Some(f)) => format!("{}entry '", f.as_str()),
+            (None, None) => "Entry '".to_string(),
+        })
+    }
+
     /// `biber_warn`: record a warning (logged at the end), and on the
     /// entry when given.
     pub fn warn(&mut self, msg: &str, entry: Option<&mut Entry>) {
+        let msg = &*self.version_message(msg);
         if let Some(e) = entry {
             e.warnings.push(msg.to_string());
         }
@@ -168,6 +185,7 @@ impl<'a> Biber<'a> {
 
     /// `biber_warn` against an entry of the current section by key.
     pub fn warn_key(&mut self, msg: &str, key: &str) {
+        let msg = &*self.version_message(msg);
         let c = self.cur;
         if let Some(e) = self.sections[c].bibentry_mut(key) {
             e.warnings.push(msg.to_string());
@@ -183,6 +201,7 @@ impl<'a> Biber<'a> {
 
     /// `biber_error($msg, 1)`: log an ERROR and go on.
     pub fn error_nodie(&mut self, msg: &str) {
+        let msg = &*self.version_message(msg);
         self.blg.push_str(&format!("[0] Biber.pm:1> ERROR - {}\n", msg));
         self.errors += 1;
     }
@@ -349,7 +368,9 @@ impl<'a> Biber<'a> {
                 let sec = &mut self.sections[idx];
                 if key == "*" {
                     sec.allkeys = true;
-                    self.cfg.set_keyorder(&secnum, &key, order);
+                    if self.version.behaviour().allkeys_order {
+                        self.cfg.set_keyorder(&secnum, &key, order);
+                    }
                     if kc.nocite {
                         sec.allkeys_nocite = true;
                     }

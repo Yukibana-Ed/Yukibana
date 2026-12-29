@@ -184,8 +184,9 @@ impl Biber<'_> {
                 Some("field") => {
                     let mut f = LabelDateField { year: ld.clone(), ..Default::default() };
                     let mut ldey = None;
-                    if self.dm.field_is_datatype("date", ld) {
-                        let dt = ld.strip_suffix("date").unwrap_or(ld).to_string();
+                    let dt = ld.strip_suffix("date").unwrap_or(ld).to_string();
+                    let split = !self.version.behaviour().labeldate_needs_datesplit || be.truthy(&format!("{dt}datesplit"));
+                    if self.dm.field_is_datatype("date", ld) && split {
                         f.year = format!("{}year", dt);
                         ldey = Some(format!("{}endyear", dt));
                         f.month = Some(format!("{}month", dt));
@@ -1050,7 +1051,15 @@ impl Biber<'_> {
         // extradate
         if self.cfg.blx_flag(None, "labeldateparts", Some(&bee), Some(k)) && !skiplab {
             let mut contexthash = String::new();
-            for f in self.blx_list("extradatecontext", None) {
+            let context = if self.version.behaviour().extradate_context {
+                self.blx_list("extradatecontext", None)
+            } else {
+                if let Some(Value::Names(n)) = be.labelname_info.as_deref().and_then(|f| be.get(f)) {
+                    contexthash = self.getnamehash_u(k, n, dl);
+                }
+                Vec::new()
+            };
+            for f in context {
                 let mut fieldc = f.content.clone();
                 if fieldc.starts_with("label") && fieldc.len() > 5 {
                     fieldc = match fieldc.as_str() {

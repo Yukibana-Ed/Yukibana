@@ -70,6 +70,10 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
         lbuf.push_str(t);
         *curline += t.matches('\n').count() as i64;
     }
+    // Before 2.19 preambles, comments and macros are decoded too.
+    let meta = |v: &str| -> String {
+        if version.behaviour().decode_meta_entries { crate::recode::latex_decode(v, decodeset, version.behaviour().recode) } else { v.to_string() }
+    };
     for e in &first {
         at_line(&mut lbuf, &mut curline, e.line);
         match e.metatype {
@@ -85,8 +89,8 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
                 }
                 put(&mut lbuf, &mut curline, "}");
             }
-            MetaType::Preamble => put(&mut lbuf, &mut curline, &format!("@PREAMBLE{{\"{}\"}}", e.value.as_deref().unwrap_or(""))),
-            MetaType::Comment => put(&mut lbuf, &mut curline, &format!("@COMMENT{{{}}}", e.value.as_deref().unwrap_or(""))),
+            MetaType::Preamble => put(&mut lbuf, &mut curline, &format!("@PREAMBLE{{\"{}\"}}", meta(e.value.as_deref().unwrap_or("")))),
+            MetaType::Comment => put(&mut lbuf, &mut curline, &format!("@COMMENT{{{}}}", meta(e.value.as_deref().unwrap_or("")))),
             MetaType::MacroDef => {
                 put(&mut lbuf, &mut curline, "@STRING{");
                 let mut sep = "";
@@ -94,7 +98,7 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
                     if !sep.is_empty() {
                         at_line(&mut lbuf, &mut curline, e.field_line(f));
                     }
-                    put(&mut lbuf, &mut curline, &format!("{}{} = {{{}}}", sep, f, e.values.get(f).cloned().flatten().unwrap_or_default()));
+                    put(&mut lbuf, &mut curline, &format!("{}{} = {{{}}}", sep, f, meta(&e.values.get(f).cloned().flatten().unwrap_or_default())));
                     sep = ",";
                 }
                 put(&mut lbuf, &mut curline, "}");
@@ -878,7 +882,7 @@ impl Biber<'_> {
                 Ok(HandlerOut::Value(Value::List(items)))
             }
             ("list", _, _) => {
-                let items: Vec<String> = self.split_list_items(e, field, &value).into_iter().map(|x| utils::remove_outer(&x).1).collect();
+                let items: Vec<String> = self.split_list_items(e, field, &value).into_iter().map(|x| self.remove_outer(&x).1).collect();
                 for (i, x) in items.iter().enumerate() {
                     self.add_xdata_ref(be, field, x, Some(i));
                 }
@@ -1040,6 +1044,11 @@ impl Biber<'_> {
     /// The ISBN options of `_literal` (`isbn10`, `isbn13`, `isbn_normalise`):
     /// returns the value to store; warns about an invalid ISBN and returns it
     /// unchanged.
+    /// `remove_outer` as the release being followed has it.
+    fn remove_outer(&self, s: &str) -> (bool, String) {
+        if self.version.behaviour().remove_outer_balanced { utils::remove_outer(s) } else { utils::remove_outer_legacy(s) }
+    }
+
     pub fn isbn_options(&mut self, value: &str, key: &str) -> String {
         let Some(mut isbn) = crate::isbn::Isbn::new(value).filter(|i| i.is_valid()) else {
             self.warn(&format!("ISBN '{}' in entry '{}' is invalid - run biber with '--validate_datamodel' for details.", value, key), None);
@@ -1226,7 +1235,7 @@ impl Biber<'_> {
         for (np, v) in namec.iter_mut() {
             let truthy = !v.is_empty() && v != "0";
             if truthy {
-                let (stripped, sv) = utils::remove_outer(v);
+                let (stripped, sv) = self.remove_outer(v);
                 let mut part = v.clone();
                 if stripped {
                     static S: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
@@ -1291,7 +1300,7 @@ impl Biber<'_> {
         for np in &nps {
             match namec.get(np) {
                 Some(v) => {
-                    let (stripped, sv) = utils::remove_outer(v);
+                    let (stripped, sv) = self.remove_outer(v);
                     let mut part = sv.clone();
                     if stripped {
                         part = sv.split_whitespace().collect::<Vec<_>>().join("_");

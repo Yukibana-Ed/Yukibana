@@ -378,6 +378,18 @@ pub fn remove_outer(s: &str) -> (bool, String) {
     }
 }
 
+/// `remove_outer` before 2.19: refuses only strings with `}\s*{` in them,
+/// then strips a leading `{` and trailing `}` around at least one
+/// character, balanced or not. Returns whether it stripped, and the string.
+pub fn remove_outer_legacy(s: &str) -> (bool, String) {
+    static R: OnceLock<regex::Regex> = OnceLock::new();
+    let r = R.get_or_init(|| regex::Regex::new(r"\}\s*\{").expect("static"));
+    if !r.is_match(s) && s.len() > 2 && s.starts_with('{') && s.ends_with('}') {
+        return (true, s[1..s.len() - 1].to_string());
+    }
+    (false, s.to_string())
+}
+
 /// `has_outer`.
 pub fn has_outer(s: &str) -> bool {
     static R: OnceLock<regex::Regex> = OnceLock::new();

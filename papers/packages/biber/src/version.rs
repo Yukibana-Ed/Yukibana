@@ -229,6 +229,27 @@ pub struct Behaviour {
     /// Warnings are written to the .blg in NFC (2.20; before, as stored,
     /// NFD).
     pub warn_nfc: bool,
+    /// Messages about an entry name its entry type ("article entry 'key'",
+    /// 2.19); before, "Entry 'key'".
+    pub entrytype_in_messages: bool,
+    /// A labeldate date field counts only once split into parts (before
+    /// 2.19); so a `year`-only entry takes `labeldatesource` "year".
+    pub labeldate_needs_datesplit: bool,
+    /// Extradate tracks the fields of `extradatecontext` (2.19); before,
+    /// the labelname's hash only.
+    pub extradate_context: bool,
+    /// `\nocite{*}` has a cite order, so keys first cited after it sort in
+    /// bibliography order under `citeorder` (2.19).
+    pub allkeys_order: bool,
+    /// Set parents carry their `keywords` in the .bbl (2.19).
+    pub set_keywords: bool,
+    /// Outer braces of a name part or list item are removed only when they
+    /// enclose the whole value, balanced (2.19); before, whenever there is
+    /// no `}\s*{` inside.
+    pub remove_outer_balanced: bool,
+    /// `parse_decode` LaTeX-decodes `@PREAMBLE`, `@COMMENT` and `@STRING`
+    /// values too (before 2.19).
+    pub decode_meta_entries: bool,
 }
 
 /// Entries a datalist gets back after its filters.
@@ -275,6 +296,13 @@ pub const V2_24: Behaviour = Behaviour {
     xdata_list_item_at_target: false,
     xdata_resolve_once: true,
     warn_nfc: true,
+    entrytype_in_messages: true,
+    labeldate_needs_datesplit: false,
+    extradate_context: true,
+    allkeys_order: true,
+    set_keywords: true,
+    remove_outer_balanced: true,
+    decode_meta_entries: false,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -329,6 +357,13 @@ pub const V2_19: Behaviour = Behaviour {
 pub const V2_17: Behaviour = Behaviour {
     bcf_version: "3.8",
     recode: crate::recode::Recode { i_acute: false, ..V2_19.recode },
+    entrytype_in_messages: false,
+    labeldate_needs_datesplit: true,
+    extradate_context: false,
+    allkeys_order: false,
+    set_keywords: false,
+    remove_outer_balanced: false,
+    decode_meta_entries: true,
     ..V2_19
 };
 

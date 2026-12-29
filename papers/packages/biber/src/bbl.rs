@@ -147,7 +147,7 @@ impl Biber<'_> {
                     acc.push_str(&format!("      \\field{{{}}}{{{}}}\n", f, v));
                 }
             }
-            if let Some(k) = be.get_list("keywords") {
+            if let Some(k) = be.get_list("keywords").filter(|_| self.version.behaviour().set_keywords) {
                 acc.push_str(&format!("      \\keyw{{{}}}\n", k.join(",")));
             }
             acc.push_str("    \\endentry\n");
