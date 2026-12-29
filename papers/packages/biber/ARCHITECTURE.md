@@ -165,5 +165,23 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   it part way, so which XDATA warnings precede the error changes from run
   to run (biber 2.21 run three times on its `xdata` test logs 13, 13 and 23
   warnings): the harness's `xdata` case for 2021–2025 cannot match.
+* Diagnostics (`tests/diagnostics`, checked in order against biber 2.24):
+  `btparse/` follows the Text::BibTeX bundled with biber 2.24, which is an
+  earlier state of its 1.00 rewrite than the published source: a bare
+  `@comment` and an entry with a key but no fields are syntax errors.
+  Errors from splitting names and lists join the data source's parse
+  errors and are reported after them (so a parse error, which exits,
+  hides them). Messages quoting a Perl source location (`... at FILE line
+  N.`) use the oracle's path, `/opt/biber/2026/par-cache/inc/lib`; a real
+  installation's differs. Lax `utf8` input that Perl accepts but a Rust
+  string cannot hold (surrogates, code points beyond U+10FFFF) is read as
+  NUL bytes, which btparse replaces as it does the bytes Perl writes.
+  Not modelled: UTF-16/UTF-32 input encodings (unknown encoding); the
+  messages of the older Text::BibTeX 0.x in biber 2.16–2.21 (their parse
+  errors name biber's temporary file and differ in wording and recovery,
+  e.g. "substring 2, warning: empty substring"); after an error with
+  `--nodieonerror`, btparse's recovery is the published source's.
+  `ffi` does not expose `RunOutput::bbl_written` (an unknown encoding
+  stops biber before it opens the output).
 * Logs: `.blg` INFO lines are not biber's (timestamps, paths); only
   WARN/ERROR lines are meant to match.
