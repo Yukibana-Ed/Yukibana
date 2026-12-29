@@ -4,8 +4,9 @@ import type { BuildOutput } from './engine.ts';
 import type { FromLatexWorker, ToLatexWorker } from './latex-messages.ts';
 
 /** How a build that gave no output ended: a newer build took its place, or the engine cannot run here (its files are
- *  not there), and the caller builds another way. */
-export type NoBuild = 'superseded' | 'unavailable';
+ *  not there), or the document's bibliography is one our biber cannot make (its biblatex is of another TeX Live year,
+ *  or biber could not be loaded): in the last two cases the caller builds another way. */
+export type NoBuild = 'superseded' | 'unavailable' | 'unsupported';
 
 interface Pending {
     readonly id: number;
@@ -17,7 +18,8 @@ interface Pending {
 /** The LaTeX document kept built by our pdfTeX or LuaTeX, in a worker of its own (latex-worker.ts): a build after a
  *  change goes on from where the last one was still the same, and gives the same PDF as a build from nothing.
  *
- *  pdfLaTeX or LuaLaTeX, with BibTeX only. The worker starts with the first build, which downloads pdfTeX (about
+ *  pdfLaTeX, LuaLaTeX or XeLaTeX, with BibTeX or biber (packages/biber, fetched for the first document that loads
+ *  biblatex). The worker starts with the first build, which downloads pdfTeX (about
  *  1 MB), its format and TeX Live's file database; the first LuaLaTeX build downloads LuaTeX, its format and the
  *  database of TeX Live's fonts. */
 export class IncrementalTex {
@@ -81,7 +83,8 @@ export class IncrementalTex {
         this.#crashes = 0;
         const ok = m.ok && m.pdf !== null;
         const out: BuildOutput = { ok, pdf: ok ? m.pdf : null, synctex: ok ? m.synctex : null, log: m.log, ms: performance.now() - pending.t0, fetched: m.fetched };
-        if (m.settled) this.#end(out);
+        if (m.biberUnsupported !== null) this.#end('unsupported');
+        else if (m.settled) this.#end(out);
         else if (ok) pending.shown(out);
     }
 

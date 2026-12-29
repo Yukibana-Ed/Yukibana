@@ -3,7 +3,8 @@ import { syncTexMap, textMap } from '#lib/sourcemap.ts';
 import { parseSynctex } from '@yukibana/papers-tex';
 import { parseTexLog } from '#lib/texlog.ts';
 import { Bridge } from './bridge.ts';
-import { bibliographyTool, TexEngine, type BuildOutput } from './engine.ts';
+import { bibliographyTool } from '@yukibana/papers-tex';
+import { TexEngine, type BuildOutput } from './engine.ts';
 import { keepBuild, lastBuild } from './last-build.ts';
 import { IncrementalTex } from './incremental.ts';
 import { FORMAT_FILE, pdftexUrl } from '#lib/pdftex-assets.ts';
@@ -38,6 +39,8 @@ export class Frame {
     #shownBuilt = false;
     /** Whether the user wants builds to go on from where the last one was: the app says so. */
     #incrementalOn = false;
+    /** The document whose bibliography our biber cannot make (`NoBuild` unsupported): it is built by busytex. */
+    #biberRefused: string | null = null;
     #typst = new TypstEngine();
     /** The part of the build service that last failed to start, until a build works again. */
     #failure: ServiceFailure | null = null;
@@ -230,11 +233,13 @@ export class Frame {
         this.#timer = window.setTimeout(() => void this.#build(), delay);
     }
 
-    /** Whether the document is one our pdfTeX, LuaTeX or XeTeX keeps built: pdfLaTeX, LuaLaTeX or XeLaTeX, without
-     *  biber, while the user wants it and the engine could be loaded. */
+    /** Whether the document is one our pdfTeX, LuaTeX or XeTeX keeps built: pdfLaTeX, LuaLaTeX or XeLaTeX, with BibTeX,
+     *  biber or neither, while the user wants it and the engine could be loaded. A document whose biblatex our biber is
+     *  not paired with (its control file says so after a pass) is built by busytex until another document is opened. */
     #incrementally(): boolean {
         const flavor = this.#engineName;
         if (!this.#incrementalOn || (flavor !== 'pdflatex' && flavor !== 'lualatex' && flavor !== 'xelatex') || !this.#incremental.available(flavor)) return false;
+        if (this.#biberRefused === null || this.#biberRefused !== this.#root) return true;
         const sources: string[] = [];
         for (const c of this.#files.values()) if (typeof c === 'string') sources.push(c);
         return bibliographyTool(sources) !== 'biber';
@@ -263,7 +268,8 @@ export class Frame {
                 const flavor = this.#engineName === 'lualatex' || this.#engineName === 'xelatex' ? this.#engineName : 'pdflatex';
                 const out = await this.#incremental.build(files, root, flavor, pass => void this.#showPass(pass));
                 if (out === 'superseded') return;
-                if (out !== 'unavailable') {
+                if (out === 'unsupported') this.#biberRefused = root;
+                if (out !== 'unavailable' && out !== 'unsupported') {
                     if (out.failure !== undefined)
                         await this.#fail(
                             'tex-engine',

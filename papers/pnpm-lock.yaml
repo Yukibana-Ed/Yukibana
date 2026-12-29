@@ -747,6 +747,9 @@ importers:
 
   packages/project:
     dependencies:
+      '@yukibana/papers-tex':
+        specifier: 'catalog:'
+        version: link:../tex
       smol-toml:
         specifier: 'catalog:'
         version: 1.9.1

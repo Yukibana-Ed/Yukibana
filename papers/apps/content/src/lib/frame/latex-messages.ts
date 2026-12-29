@@ -39,6 +39,11 @@ export type FromLatexWorker =
           readonly ms: number;
           /** The TeX Live files fetched one at a time since the worker started, from TeX Live's root. */
           readonly fetched: readonly string[];
+          /** Milliseconds biber took for this build so far (0: what it reads had not changed). */
+          readonly biberMs: number;
+          /** Why the bibliography is not the one the document's biblatex asks for (`LatexResult.biberUnsupported`):
+           *  the document is to be built another way. */
+          readonly biberUnsupported: string | null;
       }
     /** Build `id` ended without a pass finishing: a file of TeX Live could not be fetched, or the engine broke. */
     | { readonly type: 'failed'; readonly id: number; readonly message: string };

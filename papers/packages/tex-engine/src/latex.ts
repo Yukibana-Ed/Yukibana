@@ -437,7 +437,10 @@ export class Latex {
      *  the control file is one this biber cannot make the bibliography of. */
     #biblatex(generated: Map<string, Uint8Array>, dir: string, bcf: Uint8Array): boolean {
         const module = this.#settings.biber;
-        if (module === undefined || module === null) return false;
+        if (module === undefined || module === null) {
+            this.#biberUnsupported = 'no biber';
+            return false;
+        }
         const text = decoder.decode(bcf);
         const facts = controlFacts(text);
         this.#biberUnsupported = unsupported(facts);
