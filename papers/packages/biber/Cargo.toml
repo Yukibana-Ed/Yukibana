@@ -1,0 +1,32 @@
+[package]
+name = "biber"
+version = "0.1.0"
+edition = "2024"
+license = "Artistic-2.0"
+publish = false
+description = "A port of biber (the biblatex backend) that runs natively and in WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "biber-rs"
+path = "src/bin/biber-rs.rs"
+
+[dependencies]
+roxmltree = "0.20"
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+unicode-general-category = "1"
+md-5 = "0.10"
+fancy-regex = "0.14"
+regex = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+opt-level = 1

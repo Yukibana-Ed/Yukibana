@@ -1,0 +1,200 @@
+//! Unicode helpers shared by the port: Perl-like case mapping, character
+//! classes and normalisation.
+//!
+//! Known gap: Rust's tables follow a newer Unicode version than the Perl that
+//! runs biber 2.24, and Perl's grapheme Extend/SpacingMark classes are
+//! approximated by the mark categories.
+
+use unicode_general_category::{get_general_category, GeneralCategory};
+use unicode_normalization::UnicodeNormalization;
+
+/// Perl `lc`.
+pub fn lc(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_ascii_lowercase()
+    } else {
+        s.to_lowercase()
+    }
+}
+
+/// Perl `uc`.
+pub fn uc(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_ascii_uppercase()
+    } else {
+        s.to_uppercase()
+    }
+}
+
+/// Perl `ucfirst`.
+pub fn ucfirst(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => {
+            let mut o: String = f.to_uppercase().collect();
+            o.push_str(c.as_str());
+            o
+        }
+        None => String::new(),
+    }
+}
+
+/// Perl `fc` (full case folding). Approximated by lowercasing plus the
+/// common full foldings that differ from lowercase.
+pub fn fc(s: &str) -> String {
+    if s.is_ascii() {
+        return s.to_ascii_lowercase();
+    }
+    let mut o = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            'ß' | 'ẞ' => o.push_str("ss"),
+            'ς' => o.push('σ'),
+            'ſ' => o.push('s'),
+            _ => o.extend(ch.to_lowercase()),
+        }
+    }
+    o
+}
+
+/// btparse BT_CASE_LOWER mapping.
+pub fn bt_lowercase(s: &str) -> String {
+    lc(s)
+}
+
+/// btparse BT_CASE_FOLD mapping.
+pub fn bt_casefold(s: &str) -> String {
+    fc(s)
+}
+
+/// bt_uni_islower: is the first character General_Category=Ll?
+pub fn bt_islower(s: &str) -> bool {
+    match s.chars().next() {
+        Some(c) if c.is_ascii() => c.is_ascii_lowercase(),
+        Some(c) => get_general_category(c) == GeneralCategory::LowercaseLetter,
+        None => false,
+    }
+}
+
+/// Is `c` a grapheme extender (Extend, SpacingMark or ZWJ)?
+pub fn is_grapheme_extend(c: char) -> bool {
+    if c.is_ascii() {
+        return false;
+    }
+    matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::EnclosingMark | GeneralCategory::SpacingMark)
+        || c == '\u{200D}'
+        || c == '\u{200C}'
+        || ('\u{1F3FB}'..='\u{1F3FF}').contains(&c)
+        || ('\u{E0020}'..='\u{E007F}').contains(&c)
+}
+
+/// bt_uni_grapheme_len: bytes of the character at the start of `b` plus any
+/// following extenders. `b` must start on a character boundary of valid UTF-8.
+pub fn bt_grapheme_len(b: &[u8]) -> usize {
+    let s = match std::str::from_utf8(b) {
+        Ok(s) => s,
+        Err(e) => std::str::from_utf8(&b[..e.valid_up_to()]).unwrap_or(""),
+    };
+    let mut it = s.char_indices();
+    let Some((_, first)) = it.next() else { return if b.is_empty() { 0 } else { 1 } };
+    let mut len = first.len_utf8();
+    for (i, c) in it {
+        if is_grapheme_extend(c) {
+            len = i + c.len_utf8();
+        } else {
+            break;
+        }
+    }
+    len
+}
+
+/// Unicode NFD.
+pub fn nfd(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_string()
+    } else {
+        s.nfd().collect()
+    }
+}
+
+/// Unicode NFC.
+pub fn nfc(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_string()
+    } else {
+        s.nfc().collect()
+    }
+}
+
+/// Unicode NFKD.
+pub fn nfkd(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_string()
+    } else {
+        s.nfkd().collect()
+    }
+}
+
+/// General category helpers used for Perl's \pL, \pM, \pN, \pP, \pS.
+pub fn is_letter(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphabetic();
+    }
+    matches!(
+        get_general_category(c),
+        GeneralCategory::UppercaseLetter | GeneralCategory::LowercaseLetter | GeneralCategory::TitlecaseLetter | GeneralCategory::ModifierLetter | GeneralCategory::OtherLetter
+    )
+}
+
+pub fn is_mark(c: char) -> bool {
+    !c.is_ascii() && matches!(get_general_category(c), GeneralCategory::NonspacingMark | GeneralCategory::EnclosingMark | GeneralCategory::SpacingMark)
+}
+
+pub fn is_punct(c: char) -> bool {
+    matches!(
+        get_general_category(c),
+        GeneralCategory::ConnectorPunctuation
+            | GeneralCategory::DashPunctuation
+            | GeneralCategory::OpenPunctuation
+            | GeneralCategory::ClosePunctuation
+            | GeneralCategory::InitialPunctuation
+            | GeneralCategory::FinalPunctuation
+            | GeneralCategory::OtherPunctuation
+    )
+}
+
+pub fn is_symbol(c: char) -> bool {
+    matches!(get_general_category(c), GeneralCategory::MathSymbol | GeneralCategory::CurrencySymbol | GeneralCategory::ModifierSymbol | GeneralCategory::OtherSymbol)
+}
+
+pub fn is_dash_punct(c: char) -> bool {
+    get_general_category(c) == GeneralCategory::DashPunctuation
+}
+
+/// Perl \w (Unicode word character).
+pub fn is_word(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric() || c == '_';
+    }
+    c.is_alphanumeric() || is_mark(c) || get_general_category(c) == GeneralCategory::ConnectorPunctuation
+}
+
+/// Perl \s (Unicode whitespace).
+pub fn is_space(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\x0b' | '\x0c' | '\r' | ' ' | '\u{85}' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}')
+}
+
+/// Perl \d (Unicode decimal digit).
+pub fn is_digit(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_digit();
+    }
+    get_general_category(c) == GeneralCategory::DecimalNumber
+}
+
+/// The extended grapheme cluster starting at byte `i` of `s` (Perl \X), as
+/// a byte length.
+pub fn grapheme_at(s: &str, i: usize) -> usize {
+    use unicode_segmentation::UnicodeSegmentation;
+    s[i..].graphemes(true).next().map(|g| g.len()).unwrap_or(0)
+}

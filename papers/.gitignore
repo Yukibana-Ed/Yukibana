@@ -26,3 +26,4 @@
 !/packages/compiler/tests/*.log
 # The LaTeX language server's Cargo builds.
 /packages/latex-lsp/target/
+/packages/biber/target/
