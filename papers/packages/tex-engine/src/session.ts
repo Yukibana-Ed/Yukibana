@@ -34,8 +34,6 @@ export class Session {
     /** Every snapshot kept, with whether it fits the current project. */
     readonly #kept = new Map<Snapshot, boolean>();
     #run: Run | null = null;
-    /** How many of the current run's snapshots are in `#kept`. */
-    #taken = 0;
     /** `held`, while `#kept` holds the same snapshots; null once that changed. */
     #held: number | null = null;
 
@@ -76,6 +74,8 @@ export class Session {
             if (fits && (from === null || s.cpu > from.cpu)) from = s;
         }
         this.#prune(from);
+        // The run before is not gone on with: it lets go of where it stands.
+        this.#run?.release();
         this.#run = new Run({
             machine: this.machine,
             job: this.job,
@@ -84,7 +84,6 @@ export class Session {
             ...(from === null ? {} : { from }),
             ...(this.#now === undefined ? {} : { now: this.#now }),
         });
-        this.#taken = 0;
         return { from: from?.cpu ?? 0, pages: from?.pages ?? 0 };
     }
 
@@ -99,9 +98,9 @@ export class Session {
     #collect(): void {
         const run = this.#run;
         if (run === null) return;
-        if (run.snapshots.length === this.#taken) return;
-        for (const s of run.snapshots.slice(this.#taken)) this.#kept.set(s, true);
-        this.#taken = run.snapshots.length;
+        const taken = run.take();
+        if (taken.length === 0) return;
+        for (const s of taken) this.#kept.set(s, true);
         this.#held = null;
     }
 

@@ -124,7 +124,7 @@ export class Run {
     readonly machine: Machine;
     readonly job: JobSettings;
     readonly project: Project;
-    /** The snapshots taken, in order. */
+    /** The snapshots taken, in order, but those `take` handed out: the run keeps no other. */
     readonly snapshots: Snapshot[] = [];
     /** The pages shipped out: the page's number and the engine time when it was out. */
     readonly pages: (readonly [page: number, cpu: number])[];
@@ -133,7 +133,12 @@ export class Run {
 
     readonly #every: number;
     readonly #now: () => number;
-    readonly #from: Snapshot | null;
+    /** The snapshot the run goes on from, until it has started: then the run no longer holds it (nor, through it, the
+     *  run it was taken from). */
+    #from: Snapshot | null;
+    /** The latest snapshot taken, else `#from`. */
+    #last: Snapshot | null;
+    #released = false;
     readonly #observations: Observation[];
     #files: Map<string, FileSeen>;
     #descriptors: Map<number, Descriptor>;
@@ -157,6 +162,7 @@ export class Run {
         this.#now = options.now ?? ((): number => performance.now());
         const from = options.from ?? null;
         this.#from = from;
+        this.#last = from;
         if (from === null) {
             this.#descriptors = new Map<number, Descriptor>([
                 [0, { kind: 'null' }],
@@ -193,9 +199,24 @@ export class Run {
         this.#host = this.#imports();
     }
 
-    /** The latest state of this run that can be gone on from: null before the first pause of a run from the start. */
+    /** The latest state of this run that can be gone on from: null before the first pause of a run from the start, once
+     *  the job ended, and after `release`. */
     get last(): Snapshot | null {
-        return this.snapshots.at(-1) ?? this.#from;
+        return this.#last;
+    }
+
+    /** The snapshots taken since the last call, in order; `snapshots` no longer has them, so that a snapshot the caller
+     *  lets go of is freed (`last` stays). */
+    take(): Snapshot[] {
+        return this.snapshots.splice(0);
+    }
+
+    /** Lets go of where the run stands, for a run that will not be gone on with: it holds no snapshot then (those
+     *  handed out by `take` are the caller's), and cannot `go` or `preview` again. */
+    release(): void {
+        this.#last = null;
+        this.#from = null;
+        this.#released = true;
     }
 
     /** Whether the job ended. */
@@ -219,6 +240,7 @@ export class Run {
      *  with another `go`, whatever used the machine in between. Precondition: not `done`. */
     go(limits: { readonly untilPage?: number; readonly deadline?: number } = {}): Stop {
         if (this.done) throw new Error('the job has ended');
+        if (this.#released) throw new Error('the run was released');
         this.#until = limits.untilPage ?? Infinity;
         this.#deadline = limits.deadline ?? Infinity;
         this.#stop = this.pages.some(([page]) => page >= this.#until);
@@ -237,6 +259,7 @@ export class Run {
                         paused = machine.exports.inc_main(this.job.args.length, argv);
                     } else {
                         machine.restore(this, this.#host, this.#from.memory);
+                        this.#from = null;
                         this.#clock = this.#now();
                         paused = this.#resume();
                     }
@@ -256,6 +279,8 @@ export class Run {
             if (!(e instanceof Exit)) throw e;
             this.#tock();
             this.exitCode = e.code;
+            // Nothing is gone on from an ended run: it holds no snapshot.
+            this.#last = null;
             return 'done';
         }
     }
@@ -296,7 +321,7 @@ export class Run {
             o.shared = Math.max(o.shared, o.length);
             outputs.set(path, { bytes: o.bytes, length: o.length });
         }
-        this.snapshots.push({
+        const snapshot: Snapshot = {
             run: this,
             memory: this.machine.capture(),
             cpu: this.#cpu,
@@ -307,7 +332,9 @@ export class Run {
             made: new Set(this.#made),
             files: new Map(this.#files),
             observations: this.#observations.length,
-        });
+        };
+        this.snapshots.push(snapshot);
+        this.#last = snapshot;
         this.#lastSnapshot = this.#cpu;
     }
 
