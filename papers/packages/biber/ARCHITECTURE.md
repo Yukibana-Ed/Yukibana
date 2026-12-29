@@ -104,7 +104,8 @@ tests and oracle.
   recursion, code blocks, `\G`, `\K`. Flags follow biber exactly: source
   map matches are `qr//` (only `/i`), `noinit`/`nolabel`/`nosort`/
   `nonamestring` take `/xms`, `nolabelwidthcount` none.
-* Collation: Unicode::Collate 1.31 with biber's tailorings, checked against
+* Collation: Unicode::Collate 1.31 with biber's tailorings and the
+  `overrideCJK` tables (pinyin, stroke, zhuyin, big5, gb2312, JIS, Korean), checked against
   Perl; `hangul_terminator` and `ignore_level2` are not supported.
 * Perl hash order: biber's output depends on hash order in a few places;
   the port picks one fixed order and says so where it does:

@@ -10,6 +10,9 @@
 use crate::fxhash::{HashMap, HashSet};
 use std::sync::OnceLock;
 
+mod cjk;
+use cjk::CjkTable;
+
 /// One collation element: the variable flag and four weights.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ce {
@@ -128,6 +131,8 @@ pub struct Collator {
     pub backwards_flag: u32,
     pub upper_before_lower: bool,
     pub katakana_before_hiragana: bool,
+    /// The locale's `overrideCJK` table, if any.
+    override_cjk: Option<CjkTable>,
 }
 
 /// Unicode::Collate::Locale's `_locale`: the tailoring a locale name selects.
@@ -215,6 +220,7 @@ struct LocaleDef {
     backwards: Option<u8>,
     upper_before_lower: bool,
     suppress: Vec<u32>,
+    override_cjk: Option<CjkTable>,
     entry: Vec<&'static str>,
 }
 
@@ -222,13 +228,14 @@ fn locale_def(file: &str) -> Option<LocaleDef> {
     let head = format!("@locale {}\n", file);
     let start = LOCALES_TXT.find(&head)? + head.len();
     let end = LOCALES_TXT[start..].find("@end\n").map(|e| start + e).unwrap_or(LOCALES_TXT.len());
-    let mut d = LocaleDef { backwards: None, upper_before_lower: false, suppress: Vec::new(), entry: Vec::new() };
+    let mut d = LocaleDef { backwards: None, upper_before_lower: false, suppress: Vec::new(), override_cjk: None, entry: Vec::new() };
     for line in LOCALES_TXT[start..end].lines() {
         if let Some(rest) = line.strip_prefix('@') {
             let (k, v) = rest.split_once(' ').unwrap_or((rest, ""));
             match k {
                 "backwards" => d.backwards = v.parse().ok(),
                 "upper_before_lower" => d.upper_before_lower = v == "1",
+                "overrideCJK" => d.override_cjk = CjkTable::from_module(v),
                 "suppress" => d.suppress = v.split_whitespace().filter_map(|h| u32::from_str_radix(h, 16).ok()).collect(),
                 _ => {}
             }
@@ -237,6 +244,17 @@ fn locale_def(file: &str) -> Option<LocaleDef> {
         }
     }
     Some(d)
+}
+
+/// `_isUIdeo($u, UCA 43)`: a CJK unified ideograph (the code points
+/// `_derivCE` gives a base of FB40 or FB80).
+fn is_uideo(code: u32) -> bool {
+    const COMPAT: [u8; 28] = [1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1];
+    let in_r = |a: u32, b: u32| a <= code && code <= b;
+    if in_r(0xFA0E, 0xFA29) {
+        return COMPAT[(code - 0xFA0E) as usize] == 1;
+    }
+    in_r(0x4E00, 0x9FFC) || in_r(0x3400, 0x4DBF) || in_r(0x20000, 0x2A6DD) || in_r(0x2A700, 0x2B734) || in_r(0x2B740, 0x2B81D) || in_r(0x2B820, 0x2CEA1) || in_r(0x2CEB0, 0x2EBE0) || in_r(0x30000, 0x3134A)
 }
 
 fn hex_array(s: &str) -> Vec<u32> {
@@ -277,6 +295,7 @@ impl Collator {
             backwards_flag: 0,
             upper_before_lower: false,
             katakana_before_hiragana: false,
+            override_cjk: None,
         };
         let mut entries: Vec<String> = Vec::new();
         if let Some(def) = locale_file(&accepted).and_then(locale_def) {
@@ -284,6 +303,7 @@ impl Collator {
                 c.backwards_flag = 1 << b;
             }
             c.upper_before_lower = def.upper_before_lower;
+            c.override_cjk = def.override_cjk;
             c.suppress = def.suppress.into_iter().collect();
             entries.extend(def.entry.into_iter().map(str::to_string));
         }
@@ -539,6 +559,12 @@ impl Collator {
                 }
             }
             return;
+        }
+        if let Some(t) = self.override_cjk.filter(|_| u.len() == 1 && is_uideo(code)) {
+            if let Some(ces) = cjk::override_ce(t, code) {
+                out.extend(ces.into_iter().map(|c| self.var_ce(c)));
+                return;
+            }
         }
         out.extend(Self::deriv_ce(code).iter().map(|c| self.var_ce(*c)));
     }

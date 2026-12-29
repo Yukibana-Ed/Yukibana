@@ -1261,7 +1261,7 @@ A656      ; [.2515.0020.0008]
 01FA      ; [.22FD.0020.0008][.0000.0024.0002]
 @end
 @locale ja
-@overrideCJK unsupported
+@overrideCJK JISX0208
 30A1      ; [.42DA.0020.000F.0002]
 30A2      ; [.42DA.0020.0011.0002]
 30A3      ; [.42DB.0020.000F.0002]
@@ -3287,7 +3287,7 @@ A676      ; [.24FC.0020.0004][.0000.002B.0004]
 0C94      ; [.2BCB.0020.0002][.FFF0.0000.0000]
 @end
 @locale ko
-@overrideCJK unsupported
+@overrideCJK Korean
 F967      ; [.417C.0021.0002.4E0D][.4200.0020.0002]
 FA70      ; [.417C.0032.0002.4E26][.41F9.0020.0002][.4265.0020.0002]
 F905      ; [.4175.0021.0002.4E32][.41FB.0020.0002][.4266.0020.0002]
@@ -5739,7 +5739,7 @@ A676      ; [.23EF.0020.0004]
 0055 0308 ; [.2217.0025.0008]
 @end
 @locale zh_big5
-@overrideCJK unsupported
+@overrideCJK Big5
 0101      ; [.1FA2.001C.0002]
 0061 0304 ; [.1FA2.001C.0002]
 0100      ; [.1FA2.001C.0008]
@@ -6680,7 +6680,7 @@ F908      ; [.9169.0020.0002]
 FACE      ; [.9169.0020.0002]
 @end
 @locale zh_gb
-@overrideCJK unsupported
+@overrideCJK GB2312
 0101      ; [.1FA2.001C.0002]
 0061 0304 ; [.1FA2.001C.0002]
 0100      ; [.1FA2.001C.0008]
@@ -7303,7 +7303,7 @@ F989      ; [.8627.0020.0002]
 2FA1C     ; [.8084.0020.0002]
 @end
 @locale zh_pin
-@overrideCJK unsupported
+@overrideCJK Pinyin
 0101      ; [.1FA2.001C.0002]
 0061 0304 ; [.1FA2.001C.0002]
 0100      ; [.1FA2.001C.0008]
@@ -8804,7 +8804,7 @@ F908      ; [.9336.0020.0002]
 FACE      ; [.9336.0020.0002]
 @end
 @locale zh_strk
-@overrideCJK unsupported
+@overrideCJK Stroke
 0101      ; [.1FA2.001C.0002]
 0061 0304 ; [.1FA2.001C.0002]
 0100      ; [.1FA2.001C.0008]
@@ -10389,7 +10389,7 @@ FA6C      ; [.AFBE.0020.0002]
 2F93C     ; [.D6F7.0020.0002]
 @end
 @locale zh_zhu
-@overrideCJK unsupported
+@overrideCJK Zhuyin
 02C9      ; [.0000.0199.0002]
 02CA      ; [.019A.0020.0002]
 02C7      ; [.019B.0020.0002]

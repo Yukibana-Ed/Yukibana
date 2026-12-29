@@ -7,6 +7,7 @@ ducet.bin: little-endian records, one per allkeys.txt line:
   u8 ncp, ncp x u32 code point, u8 nce, nce x (u8 variable, u16 w1, u16 w2, u16 w3, u16 w4)
 collate-locales.txt: per locale "@locale <name>", option lines "@<key> <value>",
   then the tailoring entry lines, then "@end".
+cjk/<Module>.txt: the __DATA__ of Unicode::Collate::CJK::<Module> (overrideCJK tables).
 """
 import os, re, struct, sys
 
@@ -48,8 +49,9 @@ for fn in sorted(os.listdir(ldir)):
     m = re.search(r'^\s*suppress\s*=>\s*\[([^\]]*)\]', t, re.M)
     if m:
         lines.append('@suppress ' + ' '.join('%X' % int(x, 0) for x in re.findall(r'0x[0-9A-Fa-f]+', m.group(1))))
-    if 'overrideCJK' in t:
-        lines.append('@overrideCJK unsupported')
+    m = re.search(r'overrideCJK\s*=>\s*\\&Unicode::Collate::CJK::(\w+)::', t)
+    if m:
+        lines.append('@overrideCJK ' + m.group(1))
     m = re.search(r"entry\s*=>\s*<<'ENTRY'[^\n]*\n(.*?)\nENTRY\n", t, re.S)
     if m:
         for l in m.group(1).split('\n'):
@@ -59,4 +61,10 @@ for fn in sorted(os.listdir(ldir)):
     lines.append('@end')
 with open(os.path.join(out, 'collate-locales.txt'), 'w', encoding='utf-8') as f:
     f.write('\n'.join(lines) + '\n')
+os.makedirs(os.path.join(out, 'cjk'), exist_ok=True)
+for fn in sorted(os.listdir(os.path.join(src, 'CJK'))):
+    t = open(os.path.join(src, 'CJK', fn), encoding='utf-8').read()
+    data = t.split('\n__DATA__\n', 1)[1].split('\n__END__\n', 1)[0]
+    with open(os.path.join(out, 'cjk', fn[:-3] + '.txt'), 'w', encoding='utf-8') as f:
+        f.write(data.rstrip('\n') + '\n')
 print(n, 'ducet records')
