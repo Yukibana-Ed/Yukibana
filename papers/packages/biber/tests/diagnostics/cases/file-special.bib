@@ -1,0 +1,17 @@
+@comment{ this is a comment with @book{inside, title={x}} }
+@comment this is free text
+@Comment(parenthesised)
+@preamble{ "\newcommand{\foo}{bar}" }
+@preamble{ "unbalanced \{" # "x" }
+@string{ jan = "Janvier" }
+@string{ foo = "Foo" # bar }
+@string{ bar = {Bar} }
+@string( baz = "Baz" )
+@STRING{ foo = "Redefined" }
+@string{ 1bad = "x" }
+@book{a, author={A. Alpha}, title=foo # " and " # baz, year=2001, month=jan}
+@book{b, author={B. Beta}, title={Two}, year=2002, month=feb}
+@book{c, author={C. Gamma}, title={Three}, year=2003, month={March}}
+@book{d, author={D. Delta}, title={Four}, year=2004, month="sept"}
+@book{e, author={E. Eps}, title={Five}, year=2005, month=13}
+@book{f, author={F. Phi}, title={Six}, year=2005, month={Jan.}}

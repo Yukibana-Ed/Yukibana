@@ -1,0 +1,1 @@
+ERROR - BibTeX subsystem: test.bib, line 1, syntax error: found "@book", expected end of entry ("}" or ")") (skipping to next "@")

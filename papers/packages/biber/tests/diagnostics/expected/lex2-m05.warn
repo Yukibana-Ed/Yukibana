@@ -1,0 +1,2 @@
+WARN - BibTeX subsystem: test.bib, line 1, warning: entry started with "(", but ends with "}"
+WARN - BibTeX subsystem: test.bib, line 2, warning: entry started with "{", but ends with ")"

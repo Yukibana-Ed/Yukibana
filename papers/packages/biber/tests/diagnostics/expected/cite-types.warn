@@ -1,0 +1,13 @@
+WARN - webpage entry 'b' (test.bib): Invalid format '2020-13-45' of date field 'urldate' - ignoring
+WARN - book entry 'c' (test.bib): Invalid format '2003-02-30' of date field 'date' - ignoring
+WARN - book entry 'd' (test.bib): Invalid format 'circa 2004' of date field 'date' - ignoring
+WARN - legacy year field '2005a' in entry 'e' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'in press' in entry 'f' is not an integer - this will probably not sort properly.
+WARN - book entry 'g' (test.bib): Invalid format 'bad' of date field 'origdate' - ignoring
+WARN - Possible typo (case mismatch) between citation and datasource keys: 'A' and 'a' in file 'test.bib'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'x1'
+WARN - I didn't find a database entry for 'missing' (section 0)
+WARN - I didn't find a database entry for 'A' (section 0)
+WARN - I didn't find a database entry for 'Smith2020' (section 0)
+WARN - I didn't find a database entry for 'smith2020' (section 0)
+WARN - I didn't find a database entry for 'dup' (section 0)

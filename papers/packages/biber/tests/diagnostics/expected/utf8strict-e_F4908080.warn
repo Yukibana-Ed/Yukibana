@@ -1,0 +1,1 @@
+ERROR - Data file 'test.bib' cannot be read in encoding 'UTF-8': UTF-8 "\xF4\x90\x80\x80" does not map to Unicode at /opt/biber/2026/par-cache/inc/lib/Biber/Utils.pm line 189.
