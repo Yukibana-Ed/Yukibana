@@ -112,6 +112,7 @@ pub enum Normalization {
 }
 
 /// A collator: DUCET plus a locale tailoring and options.
+#[derive(Clone)]
 pub struct Collator {
     tail_single: HashMap<u32, Vec<Ce>>,
     tail_multi: HashMap<Vec<u32>, Vec<Ce>>,

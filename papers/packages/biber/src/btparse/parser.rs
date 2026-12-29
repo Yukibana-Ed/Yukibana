@@ -13,7 +13,7 @@ const MAX_BAD_TEXT: usize = 200;
 ///
 /// biber uses one global table for a whole run (Text::BibTeX's default), so
 /// definitions persist across files.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Macros {
     map: HashMap<String, Option<String>>,
 }
