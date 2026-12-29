@@ -31,7 +31,18 @@ bbl::bbl_text ──run::encode_output (NFC, output encoding, perlqq)──▶ R
 `run::run` is the whole pipeline; `bin/biber-rs.rs` is biber's command line
 over it; `session::Session` keeps parsed `.bib` files between runs (keyed
 by content hash and the options the parse reads), and `ffi` exposes a
-session through a small C ABI for wasm.
+session through a small C ABI for wasm (`biber_set_file`, `biber_remove_file`,
+`biber_set_option`, `biber_run`, `biber_bbl`, `biber_blg`).
+
+`ts/` is the npm package `@yukibana/papers-biber`: `Biber` keeps one Session
+over the wasm module; `controlFacts` reads a .bcf's biblatex version and data
+sources; `controlKey` is the .bcf with what biber ignores dropped (repeated
+plain citekeys in a section; nocite taken off a key that a later \cite cites;
+`*`, set members and order numbers kept), so Papers' tex-engine
+(`packages/tex-engine/src/latex.ts`, `#biblatex`) reruns biber between
+incremental passes only when that key or a data source changed. Papers runs
+it only for documents whose .bcf says TeX Live 2026 (`BIBER_YEARS`);
+others build with busytex as before.
 
 ## Module map and owner areas
 
@@ -51,7 +62,7 @@ list).
 | **labels** | `labelalpha.rs`, `process.rs` (extra* fields) | `_genlabel`, label templates, v/l disambiguation caches, `extraalpha`, `extradate`, `extraname`, `extratitle` |
 | **sorting** | `sort.rs`, `collate/`, `locales.rs` | sort templates, `_namestring`/`_liststring`, Unicode::Collate port with locale tailorings, sortinit; `translit.rs` (Lingua::Translit tables); `gcstring.rs` (Unicode::GCString clusters, sombok/Unicode 8) |
 | **output** | `bbl.rs`, `recode.rs` (encode) | `.bbl` writer, `output_safechars`, other formats (`--output-format=bibtex/dot/biblatexml`, tool mode: not ported) |
-| **incremental/perf/wasm** | `session.rs`, `ffi.rs`, `fxhash.rs`, `regex.rs` | caching more than the parse, wasm size and speed |
+| **incremental/perf/wasm** | `session.rs`, `ffi.rs`, `fxhash.rs`, `regex.rs` | caching more than the parse, wasm size and speed; `ts/` and Papers' integration (tex-engine, apps/content, cli) |
 
 Cross-area changes are fine; keep each commit to one area where possible
 and rerun the whole comparison before pushing.
@@ -101,6 +112,9 @@ tests and oracle.
   other than bbl, config files, `--validate-datamodel`, ISBN
   normalisation/validation,
   remote data sources, `--output-directory`.
+* Papers: incremental builds use this biber only for TeX Live 2026 .bcf
+  files with local bibtex data sources (no globs); other years, remote or
+  biblatexml sources fall back to busytex.
 * Regex: user patterns (source maps, `no*` options, separators) run on
   fancy-regex after a syntax translation (`regex.rs`). Not supported:
   recursion, code blocks, `\G`, `\K`. Flags follow biber exactly: source
