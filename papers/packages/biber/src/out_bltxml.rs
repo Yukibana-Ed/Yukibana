@@ -1,0 +1,499 @@
+//! Biber::Output::biblatexml: tool mode's biblatexml output, written the
+//! way XML::Writer (data mode, namespaces) writes it.
+
+use crate::biber::Biber;
+use crate::entry::{Entry, Name, Value};
+use crate::tool::TOOL_SECTION;
+use crate::unicode::{lc, nfc};
+
+/// XML::Writer in data mode: elements with only elements or only text,
+/// indented by depth.
+struct XmlWriter {
+    out: String,
+    indent: String,
+    level: usize,
+    has_heading: bool,
+    has_data: bool,
+    has_element: bool,
+    stack: Vec<(String, bool, bool)>,
+}
+
+fn escape_attr(v: &str) -> String {
+    v.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\n', "&#10;").replace('\r', "&#13;").replace('\t', "&#9;")
+}
+
+fn escape_text(v: &str) -> String {
+    v.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+impl XmlWriter {
+    fn new(indent: usize) -> Self {
+        XmlWriter { out: String::new(), indent: " ".repeat(indent), level: 0, has_heading: false, has_data: false, has_element: false, stack: Vec::new() }
+    }
+
+    fn heading(&mut self, s: &str) {
+        self.out.push_str(s);
+        self.out.push('\n');
+        self.has_heading = true;
+    }
+
+    fn newline(&mut self) {
+        if self.has_heading || self.level > 0 {
+            self.out.push('\n');
+            self.out.push_str(&self.indent.repeat(self.level));
+        }
+    }
+
+    fn attrs(&mut self, attrs: &[(&str, String)]) {
+        for (k, v) in attrs {
+            self.out.push_str(&format!(" {}=\"{}\"", k, escape_attr(v)));
+        }
+    }
+
+    fn start(&mut self, name: &str, attrs: &[(&str, String)]) {
+        self.newline();
+        self.level += 1;
+        self.out.push('<');
+        self.out.push_str(name);
+        self.attrs(attrs);
+        self.out.push('>');
+        self.stack.push((name.to_string(), self.has_data, true));
+        self.has_data = false;
+        self.has_element = false;
+    }
+
+    fn empty(&mut self, name: &str, attrs: &[(&str, String)]) {
+        self.newline();
+        self.out.push('<');
+        self.out.push_str(name);
+        self.attrs(attrs);
+        self.out.push_str(" />");
+        self.has_element = true;
+    }
+
+    fn end(&mut self) {
+        let (name, hd, he) = self.stack.pop().unwrap_or_default();
+        self.level -= 1;
+        if self.has_element {
+            self.out.push('\n');
+            self.out.push_str(&self.indent.repeat(self.level));
+        }
+        self.out.push_str(&format!("</{}>", name));
+        self.has_data = hd;
+        self.has_element = he;
+    }
+
+    fn chars(&mut self, s: &str) {
+        self.out.push_str(&escape_text(s));
+        self.has_data = true;
+    }
+
+    fn data(&mut self, name: &str, s: &str, attrs: &[(&str, String)]) {
+        self.start(name, attrs);
+        self.chars(s);
+        self.end();
+    }
+}
+
+/// `date_monthday`: two digits, or nothing for an empty or zero value.
+fn date_monthday(v: Option<&str>) -> Option<String> {
+    let v = v.filter(|s| !s.is_empty() && *s != "0")?;
+    Some(format!("{:02}", crate::utils::perl_num(v) as i64))
+}
+
+fn yeardivision_num(s: &str) -> Option<&'static str> {
+    Some(match s {
+        "spring" => "21",
+        "summer" => "22",
+        "autumn" => "23",
+        "winter" => "24",
+        "springN" => "25",
+        "summerN" => "26",
+        "autumnN" => "27",
+        "winterN" => "28",
+        "springS" => "29",
+        "summerS" => "30",
+        "autumnS" => "31",
+        "WinterS" => "32",
+        "Q1" => "33",
+        "Q2" => "34",
+        "Q3" => "35",
+        "Q4" => "36",
+        "QD1" => "37",
+        "QD2" => "38",
+        "QD3" => "39",
+        "S1" => "40",
+        "S2" => "41",
+        _ => return None,
+    })
+}
+
+impl Biber<'_> {
+    /// The biblatexml output of tool mode: every entry of the tool section,
+    /// in citekey order, as XML::Writer writes it. Empty when there is no
+    /// tool section.
+    pub fn biblatexml_text(&mut self) -> String {
+        let Some(si) = self.sections.iter().position(|s| s.number == TOOL_SECTION) else { return String::new() };
+        let dsn = self.sections[si].datasources.as_ref().and_then(|d| d.first()).map(|d| d.name.clone()).unwrap_or_default();
+        static EXT: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+        let schema = EXT.get_or_init(|| regex::Regex::new(r"\.(?:bbl|bblxml|bib|bltxml)$").expect("static")).replace(&dsn, ".rng").into_owned();
+        let indent: usize = self.cfg.gets("output_indent").chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0);
+        let mut w = XmlWriter::new(indent);
+        w.heading("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        w.heading(&format!("<?xml-model href=\"{}\" type=\"application/xml\" schematypens=\"http://relaxng.org/ns/structure/1.0\"?>", schema));
+        w.heading("<!-- Auto-generated by Biber::Output::biblatexml -->");
+        w.start("bltx:entries", &[("xmlns:bltx", crate::bltxml_dom::BLTX_NS.to_string())]);
+        let keys: Vec<String> = self.sections[si].get_citekeys().to_vec();
+        for k in &keys {
+            let Some(be) = self.sections[si].bibentry(k).cloned() else {
+                self.error_nodie(&format!("Cannot find entry with key '{}' to output", k));
+                continue;
+            };
+            self.bltxml_entry(&mut w, be, si);
+        }
+        w.end();
+        w.out.push('\n');
+        w.out
+    }
+
+    fn bltxml_entry(&mut self, w: &mut XmlWriter, mut be: Entry, si: usize) {
+        let secnum = TOOL_SECTION;
+        let key = be.citekey().to_string();
+        let bee = be.entrytype().to_string();
+        let resolve = self.cfg.flag("output_resolve_xdata");
+        let resolved = |be: &Entry, f: &str, pos: Option<usize>| -> bool {
+            for x in &be.xdatarefs {
+                if x.reffield == f {
+                    match pos {
+                        Some(p) if p > 0 => {
+                            if x.refposition == p {
+                                return x.resolved;
+                            }
+                        }
+                        _ => return x.resolved,
+                    }
+                }
+            }
+            false
+        };
+        let check = |be: &Entry, f: &str, pos: Option<usize>| !resolve || !resolved(be, f, pos);
+        w.start("bltx:entry", &[("id", nfc(&key)), ("entrytype", nfc(&bee))]);
+        let mut ids: Vec<String> = self.sections[si].citekey_alias.iter().filter(|(_, v)| **v == key).map(|(a, _)| a.clone()).collect();
+        ids.sort();
+        if !ids.is_empty() {
+            w.start("bltx:ids", &[]);
+            w.start("bltx:list", &[]);
+            for id in &ids {
+                w.data("bltx:item", &nfc(id), &[]);
+            }
+            w.end();
+            w.end();
+        }
+        if !resolve {
+            if let Some(Value::List(xd)) = be.get("xdata") {
+                if !xd.is_empty() {
+                    w.start("bltx:xdata", &[]);
+                    w.start("bltx:list", &[]);
+                    for x in xd {
+                        w.data("bltx:item", &nfc(x), &[]);
+                    }
+                    w.end();
+                    w.end();
+                }
+            }
+        }
+        if !self.cfg.flag("output_resolve_crossrefs") && be.truthy("crossref") {
+            w.data("bltx:crossref", &nfc(be.get_str("crossref")), &[]);
+        }
+        let mut eopts = self.cfg.blx_entry_options(secnum, &key);
+        eopts.sort();
+        let eo: Vec<String> = eopts.iter().map(|o| format!("{}={}", o, self.cfg.blx_str(Some(secnum), o, None, Some(&key)))).collect();
+        if !eo.is_empty() {
+            w.data("bltx:options", &nfc(&eo.join(",")), &[]);
+        }
+        let out_opts = |scope: &str| -> Vec<String> {
+            let mut v: Vec<String> = self.cfg.scopes.scopeopt.get(scope).map(|m| m.iter().filter(|(_, s)| s.backendout).map(|(k, _)| k.clone()).collect()).unwrap_or_default();
+            v.sort();
+            v
+        };
+        let nlopts = out_opts("NAMELIST");
+        let nopts = out_opts("NAME");
+        for nf in self.dm.get_fields_of_type("list", &["name"], None) {
+            match be.get(&nf) {
+                Some(Value::Names(names)) => {
+                    if check(&be, &nf, None) {
+                        if let Some(x) = &names.xdata {
+                            w.empty("bltx:names", &[("xdata", nfc(&self.xdatarefout(x, true)))]);
+                            continue;
+                        }
+                    }
+                    let mut attrs: Vec<(&str, String)> = vec![("type", nf.clone())];
+                    if names.morenames {
+                        attrs.push(("morenames", "1".into()));
+                    }
+                    for o in &nlopts {
+                        if let Some(v) = names.options.get(o) {
+                            attrs.push((o.as_str(), self.cfg.map_boolean_tostring(o, v)));
+                        }
+                    }
+                    w.start("bltx:names", &attrs);
+                    for (i, n) in names.names.iter().enumerate() {
+                        if check(&be, &nf, Some(i + 1)) {
+                            if let Some(x) = &n.xdata {
+                                w.empty("bltx:name", &[("xdata", nfc(&self.xdatarefout(x, true)))]);
+                                continue;
+                            }
+                        }
+                        self.name_to_bltxml(w, n, &nopts);
+                    }
+                    w.end();
+                }
+                Some(Value::Str(s)) if !s.is_empty() && s != "0" => {
+                    if let Some(x) = self.xdatarefcheck(s, true) {
+                        w.empty("bltx:names", &[("xdata", nfc(&x))]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let others = self.cfg.gets("others_string").to_string();
+        for lf in self.dm.get_fields_of_fieldtype("list") {
+            if self.dm.field_is_datatype("name", &lf) {
+                continue;
+            }
+            let Some(Value::List(l)) = be.get(&lf) else { continue };
+            let mut l = l.clone();
+            let mut attrs: Vec<(&str, String)> = Vec::new();
+            if l.last().is_some_and(|x| lc(x) == others) {
+                attrs.push(("morelist", "1".into()));
+                l.pop();
+            }
+            w.start(&format!("bltx:{}", lf), &attrs);
+            w.start("bltx:list", &[]);
+            for (i, f) in l.iter().enumerate() {
+                if check(&be, &lf, Some(i + 1)) {
+                    if let Some(x) = self.xdatarefcheck(f, true) {
+                        w.empty("bltx:item", &[("xdata", nfc(&x))]);
+                        continue;
+                    }
+                }
+                w.data("bltx:item", &nfc(f), &[]);
+            }
+            w.end();
+            w.end();
+        }
+        for f in self.dm.get_fields_of_type("field", &["entrykey", "key", "literal", "code", "integer", "verbatim", "uri"], None) {
+            let val = be.get(&f).and_then(Value::as_str).map(str::to_string);
+            if check(&be, &f, None) {
+                if let Some(x) = val.as_deref().and_then(|v| self.xdatarefcheck(v, true)) {
+                    w.empty(&format!("bltx:{}", f), &[("xdata", nfc(&x))]);
+                    continue;
+                }
+            }
+            let has = val.as_deref().is_some_and(|v| !v.is_empty()) || (self.dm.field_is_nullok(&f) && be.exists(&f));
+            if has {
+                if self.dm.get_fieldformat(&f) == Some("xsv") || f == "crossref" {
+                    continue;
+                }
+                w.data(&format!("bltx:{}", f), &nfc(val.as_deref().unwrap_or("")), &[]);
+            }
+        }
+        for rf in self.dm.get_fields_of_datatype(&["range"]) {
+            match be.get(&rf) {
+                Some(Value::Str(s)) if !s.is_empty() && s != "0" => {
+                    if check(&be, &rf, None) {
+                        if let Some(x) = self.xdatarefcheck(s, true) {
+                            w.empty(&format!("bltx:{}", rf), &[("xdata", nfc(&x))]);
+                        }
+                    }
+                }
+                Some(Value::Range(r)) => {
+                    w.start(&format!("bltx:{}", rf), &[]);
+                    w.start("bltx:list", &[]);
+                    for (s, e) in r {
+                        w.start("bltx:item", &[]);
+                        match e {
+                            Some(e) => {
+                                w.data("bltx:start", &nfc(s), &[]);
+                                w.data("bltx:end", &nfc(e), &[]);
+                            }
+                            None => w.chars(&nfc(s)),
+                        }
+                        w.end();
+                    }
+                    w.end();
+                    w.end();
+                }
+                _ => {}
+            }
+        }
+        for df in self.dm.get_fields_of_datatype(&["date"]) {
+            let Some(d) = df.strip_suffix("date").map(str::to_string) else { continue };
+            let f = |s: &str| format!("{}{}", d, s);
+            let gs = |be: &Entry, s: &str| be.get(&f(s)).and_then(Value::as_str).map(str::to_string);
+            let Some(mut sf) = gs(&be, "year").filter(|s| !s.is_empty() && s != "0") else { continue };
+            let attrs: Vec<(&str, String)> = if d.is_empty() { Vec::new() } else { vec![("type", d.clone())] };
+            w.start("bltx:date", &attrs);
+            let unc = be.truthy(&f("dateuncertain"));
+            let apx = be.truthy(&f("dateapproximate"));
+            if unc && apx {
+                sf.push('%');
+            } else {
+                if unc {
+                    sf.push('?');
+                }
+                if apx {
+                    sf.push('~');
+                }
+            }
+            if be.truthy(&f("dateunknown")) {
+                sf = "unknown".into();
+            }
+            let (mut oy, mut om, mut oem, mut od): (Option<String>, Option<String>, Option<String>, Option<String>) = (None, None, None, None);
+            if let Some(u) = gs(&be, "dateunspecified").filter(|s| !s.is_empty() && s != "0") {
+                let y = gs(&be, "year").unwrap_or_default();
+                let digits = y.chars().all(|c| c.is_ascii_digit());
+                match u.as_str() {
+                    "yearindecade" => {
+                        oy = Some(if digits && y.len() >= 2 { format!("{}X", &y[..y.len() - 1]) } else { "X".into() });
+                        be.del_field(&f("endyear"));
+                    }
+                    "yearincentury" => {
+                        oy = Some(if digits && y.len() >= 3 { format!("{}XX", &y[..y.len() - 2]) } else { "XX".into() });
+                        be.del_field(&f("endyear"));
+                    }
+                    "monthinyear" => {
+                        om = Some("XX".into());
+                        be.del_field(&f("endyear"));
+                        be.del_field(&f("endmonth"));
+                    }
+                    "dayinmonth" => {
+                        od = Some("XX".into());
+                        for p in ["endyear", "endmonth", "endday"] {
+                            be.del_field(&f(p));
+                        }
+                    }
+                    "dayinyear" => {
+                        om = Some("XX".into());
+                        od = Some("XX".into());
+                        for p in ["endyear", "endmonth", "endday"] {
+                            be.del_field(&f(p));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(s) = gs(&be, "yeardivision").filter(|s| !s.is_empty() && s != "0") {
+                om = yeardivision_num(&s).map(str::to_string);
+            }
+            if let Some(s) = gs(&be, "endyeardivision").filter(|s| !s.is_empty() && s != "0") {
+                oem = yeardivision_num(&s).map(str::to_string);
+            }
+            let sf = oy.filter(|s| !s.is_empty() && s != "0").unwrap_or(sf);
+            let pick = |o: &Option<String>, be: &Entry, p: &str| o.clone().filter(|s| !s.is_empty() && s != "0").or_else(|| gs(be, p));
+            let start: Vec<String> = [Some(sf), date_monthday(pick(&om, &be, "month").as_deref()), date_monthday(pick(&od, &be, "day").as_deref())]
+                .into_iter()
+                .flatten()
+                .filter(|s| !s.is_empty() && s != "0")
+                .collect();
+            let end: Vec<String> = [gs(&be, "endyear"), date_monthday(pick(&oem, &be, "endmonth").as_deref()), date_monthday(gs(&be, "endday").as_deref())].into_iter().flatten().collect();
+            let time = |be: &Entry, pre: &str| -> String {
+                let h = gs(be, &format!("{}hour", pre)).filter(|s| !s.is_empty() && s != "0");
+                let Some(h) = h else { return String::new() };
+                let n = |s: Option<String>| crate::utils::perl_num(&s.unwrap_or_default()) as i64;
+                format!("T{:02}:{:02}:{:02}", n(Some(h)), n(gs(be, &format!("{}minute", pre))), n(gs(be, &format!("{}second", pre))))
+            };
+            let tz = |be: &Entry, pre: &str| -> String {
+                static TZ: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+                match gs(be, &format!("{}timezone", pre)).filter(|s| !s.is_empty() && s != "0") {
+                    Some(z) => TZ.get_or_init(|| regex::Regex::new(r"\\bibtzminsep\s+").expect("static")).replace(&z, ":").into_owned(),
+                    None => String::new(),
+                }
+            };
+            if !end.is_empty() {
+                let s = nfc(&format!("{}{}{}", start.join("-"), time(&be, ""), tz(&be, "")));
+                let e = nfc(&format!("{}{}{}", end.join("-"), time(&be, "end"), tz(&be, "end")));
+                w.data("bltx:start", &s, &[]);
+                w.data("bltx:end", &e, &[]);
+            } else {
+                w.chars(&nfc(&start.join("-")));
+                let t = time(&be, "");
+                if !t.is_empty() {
+                    w.chars(&nfc(&t));
+                }
+                let z = tz(&be, "");
+                if !z.is_empty() {
+                    w.chars(&nfc(&z));
+                }
+            }
+            w.end();
+        }
+        let scopes = ["field", "item", "part"];
+        for scope in scopes {
+            let Some(fields) = self.annotations.get(scope).and_then(|m| m.get(&key)).cloned() else { continue };
+            for (field, names) in &fields {
+                for (name, counts) in names {
+                    for (count, parts) in counts {
+                        for (part, (v, lit)) in parts {
+                            let mut attrs: Vec<(&str, String)> = vec![("field", field.clone()), ("name", name.clone())];
+                            if scope != "field" {
+                                attrs.push(("item", count.clone()));
+                            }
+                            if scope == "part" {
+                                attrs.push(("part", part.clone()));
+                            }
+                            attrs.push(("literal", lit.clone()));
+                            w.data("bltx:annotation", v, &attrs);
+                        }
+                    }
+                }
+            }
+        }
+        w.end();
+    }
+
+    /// `name_to_biblatexml`.
+    fn name_to_bltxml(&self, w: &mut XmlWriter, n: &Name, nopts: &[String]) {
+        let mut attrs: Vec<(&str, String)> = Vec::new();
+        for o in nopts {
+            if let Some(v) = n.options.get(o) {
+                attrs.push((o.as_str(), self.cfg.map_boolean_tostring(o, v)));
+            }
+        }
+        if let Some(g) = n.gender.as_ref().filter(|g| !g.is_empty() && *g != "0") {
+            attrs.push(("gender", g.clone()));
+        }
+        w.start("bltx:name", &attrs);
+        for np in self.dm.get_constant_value("nameparts") {
+            let v = n.namepart(&np);
+            if v.is_empty() || v == "0" {
+                continue;
+            }
+            let inits = n.initials(&np);
+            let mut parts: Vec<&str> = v.split(|c: char| c.is_whitespace() || c == '~').collect();
+            while parts.len() > 1 && parts.last().is_some_and(|p| p.is_empty()) {
+                parts.pop();
+            }
+            if parts.len() > 1 {
+                w.start("bltx:namepart", &[("type", np.clone())]);
+                for (i, p) in parts.iter().enumerate() {
+                    match inits.get(i).filter(|s| !s.is_empty() && *s != "0") {
+                        Some(init) => w.start("bltx:namepart", &[("initial", init.clone())]),
+                        None => w.start("bltx:namepart", &[]),
+                    }
+                    w.chars(&nfc(p));
+                    w.end();
+                }
+                w.end();
+            } else {
+                match inits.first().filter(|s| !s.is_empty() && *s != "0") {
+                    Some(init) => w.start("bltx:namepart", &[("type", np.clone()), ("initial", init.clone())]),
+                    None => w.start("bltx:namepart", &[]),
+                }
+                w.chars(&nfc(parts[0]));
+                w.end();
+            }
+        }
+        w.end();
+    }
+}

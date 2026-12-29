@@ -1591,12 +1591,12 @@ fn split_initials_source(part: &str) -> Vec<String> {
 /// The `$MAPLOOP` value of a source map loop iteration. `Legacy` (before
 /// 2.24): nothing is replaced unless the value is true.
 #[derive(Clone, Copy)]
-enum MapLoop<'a> {
+pub(crate) enum MapLoop<'a> {
     Value(Option<&'a str>),
     Legacy(Option<&'a str>),
 }
 
-fn maploopreplace(s: &str, ml: MapLoop, uniqval: &mut Option<String>, count: &mut u64) -> String {
+pub(crate) fn maploopreplace(s: &str, ml: MapLoop, uniqval: &mut Option<String>, count: &mut u64) -> String {
     let ml = match ml {
         MapLoop::Value(m) => m,
         MapLoop::Legacy(None) => return s.to_string(),
@@ -1618,7 +1618,7 @@ fn maploopreplace(s: &str, ml: MapLoop, uniqval: &mut Option<String>, count: &mu
 
 /// `s/(?<!\\)\$(\d)/$imatches[$1] // ''/ge` (with `quotemeta` when `qm`;
 /// `\d+` then).
-fn subst_captures(s: &str, imatches: &[Option<String>], qm: bool) -> String {
+pub(crate) fn subst_captures(s: &str, imatches: &[Option<String>], qm: bool) -> String {
     let chars: Vec<char> = s.chars().collect();
     let mut out = String::new();
     let mut i = 0;
@@ -1658,7 +1658,7 @@ pub(crate) fn imatch(value: &str, re: &str, neg: bool, ci: bool) -> Vec<Option<S
 }
 
 /// `ireplace`: global replace with a Perl double-quoted replacement.
-fn ireplace(b: &mut Biber, value: &str, m: &str, r: &str, ci: bool) -> String {
+pub(crate) fn ireplace(b: &mut Biber, value: &str, m: &str, r: &str, ci: bool) -> String {
     if m.is_empty() {
         return value.to_string();
     }

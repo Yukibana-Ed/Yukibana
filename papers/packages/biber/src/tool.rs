@@ -177,9 +177,4 @@ impl Biber<'_> {
     pub fn dot_text(&mut self) -> String {
         String::new()
     }
-
-    /// biblatexml output: not ported yet.
-    pub fn biblatexml_text(&mut self) -> String {
-        String::new()
-    }
 }

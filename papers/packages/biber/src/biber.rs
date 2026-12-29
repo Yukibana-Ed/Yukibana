@@ -90,6 +90,8 @@ pub struct Biber<'a> {
     pub comments: Vec<String>,
     /// Tool mode: macro text -> macro name (`%RSTRINGS`).
     pub rstrings: HashMap<String, String>,
+    /// biblatexml driver's `$orig_key_order`: keys read per file.
+    pub bltxml_key_order: HashMap<String, Vec<String>>,
 }
 
 impl<'a> Biber<'a> {
@@ -126,6 +128,7 @@ impl<'a> Biber<'a> {
             out_missing: HashMap::default(),
             comments: Vec::new(),
             rstrings: HashMap::default(),
+            bltxml_key_order: HashMap::default(),
         }
     }
 
@@ -585,13 +588,17 @@ impl<'a> Biber<'a> {
         let mut remaining = citekeys;
         let dss = self.section().datasources.clone().unwrap_or_default();
         for ds in &dss {
-            if ds.datatype != "bibtex" || ds.dtype != "file" {
+            if !matches!(ds.datatype.as_str(), "bibtex" | "biblatexml") || ds.dtype != "file" {
                 self.error(&format!("biber-rs: data source type '{}' / '{}' is not supported yet", ds.dtype, ds.datatype))?;
                 continue;
             }
-            self.info(&format!("Looking for {} {} '{}' for section {}", ds.datatype, ds.dtype, ds.name, secnum));
+            if self.cfg.flag("tool") {
+                self.info(&format!("Looking for {} {} '{}'", ds.datatype, ds.dtype, ds.name));
+            } else {
+                self.info(&format!("Looking for {} {} '{}' for section {}", ds.datatype, ds.dtype, ds.name, secnum));
+            }
             let enc = ds.encoding.clone().unwrap_or_else(|| self.cfg.gets("input_encoding").to_string());
-            remaining = self.extract_entries_ds(&ds.name, &enc, remaining)?;
+            remaining = self.extract_entries_ds(&ds.name, &ds.datatype, &enc, remaining)?;
         }
         for k in remaining {
             self.warn(&format!("I didn't find a database entry for '{}' (section {})", k, secnum), None);
@@ -605,10 +612,13 @@ impl<'a> Biber<'a> {
         Ok(())
     }
 
-    fn extract_entries_ds(&mut self, name: &str, enc: &str, keys: Vec<String>) -> Result<Vec<String>, Fatal> {
+    fn extract_entries_ds(&mut self, name: &str, datatype: &str, enc: &str, keys: Vec<String>) -> Result<Vec<String>, Fatal> {
         match self.locate(name) {
             Some((path, _)) => {
                 self.cur_datasource = path.clone();
+                if datatype == "biblatexml" {
+                    return self.extract_entries_bltxml(&path, keys);
+                }
                 self.extract_entries(&path, enc, keys)
             }
             None => {
@@ -694,7 +704,7 @@ impl<'a> Biber<'a> {
                     }
                     let enc = ds.encoding.clone().unwrap_or_default();
                     let m = std::mem::take(missing);
-                    *missing = self.extract_entries_ds(&ds.name, &enc, m)?;
+                    *missing = self.extract_entries_ds(&ds.name, &ds.datatype, &enc, m)?;
                 }
                 for dk in &new_deps {
                     if self.section().bibentry(dk).is_none() && !self.section().citekey_alias.contains_key(dk) && !missing.contains(dk) {

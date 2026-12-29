@@ -131,6 +131,12 @@ pub fn parse_date_range(datestring: &str, julian: Option<(i64, u32, u32)>) -> Da
     r
 }
 
+/// `parse_date_start`/`parse_date_end` of one date string: `None` when it
+/// does not parse, `Some(None)` when it is empty, `0` or open (`..`).
+pub fn parse_date_single(s: &str, julian: Option<(i64, u32, u32)>) -> Option<Option<ParsedDate>> {
+    parse_date(Some(s), julian)
+}
+
 fn parse_date(s: Option<&str>, julian: Option<(i64, u32, u32)>) -> Option<Option<ParsedDate>> {
     let s = match s {
         None => return Some(None),
