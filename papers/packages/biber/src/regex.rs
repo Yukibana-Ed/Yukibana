@@ -29,6 +29,8 @@ pub fn translate(p: &str) -> String {
 pub fn translate_with(p: &str, x: bool, m: bool) -> String {
     let mut out = String::with_capacity(p.len() + 8);
     let chars: Vec<char> = p.chars().collect();
+    let total_groups = count_groups(&chars);
+    let mut groups_so_far = 0usize;
     let mut i = 0;
     let mut in_class = false;
     let mut quoting = false;
@@ -67,6 +69,74 @@ pub fn translate_with(p: &str, x: bool, m: bool) -> String {
                 'R' => out.push_str(r"(?:\r\n|[\n\x0B\x0C\r\x{85}\x{2028}\x{2029}])"),
                 'Z' => out.push_str(r"(?=\n?\z)"),
                 'X' => out.push_str(r"(?:\P{M}\p{M}*)"),
+                'N' if chars.get(i + 2) != Some(&'{') && !in_class => out.push_str(r"[^\n]"),
+                'g' | 'k' => {
+                    // \g1 \g{1} \g{-1} \g{name} \k{name} \k'name' -> fancy-regex backrefs
+                    let (body, end) = match chars.get(i + 2) {
+                        Some('{') => match chars[i + 3..].iter().position(|&c| c == '}') {
+                            Some(e) => (chars[i + 3..i + 3 + e].iter().collect::<String>(), i + 4 + e),
+                            None => (String::new(), i + 2),
+                        },
+                        Some('\'') if n == 'k' => match chars[i + 3..].iter().position(|&c| c == '\'') {
+                            Some(e) => (chars[i + 3..i + 3 + e].iter().collect::<String>(), i + 4 + e),
+                            None => (String::new(), i + 2),
+                        },
+                        Some(c) if n == 'g' && (c.is_ascii_digit() || *c == '-') => {
+                            let e = i + 3 + chars[i + 3..].iter().take_while(|c| c.is_ascii_digit()).count();
+                            (chars[i + 2..e].iter().collect::<String>(), e)
+                        }
+                        _ => (String::new(), i + 2),
+                    };
+                    if body.is_empty() {
+                        out.push('\\');
+                        out.push(n);
+                        i += 2;
+                        continue;
+                    }
+                    if let Ok(k) = body.parse::<i64>() {
+                        let g = if k < 0 { groups_so_far as i64 + 1 + k } else { k };
+                        out.push_str(&format!("\\{}", g.max(0)));
+                    } else {
+                        out.push_str(&format!("\\k<{}>", body));
+                    }
+                    i = end;
+                    continue;
+                }
+                '0'..='9' => {
+                    // \1..\9 (and \10.. up to the group count) are backrefs, else octal
+                    let e = i + 1 + chars[i + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+                    let digits: String = chars[i + 1..e].iter().collect();
+                    let num: usize = digits.parse().unwrap_or(0);
+                    if n != '0' && !in_class && (num < 10 || num <= total_groups) {
+                        out.push_str(&format!("\\{}", num));
+                        i = e;
+                        continue;
+                    }
+                    let oe = i + 1 + chars[i + 1..].iter().take(3).take_while(|c| c.is_digit(8)).count();
+                    let v = u32::from_str_radix(&chars[i + 1..oe].iter().collect::<String>(), 8).unwrap_or(0);
+                    out.push_str(&format!("\\x{{{:X}}}", v));
+                    i = oe.max(i + 2);
+                    continue;
+                }
+                'o' if chars.get(i + 2) == Some(&'{') => {
+                    let e = chars[i + 3..].iter().position(|&c| c == '}').map(|e| i + 3 + e).unwrap_or(chars.len());
+                    let v = u32::from_str_radix(&chars[i + 3..e.min(chars.len())].iter().collect::<String>(), 8).unwrap_or(0);
+                    out.push_str(&format!("\\x{{{:X}}}", v));
+                    i = e + 1;
+                    continue;
+                }
+                'c' if i + 2 < chars.len() => {
+                    out.push_str(&format!("\\x{{{:X}}}", (chars[i + 2].to_ascii_uppercase() as u32) ^ 64));
+                    i += 3;
+                    continue;
+                }
+                'x' if chars.get(i + 2) != Some(&'{') => {
+                    let e = i + 2 + chars[i + 2..].iter().take(2).take_while(|c| c.is_ascii_hexdigit()).count();
+                    let v = u32::from_str_radix(&chars[i + 2..e].iter().collect::<String>(), 16).unwrap_or(0);
+                    out.push_str(&format!("\\x{{{:X}}}", v));
+                    i = e;
+                    continue;
+                }
                 _ => {
                     out.push('\\');
                     out.push(n);
@@ -83,7 +153,7 @@ pub fn translate_with(p: &str, x: bool, m: bool) -> String {
                 // POSIX class: copy through to :]
                 let rest: String = chars[i..].iter().collect();
                 if let Some(end) = rest.find(":]") {
-                    out.push_str(&rest[..end + 2]);
+                    out.push_str(&posix_class(&rest[2..end]).unwrap_or_else(|| rest[..end + 2].to_string()));
                     i += rest[..end + 2].chars().count();
                     continue;
                 }
@@ -122,11 +192,78 @@ pub fn translate_with(p: &str, x: bool, m: bool) -> String {
                 }
             }
             '$' => out.push_str(if m { r"(?m:$)" } else { r"(?=\n?\z)" }),
+            '(' if chars.get(i + 1) == Some(&'?') && chars.get(i + 2) == Some(&'^') => {
+                // (?^flags: resets to the defaults, then applies flags
+                let e = i + 3 + chars[i + 3..].iter().take_while(|c| c.is_ascii_alphabetic()).count();
+                let on: String = chars[i + 3..e].iter().filter(|c| "imsx".contains(**c)).collect();
+                let off: String = "imsx".chars().filter(|c| !on.contains(*c)).collect();
+                out.push_str(&format!("(?{}-{}", on, off));
+                i = e;
+                continue;
+            }
+            '(' => {
+                if is_capture_open(&chars, i) {
+                    groups_so_far += 1;
+                }
+                out.push('(');
+            }
             _ => out.push(c),
         }
         i += 1;
     }
     out
+}
+
+/// Does the `(` at `i` open a capture group (plain or named)?
+fn is_capture_open(c: &[char], i: usize) -> bool {
+    if c.get(i + 1) != Some(&'?') {
+        return true;
+    }
+    matches!((c.get(i + 2), c.get(i + 3)), (Some('<'), Some(x)) if *x != '=' && *x != '!') || matches!(c.get(i + 2), Some('P') | Some('\''))
+}
+
+/// The number of capture groups in a Perl pattern (escapes and classes skipped).
+fn count_groups(c: &[char]) -> usize {
+    let (mut n, mut i, mut cls) = (0, 0, false);
+    while i < c.len() {
+        match c[i] {
+            '\\' => i += 1,
+            '[' if !cls => cls = true,
+            ']' if cls => cls = false,
+            '(' if !cls && is_capture_open(c, i) => n += 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    n
+}
+
+/// A POSIX class (`alpha`, `^alpha`, …) as Perl matches it on Unicode
+/// strings, written to go inside a character class.
+fn posix_class(name: &str) -> Option<String> {
+    let (neg, n) = match name.strip_prefix('^') {
+        Some(n) => (true, n),
+        None => (false, name),
+    };
+    let (pos, negs) = match n {
+        "alpha" => (r"\p{Alphabetic}", r"\P{Alphabetic}"),
+        "upper" => (r"\p{Uppercase}", r"\P{Uppercase}"),
+        "lower" => (r"\p{Lowercase}", r"\P{Lowercase}"),
+        "digit" => (r"\d", r"\D"),
+        "space" => (r"\s", r"\S"),
+        "word" => (r"\w", r"\W"),
+        "cntrl" => (r"\p{Cc}", r"\P{Cc}"),
+        "alnum" => (r"\p{Alphabetic}\d", ""),
+        "punct" => (r"\p{P}!-/:-@\[-`\{-~", ""),
+        "blank" => (r"\t\p{Zs}", ""),
+        "xdigit" => (r"0-9A-Fa-f\x{FF10}-\x{FF19}\x{FF21}-\x{FF26}\x{FF41}-\x{FF46}", ""),
+        _ => return None,
+    };
+    if neg {
+        (!negs.is_empty()).then(|| negs.to_string())
+    } else {
+        Some(pos.to_string())
+    }
 }
 
 impl PerlRegex {
@@ -675,4 +812,35 @@ pub fn interpolate_perl_dq(tmpl: &str, m: &MatchVars) -> Result<String, String> 
         i += 1;
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod perl_syntax_tests {
+    use super::{MatchVars, PerlRegex, interpolate_perl_dq};
+
+    fn subst(p: &str, ci: bool, r: &str, s: &str) -> String {
+        PerlRegex::with_flags(p, ci).expect("compiles").replace_all_with_match(s, |m: &MatchVars| interpolate_perl_dq(r, m).unwrap_or_else(|_| "ERR".into()))
+    }
+
+    #[test]
+    fn perl_classes_and_escapes() {
+        assert_eq!(subst("[[:alpha:]]+", false, "<$&>", "of Über"), "<of> <Über>");
+        assert_eq!(subst("[[:upper:]]", false, "<$&>", "Äa"), "<Ä>a");
+        assert_eq!(subst(r"\N", false, "<$&>", "a\nb"), "<a>\n<b>");
+        assert_eq!(subst(r"\101", false, "<$&>", "BAB"), "B<A>B");
+        assert_eq!(subst(r"(\w)\g1", false, "<$&>", "abba"), "a<bb>a");
+        assert_eq!(subst(r"(\w)\g{-1}", false, "<$&>", "abba"), "a<bb>a");
+        assert_eq!(subst(r"(?^i:A)", false, "<$&>", "aA"), "<a><A>");
+        assert_eq!(subst(r"\cA", false, "<$&>", "x\u{1}"), "x<\u{1}>");
+    }
+
+    #[test]
+    fn perl_dq_replacements() {
+        assert_eq!(subst(r"^(Hello)\s(World)$", false, r"\x{263A}\101\Q$1.\E", "Hello World"), "☺AHello\\.");
+        assert_eq!(subst(r"^(Hello)\s(World)$", false, r"a@b.com $x[0]$1{a}$2", "Hello World"), "a.com World");
+        assert_eq!(subst(r"^(Hello)\s(World)$", false, r"$-[2]/$+[0] @+ $+", "Hello World"), "6/11 11511 World");
+        assert_eq!(subst(r"^(Hello)\s(World)$", false, r"\u\L$1$2 \Ua\lBC", "Hello World"), "Helloworld ABC");
+        assert_eq!(subst(r"^(Hello)\s(World)$", false, "q\"x", "Hello World"), "ERR");
+        assert_eq!(subst(r"^(Hello)\s(World)$", false, "$", "Hello World"), "ERR");
+    }
 }
