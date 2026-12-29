@@ -1,0 +1,3 @@
+ERROR - BibTeX subsystem: <TMP>, line 24, syntax error: found "{No equals sign}", expected "="
+WARN - BibTeX subsystem: <TMP>, line 12, warning: undefined macro "nosuchmacro"
+WARN - Name in key 'emptyname' is empty (probably consecutive 'and'): skipping entry 'emptyname'

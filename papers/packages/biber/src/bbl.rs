@@ -566,7 +566,12 @@ impl Biber<'_> {
             out.push_str(&format!("\\preamble{{%\n{}%\n}}\n\n", pa));
         }
         let mut secnums: Vec<String> = Vec::new();
-        for m in [self.out_entries.iter().filter(|(_, v)| !v.is_empty()).map(|(k, _)| k.clone()).collect::<Vec<_>>(), self.out_aliases.iter().filter(|(_, v)| !v.is_empty()).map(|(k, _)| k.clone()).collect(), self.out_missing.iter().filter(|(_, v)| !v.is_empty()).map(|(k, _)| k.clone()).collect()] {
+        let entries_only = self.version.behaviour().bbl_sections_need_entries;
+        for m in [
+            self.out_entries.iter().filter(|(_, v)| !v.is_empty()).map(|(k, _)| k.clone()).collect::<Vec<_>>(),
+            self.out_aliases.iter().filter(|(_, v)| !v.is_empty() && !entries_only).map(|(k, _)| k.clone()).collect(),
+            self.out_missing.iter().filter(|(_, v)| !v.is_empty() && !entries_only).map(|(k, _)| k.clone()).collect(),
+        ] {
             for k in m {
                 if !secnums.contains(&k) {
                     secnums.push(k);

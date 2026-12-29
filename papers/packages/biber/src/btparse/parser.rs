@@ -3,7 +3,7 @@
 
 use crate::fxhash::HashMap;
 
-use super::{BtEntry, ErrClass, Errors, MetaType};
+use super::{BtEntry, BtError, ErrClass, Errors, MetaType};
 use crate::unicode::{bt_casefold, bt_lowercase};
 
 const MAX_BAD_TEXT: usize = 200;
@@ -1064,11 +1064,23 @@ fn postprocess_value(macros: &Macros, errs: &mut Errors, filename: &str, values:
 ///
 /// `filename` is used in messages. The buffer must be valid UTF-8.
 pub fn parse_file(input: &str, filename: &str, macros: &mut Macros) -> (Vec<BtEntry>, Errors) {
+    parse_file_as(input, filename, macros, false)
+}
+
+/// [`parse_file`], as the Text::BibTeX 0.x of biber before 2.24 when
+/// `legacy`: it reports each undefined macro in an `@string` value twice.
+pub fn parse_file_as(input: &str, filename: &str, macros: &mut Macros, legacy: bool) -> (Vec<BtEntry>, Errors) {
     let mut p = Parser::new(input.as_bytes(), filename);
     let mut out = Vec::new();
     while let Some((ast, status)) = p.parse_entry() {
         let mut errs = std::mem::take(&mut p.errs);
+        let before = errs.list.len();
+        let macrodef = ast.metatype == MetaType::MacroDef;
         let e = postprocess_entry(macros, &mut errs, filename, ast, status);
+        if legacy && macrodef {
+            let again: Vec<BtError> = errs.list[before..].iter().filter(|x| x.message.starts_with("undefined macro")).cloned().collect();
+            errs.list.extend(again);
+        }
         p.errs = errs;
         out.push(e);
     }

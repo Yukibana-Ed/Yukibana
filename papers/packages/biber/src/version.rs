@@ -290,8 +290,22 @@ pub struct Behaviour {
     /// ([`crate::input::tmp_copy_name`]), and names and lists are split
     /// without a location: their messages have no file, line or item
     /// (`warning: comma(s) at end of name (removing)`), and a list's items
-    /// are `substring`s (`substring 2, warning: empty substring`).
+    /// are `substring`s (`substring 2, warning: empty substring`). The
+    /// warning on an entry without a key names the copy too, and one on a
+    /// cited entry that is not created ends "(likely due to sourcemap)".
     pub text_bibtex_0x: bool,
+    /// Only sections with output entries get a `\refsection` block in the
+    /// .bbl (before 2.24), so a section whose keys are all missing loses its
+    /// `\missing` lines; 2.24 writes every section with entries, aliases or
+    /// missing keys.
+    pub bbl_sections_need_entries: bool,
+    /// BibTeX-format name checks before 2.24: a name wholly in braces at
+    /// its ends (`{…}`, even `{A}, {B}`) is not checked; more than two
+    /// commas anywhere (inside braces too) is too many, and `,,` is the
+    /// error "is malformed (consecutive commas)"; a name without a family
+    /// part is kept. 2.24 counts only top-level commas, warns on `, ,` and
+    /// skips an entry with a name lacking a family part.
+    pub legacy_name_checks: bool,
 }
 
 /// Entries a datalist gets back after its filters.
@@ -355,6 +369,8 @@ pub const V2_24: Behaviour = Behaviour {
     labeltitle_names_by_ref: false,
     legacy_ranges: false,
     text_bibtex_0x: false,
+    bbl_sections_need_entries: false,
+    legacy_name_checks: false,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -378,6 +394,8 @@ pub const V2_21: Behaviour = Behaviour {
     labeltitle_names_by_ref: true,
     legacy_ranges: true,
     text_bibtex_0x: true,
+    bbl_sections_need_entries: true,
+    legacy_name_checks: true,
     ..V2_24
 };
 

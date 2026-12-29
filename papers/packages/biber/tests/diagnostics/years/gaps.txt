@@ -1,0 +1,8 @@
+# Cases of the diagnostics set that biber-rs does not match for the TeX Live years before 2026 (one per line,
+# "<case> <reason>"). They need the parser of Text::BibTeX 0.x (a PCCTS grammar with its own tokens, messages
+# and error recovery), which biber 2.16-2.21 bundle; btparse/ is the Text::BibTeX 1.00 rewrite of biber 2.24.
+lex-l02 0.x message: syntax error: found "}" (no expected tokens)
+lex-l13 0.x lexes "@book" inside an entry as a field name: found "{b, title={B}}", expected "="
+lex2-m22 0.x has no "invalid token" warning: control characters are lexed otherwise
+syntax-s08 0.x message for a bare @comment: expected one of: start of entry or quoted string
+syntax-s10 0.x lexes "@book" inside an entry as a field name, as lex-l13

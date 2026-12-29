@@ -1,0 +1,264 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.2 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global}
+    \entry{a}{foobar}{}
+      \name{author}{1}{}{%
+        {{hash=e3b9e52a4f58dc62f9d2c26c0f3f53d0}{%
+           family={Alpha},
+           familyi={A\bibinitperiod},
+           given={A.},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{e3b9e52a4f58dc62f9d2c26c0f3f53d0}
+      \strng{fullhash}{e3b9e52a4f58dc62f9d2c26c0f3f53d0}
+      \strng{bibnamehash}{e3b9e52a4f58dc62f9d2c26c0f3f53d0}
+      \strng{authorbibnamehash}{e3b9e52a4f58dc62f9d2c26c0f3f53d0}
+      \strng{authornamehash}{e3b9e52a4f58dc62f9d2c26c0f3f53d0}
+      \strng{authorfullhash}{e3b9e52a4f58dc62f9d2c26c0f3f53d0}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{One}
+      \field{year}{2001}
+    \endentry
+    \entry{b}{webpage}{}
+      \name{author}{1}{}{%
+        {{hash=290aabad089f4fb2d8104db6d7a203ad}{%
+           family={Beta},
+           familyi={B\bibinitperiod},
+           given={B.},
+           giveni={B\bibinitperiod}}}%
+      }
+      \strng{namehash}{290aabad089f4fb2d8104db6d7a203ad}
+      \strng{fullhash}{290aabad089f4fb2d8104db6d7a203ad}
+      \strng{bibnamehash}{290aabad089f4fb2d8104db6d7a203ad}
+      \strng{authorbibnamehash}{290aabad089f4fb2d8104db6d7a203ad}
+      \strng{authornamehash}{290aabad089f4fb2d8104db6d7a203ad}
+      \strng{authorfullhash}{290aabad089f4fb2d8104db6d7a203ad}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Two}
+      \field{year}{2002}
+      \verb{urlraw}
+      \verb http://x.org
+      \endverb
+      \verb{url}
+      \verb http://x.org
+      \endverb
+      \warn{\item Entry 'b' (test.bib): Invalid format '2020-13-45' of date field 'urldate' - ignoring}
+    \endentry
+    \entry{g}{book}{}
+      \name{author}{1}{}{%
+        {{hash=d0c4fdfe3961072780d74d41e7b90a0e}{%
+           family={Chi},
+           familyi={C\bibinitperiod},
+           given={G.},
+           giveni={G\bibinitperiod}}}%
+      }
+      \strng{namehash}{d0c4fdfe3961072780d74d41e7b90a0e}
+      \strng{fullhash}{d0c4fdfe3961072780d74d41e7b90a0e}
+      \strng{bibnamehash}{d0c4fdfe3961072780d74d41e7b90a0e}
+      \strng{authorbibnamehash}{d0c4fdfe3961072780d74d41e7b90a0e}
+      \strng{authornamehash}{d0c4fdfe3961072780d74d41e7b90a0e}
+      \strng{authorfullhash}{d0c4fdfe3961072780d74d41e7b90a0e}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{endyear}{2008}
+      \field{eventday}{1}
+      \field{eventendday}{1}
+      \field{eventendmonth}{1}
+      \field{eventendyear}{2000}
+      \field{eventmonth}{1}
+      \field{eventyear}{2001}
+      \field{title}{Seven}
+      \field{year}{2007}
+      \field{enddateera}{ce}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \warn{\item Entry 'g' (test.bib): Invalid format 'bad' of date field 'origdate' - ignoring}
+    \endentry
+    \entry{d}{book}{}
+      \name{author}{1}{}{%
+        {{hash=56b2feecf129fc227dbee1365798c7a2}{%
+           family={Delta},
+           familyi={D\bibinitperiod},
+           given={D.},
+           giveni={D\bibinitperiod}}}%
+      }
+      \strng{namehash}{56b2feecf129fc227dbee1365798c7a2}
+      \strng{fullhash}{56b2feecf129fc227dbee1365798c7a2}
+      \strng{bibnamehash}{56b2feecf129fc227dbee1365798c7a2}
+      \strng{authorbibnamehash}{56b2feecf129fc227dbee1365798c7a2}
+      \strng{authornamehash}{56b2feecf129fc227dbee1365798c7a2}
+      \strng{authorfullhash}{56b2feecf129fc227dbee1365798c7a2}
+      \field{sortinit}{D}
+      \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Four}
+      \warn{\item Entry 'd' (test.bib): Invalid format 'circa 2004' of date field 'date' - ignoring}
+    \endentry
+    \entry{e}{book}{}
+      \name{author}{1}{}{%
+        {{hash=0231d49ca4871b9227b34d9f3f9e973c}{%
+           family={Eps},
+           familyi={E\bibinitperiod},
+           given={E.},
+           giveni={E\bibinitperiod}}}%
+      }
+      \strng{namehash}{0231d49ca4871b9227b34d9f3f9e973c}
+      \strng{fullhash}{0231d49ca4871b9227b34d9f3f9e973c}
+      \strng{bibnamehash}{0231d49ca4871b9227b34d9f3f9e973c}
+      \strng{authorbibnamehash}{0231d49ca4871b9227b34d9f3f9e973c}
+      \strng{authornamehash}{0231d49ca4871b9227b34d9f3f9e973c}
+      \strng{authorfullhash}{0231d49ca4871b9227b34d9f3f9e973c}
+      \field{sortinit}{E}
+      \field{sortinithash}{8da8a182d344d5b9047633dfc0cc9131}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Five}
+      \field{year}{2005a}
+    \endentry
+    \entry{c}{book}{}
+      \name{author}{1}{}{%
+        {{hash=854262e118a6bf7fec9d107d399430b3}{%
+           family={Gamma},
+           familyi={G\bibinitperiod},
+           given={C.},
+           giveni={C\bibinitperiod}}}%
+      }
+      \strng{namehash}{854262e118a6bf7fec9d107d399430b3}
+      \strng{fullhash}{854262e118a6bf7fec9d107d399430b3}
+      \strng{bibnamehash}{854262e118a6bf7fec9d107d399430b3}
+      \strng{authorbibnamehash}{854262e118a6bf7fec9d107d399430b3}
+      \strng{authornamehash}{854262e118a6bf7fec9d107d399430b3}
+      \strng{authorfullhash}{854262e118a6bf7fec9d107d399430b3}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Three}
+      \warn{\item Entry 'c' (test.bib): Invalid format '2003-02-30' of date field 'date' - ignoring}
+    \endentry
+    \entry{x3}{thesis}{}
+      \name{author}{1}{}{%
+        {{hash=9482350a189b01cae804584a9bd66b00}{%
+           family={Kappa},
+           familyi={K\bibinitperiod},
+           given={J.},
+           giveni={J\bibinitperiod}}}%
+      }
+      \strng{namehash}{9482350a189b01cae804584a9bd66b00}
+      \strng{fullhash}{9482350a189b01cae804584a9bd66b00}
+      \strng{bibnamehash}{9482350a189b01cae804584a9bd66b00}
+      \strng{authorbibnamehash}{9482350a189b01cae804584a9bd66b00}
+      \strng{authornamehash}{9482350a189b01cae804584a9bd66b00}
+      \strng{authorfullhash}{9482350a189b01cae804584a9bd66b00}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Ten}
+      \field{type}{phdthesis}
+      \field{year}{2010}
+    \endentry
+    \entry{x2}{book}{}
+      \name{author}{1}{}{%
+        {{hash=0aa80bdacc6afda8084236e77e14e9e2}{%
+           family={Omega},
+           familyi={O\bibinitperiod},
+           given={I.},
+           giveni={I\bibinitperiod}}}%
+      }
+      \strng{namehash}{0aa80bdacc6afda8084236e77e14e9e2}
+      \strng{fullhash}{0aa80bdacc6afda8084236e77e14e9e2}
+      \strng{bibnamehash}{0aa80bdacc6afda8084236e77e14e9e2}
+      \strng{authorbibnamehash}{0aa80bdacc6afda8084236e77e14e9e2}
+      \strng{authornamehash}{0aa80bdacc6afda8084236e77e14e9e2}
+      \strng{authorfullhash}{0aa80bdacc6afda8084236e77e14e9e2}
+      \field{sortinit}{O}
+      \field{sortinithash}{2cd7140a07aea5341f9e2771efe90aae}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Nine}
+      \field{year}{19}
+      \field{pages}{1\bibrangedash}
+      \range{pages}{-1}
+    \endentry
+    \entry{f}{book}{}
+      \name{author}{1}{}{%
+        {{hash=190d243ba180b4bcf8a61497fb843946}{%
+           family={Phi},
+           familyi={P\bibinitperiod},
+           given={F.},
+           giveni={F\bibinitperiod}}}%
+      }
+      \strng{namehash}{190d243ba180b4bcf8a61497fb843946}
+      \strng{fullhash}{190d243ba180b4bcf8a61497fb843946}
+      \strng{bibnamehash}{190d243ba180b4bcf8a61497fb843946}
+      \strng{authorbibnamehash}{190d243ba180b4bcf8a61497fb843946}
+      \strng{authornamehash}{190d243ba180b4bcf8a61497fb843946}
+      \strng{authorfullhash}{190d243ba180b4bcf8a61497fb843946}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Six}
+      \field{year}{in press}
+    \endentry
+    \entry{x1}{book}{}
+      \name{author}{1}{}{%
+        {{hash=ce175aaa98fe652ffb45edf84872bd30}{%
+           family={Psi},
+           familyi={P\bibinitperiod},
+           given={H.},
+           giveni={H\bibinitperiod}}}%
+      }
+      \strng{namehash}{ce175aaa98fe652ffb45edf84872bd30}
+      \strng{fullhash}{ce175aaa98fe652ffb45edf84872bd30}
+      \strng{bibnamehash}{ce175aaa98fe652ffb45edf84872bd30}
+      \strng{authorbibnamehash}{ce175aaa98fe652ffb45edf84872bd30}
+      \strng{authornamehash}{ce175aaa98fe652ffb45edf84872bd30}
+      \strng{authorfullhash}{ce175aaa98fe652ffb45edf84872bd30}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Eight}
+      \field{year}{2000}
+      \field{dateera}{ce}
+      \warn{\item Overwriting field 'year' with year value from field 'date' for entry 'x1'}
+    \endentry
+  \enddatalist
+  \missing{A}
+  \missing{Smith2020}
+  \missing{dup}
+  \missing{missing}
+  \missing{smith2020}
+\endrefsection
+\endinput
+

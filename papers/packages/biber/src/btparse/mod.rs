@@ -10,7 +10,7 @@ mod names;
 mod parser;
 
 pub use names::{format_name_part, split_list, split_name, NamePart, SplitName};
-pub use parser::{parse_file, Macros};
+pub use parser::{parse_file, parse_file_as, Macros};
 
 /// The error classes of btparse (`bt_errclass`), in the same order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

@@ -1,0 +1,78 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.2 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nyt/global//global/global}
+    \entry{k0}{set}{}
+      \set{}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+    \endentry
+    \entry{k2}{online}{}
+      \name{author}{3}{}{%
+        {{un=0,uniquepart=base,hash=5d0ddda3a367ceb26fbaeca02e391c22}{%
+           family={Smith},
+           familyi={S\bibinitperiod},
+           given={John},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=be6f1b6df7f1ddfafad18806238fa391}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Wei},
+           giveni={W\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=4731e10e61b37617d5f7c88ae3f664bf}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Fang},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=a6921a4f0ce05207fad4a5d02d50b3c7}{%
+           family={Über},
+           familyi={Ü\bibinitperiod},
+           given={Hans},
+           giveni={H\bibinitperiod}}}%
+      }
+      \strng{namehash}{6b808ad9834166698072d6f9ad4adb05}
+      \strng{fullhash}{6b808ad9834166698072d6f9ad4adb05}
+      \strng{bibnamehash}{6b808ad9834166698072d6f9ad4adb05}
+      \strng{authorbibnamehash}{6b808ad9834166698072d6f9ad4adb05}
+      \strng{authornamehash}{6b808ad9834166698072d6f9ad4adb05}
+      \strng{authorfullhash}{6b808ad9834166698072d6f9ad4adb05}
+      \strng{editorbibnamehash}{a6921a4f0ce05207fad4a5d02d50b3c7}
+      \strng{editornamehash}{a6921a4f0ce05207fad4a5d02d50b3c7}
+      \strng{editorfullhash}{a6921a4f0ce05207fad4a5d02d50b3c7}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{year}
+      \field{labelnamesource}{author}
+      \field{label}{Ünïcödé}
+      \field{langid}{50\% off}
+      \field{year}{{2001}}
+      \true{nocite}
+      \warn{\item Entry 'k2' (test.bib): Invalid format 'A Title' of date field 'eventdate' - ignoring}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

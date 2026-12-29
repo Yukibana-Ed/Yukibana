@@ -60,7 +60,7 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
     } else {
         filename
     };
-    let (first, mut errs1) = btparse::parse_file(&b, filename, macros);
+    let (first, mut errs1) = btparse::parse_file_as(&b, filename, macros, version.behaviour().text_bibtex_0x);
     let mut lbuf = String::with_capacity(b.len() + 64);
     let mut curline: i64 = 1;
     fn at_line(lbuf: &mut String, curline: &mut i64, l: i64) {
@@ -81,7 +81,36 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
     let meta = |v: &str| -> String {
         if version.behaviour().decode_meta_entries { crate::recode::latex_decode(v, decodeset, version.behaviour().recode) } else { v.to_string() }
     };
-    for e in &first {
+    // Before 2.24 the decoded buffer has its own layout (`parse_decode`),
+    // so the second parse reports its lines, and `@STRING` definitions are
+    // written without separators.
+    let legacy = version.behaviour().text_bibtex_0x;
+    for e in first.iter().filter(|_| legacy) {
+        match e.metatype {
+            MetaType::Regular => {
+                lbuf.push_str(&format!("@{}{{{},\n", e.etype, e.key.as_deref().unwrap_or("")));
+                for f in &e.fields {
+                    let mut fv = e.values.get(f).cloned().flatten().unwrap_or_default();
+                    if !verbs.iter().any(|v| fc(v) == fc(f)) {
+                        fv = crate::recode::latex_decode(&fv, decodeset, version.behaviour().recode);
+                    }
+                    lbuf.push_str(&format!("  {} = {{{}}},\n", f, fv));
+                }
+                lbuf.push_str("\n}\n\n");
+            }
+            MetaType::Preamble => lbuf.push_str(&format!("@PREAMBLE{{\"{}\"}}\n", meta(e.value.as_deref().unwrap_or("")))),
+            MetaType::Comment => lbuf.push_str(&format!("@COMMENT{{{}}}\n", meta(e.value.as_deref().unwrap_or("")))),
+            MetaType::MacroDef => {
+                lbuf.push_str("@STRING{");
+                for f in &e.fields {
+                    lbuf.push_str(&format!("{} = {{{}}}", f, meta(&e.values.get(f).cloned().flatten().unwrap_or_default())));
+                }
+                lbuf.push_str("}\n");
+            }
+            MetaType::Unknown => {}
+        }
+    }
+    for e in first.iter().filter(|_| !legacy) {
         at_line(&mut lbuf, &mut curline, e.line);
         match e.metatype {
             MetaType::Regular => {
@@ -113,7 +142,9 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
             MetaType::Unknown => {}
         }
     }
-    put(&mut lbuf, &mut curline, "\n");
+    if !legacy {
+        put(&mut lbuf, &mut curline, "\n");
+    }
     if months {
         add_months(macros);
     }
@@ -274,7 +305,7 @@ impl Biber<'_> {
                     if !self.section().bibentries.contains_key(wanted) && !self.create_entry(wanted, entry, filename, &smaps, &mut rkeys)? {
                         self.section_mut().del_citekey(wanted);
                         fcache.orig_key_order.retain(|k| k != wanted);
-                        self.warn(&format!("Entry with key '{}' in section '{}' is cited and found but not created", wanted, secnum), None);
+                        self.warn(&format!("Entry with key '{}' in section '{}' is cited and found but not created{}", wanted, secnum, if self.version.behaviour().text_bibtex_0x { " (likely due to sourcemap)" } else { "" }), None);
                     }
                     rkeys.retain(|k| k != wanted);
                 } else if let Some(rk) = self.citekey_aliases_cache.get(wanted).cloned() {
@@ -284,7 +315,7 @@ impl Biber<'_> {
                             if !self.create_entry(&rk, entry, filename, &smaps, &mut rkeys)? {
                                 self.section_mut().del_citekey(wanted);
                                 fcache.orig_key_order.retain(|k| *k != rk);
-                                self.warn(&format!("Entry with key '{}' in section '{}' is cited and found but not created", rk, secnum), None);
+                                self.warn(&format!("Entry with key '{}' in section '{}' is cited and found but not created{}", rk, secnum, if self.version.behaviour().text_bibtex_0x { " (likely due to sourcemap)" } else { "" }), None);
                             }
                             if self.section().has_cited_citekey(wanted) {
                                 self.section_mut().add_citekeys(&[rk.clone()]);
@@ -369,7 +400,8 @@ impl Biber<'_> {
             let key = match &entry.key {
                 Some(k) if !k.is_empty() && k != "0" => k.clone(),
                 _ => {
-                    self.warn(&format!("Invalid or undefined BibTeX entry key in file '{}', skipping ...", filename), None);
+                    let shown = if self.version.behaviour().text_bibtex_0x { tmp_copy_name(filename) } else { filename.to_string() };
+                    self.warn(&format!("Invalid or undefined BibTeX entry key in file '{}', skipping ...", shown), None);
                     continue;
                 }
             };
@@ -1220,6 +1252,21 @@ impl Biber<'_> {
                     Some(n) => n,
                     None => continue,
                 }
+            } else if self.version.behaviour().legacy_name_checks {
+                let escaped = name.len() > 2 && name.starts_with('{') && name.ends_with('}');
+                if !escaped {
+                    if name.matches(',').count() > 2 {
+                        self.error_nodie(&format!("Name \"{}\" has too many commas, skipping entry '{}'", name, key));
+                        self.section_mut().del_citekey(key);
+                        return Ok(HandlerOut::Skip);
+                    }
+                    if name.contains(",,") {
+                        self.error_nodie(&format!("Name \"{}\" is malformed (consecutive commas): skipping entry '{}'", name, key));
+                        self.section_mut().del_citekey(key);
+                        return Ok(HandlerOut::Skip);
+                    }
+                }
+                self.parsename(&name, &fcf, None)
             } else {
                 let toplevel = strip_brace_groups(&name);
                 let commas = toplevel.matches(',').count();
