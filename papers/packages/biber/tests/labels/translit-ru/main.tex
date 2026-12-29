@@ -1,0 +1,7 @@
+\documentclass{article}
+\usepackage{fontspec}
+
+\usepackage[backend=biber,style=authoryear,]{biblatex}
+\DeclareSortTranslit{\translit[russian]{*}{russian}{bgn/pcgn-standard}\translit[sanskrit]{title}{iast}{devanagari}}
+\addbibresource{tr-s.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}

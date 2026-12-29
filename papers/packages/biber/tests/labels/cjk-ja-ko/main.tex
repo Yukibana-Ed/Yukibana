@@ -1,0 +1,7 @@
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage[backend=biber,style=authoryear,sortlocale=ko]{biblatex}
+\DeclareSourcemap{\maps{\map{\step[fieldsource=language,match=japanese,final]\step[fieldset=sortkey,fieldvalue={村上}]}}}
+\addbibresource{cjk-s.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}

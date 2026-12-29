@@ -411,7 +411,12 @@ impl Biber<'_> {
                 }
             }
             if crate::unicode::lc(&tr.target) == "*" || tr.target == target || self.dfs_get(&tr.target).is_some_and(|m| m.iter().any(|f| f == target)) {
-                return crate::translit::call_transliterator(&crate::unicode::lc(&tr.from), &crate::unicode::lc(&tr.to), &s);
+                let (from, to) = (crate::unicode::lc(&tr.from), crate::unicode::lc(&tr.to));
+                let mut seen = self.translit_seen.borrow_mut();
+                if seen.0.insert(format!("{from}\u{10FFFD}{to}")) && !crate::translit::valid_pair(&from, &to) {
+                    seen.1.push(format!("Invalid transliteration from/to pair ({from}/{to})"));
+                }
+                return crate::translit::call_transliterator(&from, &to, &s);
             }
         }
         s

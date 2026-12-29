@@ -75,6 +75,8 @@ Other checks:
 
 ```
 cargo test --release                                   # unit tests (collation against Perl, recode, dates)
+                                                       # + tests/labels/: .bcf/.bib with biber 2.24's .bbl and warnings
+                                                       #   (labels, uniqueness, CJK collation, translit)
 cargo run --release --example session_bench -- DIR 5   # cold vs warm Session; asserts warm == cold
 cargo build --release --lib --target wasm32-unknown-unknown
 node scripts/wasm-smoke.mjs target/wasm32-unknown-unknown/release/biber.wasm DIR EXPECTED.bbl
@@ -97,7 +99,7 @@ tests and oracle.
 
 * Not ported: biblatexml input and output, tool mode and `--output-format`
   other than bbl, config files, `--validate-datamodel`, ISBN
-  normalisation/validation, the "Invalid transliteration from/to pair" warning,
+  normalisation/validation,
   remote data sources, `--output-directory`.
 * Regex: user patterns (source maps, `no*` options, separators) run on
   fancy-regex after a syntax translation (`regex.rs`). Not supported:

@@ -337,6 +337,10 @@ impl Biber<'_> {
             dl.keys = flist;
         }
         self.generate_sortinfo(dl);
+        let pending = std::mem::take(&mut self.translit_seen.get_mut().1);
+        for w in pending {
+            self.warn(&w, None);
+        }
         self.sort_list(dl)?;
         if !tool {
             self.generate_contextdata(dl);

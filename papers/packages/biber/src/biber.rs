@@ -66,6 +66,9 @@ pub struct Biber<'a> {
     pub ctrl_file: String,
     pub blg: String,
     pub warnings: Vec<String>,
+    /// Transliteration from/to pairs already looked up (`%TRANSLITERATORS`),
+    /// with the warnings for invalid ones that are not yet logged.
+    pub translit_seen: std::cell::RefCell<(crate::fxhash::HashSet<String>, Vec<String>)>,
     pub errors: usize,
     pub preamble: Vec<String>,
     next_id: Id,
@@ -106,6 +109,7 @@ impl<'a> Biber<'a> {
             ctrl_file: String::new(),
             blg: String::new(),
             warnings: Vec::new(),
+            translit_seen: Default::default(),
             errors: 0,
             preamble: Vec::new(),
             next_id: 1,

@@ -1,0 +1,7 @@
+\documentclass{article}
+\usepackage{fontspec}
+
+\usepackage[backend=biber,style=alphabetic,maxalphanames=3]{biblatex}
+\DeclareLabelalphaTemplate{\labelelement{\field[strwidth=l,names=1-3]{labelname}}\labelelement{\field[strwidth=2,strside=right]{year}}}
+\addbibresource{names-s.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}
