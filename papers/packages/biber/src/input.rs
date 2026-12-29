@@ -1449,6 +1449,23 @@ pub fn ucd_num_defined(s: &str) -> bool {
     s.chars().all(|c| unicode_digit_value(c).is_some_and(|d| c as u32 - d == zero))
 }
 
+/// `Unicode::UCD::num`-like normalisation used by the datamodel checks: a
+/// run of non-ASCII decimal digits becomes ASCII digits; anything else is
+/// returned unchanged.
+pub fn unicode_num(s: &str) -> String {
+    if !s.is_empty() && s.chars().all(|c| c.is_numeric()) && !s.chars().all(|c| c.is_ascii_digit()) {
+        let mut out = String::new();
+        for c in s.chars() {
+            match c.to_digit(10).or_else(|| unicode_digit_value(c)) {
+                Some(d) => out.push(char::from_digit(d, 10).unwrap_or('0')),
+                None => return s.to_string(),
+            }
+        }
+        return out;
+    }
+    s.to_string()
+}
+
 fn unicode_digit_value(c: char) -> Option<u32> {
     crate::unicode::digit_value(c)
 }
