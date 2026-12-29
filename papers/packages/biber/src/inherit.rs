@@ -82,6 +82,9 @@ impl Biber<'_> {
     /// `Biber::Annotation->inherit_annotations` for a whole field: the
     /// target field's annotations become a copy of the source field's.
     fn inherit_field_annotations(&mut self, source: &str, target: &str, sf: &str, tf: &str) {
+        if !self.version.behaviour().inherit_annotations {
+            return;
+        }
         for scope in ["field", "item", "part"] {
             let Some(src) = self.annotations.get(scope).and_then(|m| m.get(source)).and_then(|m| m.get(sf)).cloned() else { continue };
             self.annotations.entry(scope.to_string()).or_default().entry(target.to_string()).or_default().insert(tf.to_string(), src);
@@ -91,6 +94,9 @@ impl Biber<'_> {
     /// `inherit_annotations` for one item of a list field: copy the source
     /// item's item and part annotations to the target position.
     fn inherit_item_annotations(&mut self, source: &str, target: &str, sf: &str, tf: &str, si: usize, ti: usize) {
+        if !self.version.behaviour().inherit_annotations {
+            return;
+        }
         let (si, ti) = (si.to_string(), ti.to_string());
         for scope in ["item", "part"] {
             let Some(src) = self.annotations.get(scope).and_then(|m| m.get(source)).and_then(|m| m.get(sf)).cloned() else { continue };
@@ -357,7 +363,7 @@ impl Biber<'_> {
     fn resolve_entry_xdata(&mut self, key: &str) -> Result<(), Fatal> {
         let secnum = self.cur_secnum();
         let Some(be) = self.section().bibentry(key) else { return Ok(()) };
-        if be.xdata_resolved {
+        if be.xdata_resolved && self.version.behaviour().xdata_resolve_once {
             return Ok(());
         }
         let entry_key = be.citekey().to_string();
@@ -514,6 +520,8 @@ impl Biber<'_> {
                             xdatum.resolved = false;
                             continue;
                         };
+                        // Before 2.20 the item copied was the one at the target's position
+                        let item = if self.version.behaviour().xdata_list_item_at_target { src.get(refposition.wrapping_sub(1)).cloned().unwrap_or_default() } else { item };
                         if let Some(Value::List(t)) = self.section_mut().bibentry_mut(key).and_then(|b| b.datafields.get_mut(&reffield)) {
                             if refposition >= 1 {
                                 while t.len() < refposition {

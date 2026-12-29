@@ -169,7 +169,7 @@ impl<'a> Biber<'a> {
     pub fn display_end(&mut self) {
         let ws = std::mem::take(&mut self.warnings);
         for w in &ws {
-            let w = crate::unicode::nfc(w);
+            let w = if self.version.behaviour().warn_nfc { crate::unicode::nfc(w) } else { w.clone() };
             self.blg.push_str(&format!("[0] Biber.pm:1> WARN - {}\n", w));
         }
         if !ws.is_empty() {
@@ -241,7 +241,15 @@ impl<'a> Biber<'a> {
         let def = cf.datamodel.clone().unwrap_or_default();
         let user = self.cfg.configfile_datamodels.first().cloned();
         match DataModel::new(&def, user.as_ref(), self.cfg.flag("no_default_datamodel"), &ann, &nam) {
-            Ok(dm) => self.dm = dm,
+            Ok(dm) => {
+                self.dm = dm;
+                if !self.version.behaviour().namehash_templates {
+                    // Before 2.20 name hashes use every name part in full:
+                    // the same as a "global" template of full parts
+                    let parts = self.dm.get_constant_value("nameparts").into_iter().map(|np| crate::bcf::NhPart { namepart: np, hashscope: "full".into() }).collect();
+                    self.cfg.namehashtemplate.insert("global".into(), parts);
+                }
+            }
             Err(e) => {
                 self.error(&e)?;
             }
@@ -387,7 +395,9 @@ impl<'a> Biber<'a> {
             if self.version.behaviour().warn_undefined_sorting_template && !self.cfg.sortingtemplate.contains_key(&l.sortingtemplatename) {
                 self.warn(&format!("Datalist '{}' uses the sorting template '{}', which is not defined - using the global sorting template instead", name, l.sortingtemplatename), None);
             }
-            let dname = if name.is_empty() {
+            let dname = if name.is_empty() && !self.version.behaviour().namehash_templates {
+                format!("{}/{}/{}/{}/{}", l.sortingtemplatename, l.sortingnamekeytemplatename, l.labelprefix, l.uniquenametemplatename, l.labelalphanametemplatename)
+            } else if name.is_empty() {
                 format!("{}/{}/{}/{}/{}/{}", l.sortingtemplatename, l.sortingnamekeytemplatename, l.labelprefix, l.uniquenametemplatename, l.labelalphanametemplatename, l.namehashtemplatename)
             } else {
                 name.clone()
@@ -400,7 +410,7 @@ impl<'a> Biber<'a> {
                 sortingnamekeytemplatename: l.sortingnamekeytemplatename.clone(),
                 uniquenametemplatename: l.uniquenametemplatename.clone(),
                 labelalphanametemplatename: l.labelalphanametemplatename.clone(),
-                namehashtemplatename: l.namehashtemplatename.clone(),
+                namehashtemplatename: if l.namehashtemplatename.is_empty() { "global".into() } else { l.namehashtemplatename.clone() },
                 labelprefix: l.labelprefix.clone(),
                 filters: l.filters.clone(),
                 ..Default::default()
@@ -410,7 +420,7 @@ impl<'a> Biber<'a> {
         }
         for sd in &cf.sections {
             let secnum = &sd.number;
-            let gname = format!("{}/global//global/global/global", globalss);
+            let gname = self.global_list_name(&globalss);
             let exists = self.datalists.iter().any(|d| {
                 d.section == *secnum
                     && d.ltype == "entry"
@@ -441,11 +451,21 @@ impl<'a> Biber<'a> {
         Ok(())
     }
 
+    /// The name of a section's default list: `<sorting>/global//global/global/global`
+    /// (without the namehash template part before 2.20).
+    fn global_list_name(&self, globalss: &str) -> String {
+        if self.version.behaviour().namehash_templates {
+            format!("{}/global//global/global/global", globalss)
+        } else {
+            format!("{}/global//global/global", globalss)
+        }
+    }
+
     fn push_global_list(&mut self, secnum: &str) {
         let globalss = self.cfg.sortingtemplatename();
         let mut dl = DataList {
             section: secnum.to_string(),
-            name: format!("{}/global//global/global/global", globalss),
+            name: self.global_list_name(&globalss),
             ltype: "entry".into(),
             sortingtemplatename: globalss.clone(),
             sortingnamekeytemplatename: "global".into(),
@@ -893,7 +913,8 @@ impl<'a> Biber<'a> {
     fn set_inherit_from(&mut self, key: &str, parent: &str) {
         let Some(p) = self.section().bibentry(parent).cloned() else { return };
         let Some(be) = self.section().bibentry(key) else { return };
-        let todo: Vec<String> = p.datafield_names().into_iter().filter(|f| !be.exists(f) && f != "annotation" && f != "shorthand").collect();
+        let sh = self.version.behaviour().set_shorthand;
+        let todo: Vec<String> = p.datafield_names().into_iter().filter(|f| !be.exists(f) && f != "annotation" && !(sh && f == "shorthand")).collect();
         for f in todo {
             let Some(v) = p.get_datafield(&f) else { continue };
             let v = self.inherited_value(v);

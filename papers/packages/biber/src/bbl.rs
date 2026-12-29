@@ -128,7 +128,11 @@ impl Biber<'_> {
             return None;
         }
         let kc = self.section().get_citecount(&key);
-        let mut acc = format!("    \\entry{{{}}}{{{}}}{{{}}}{{{}}}\n", key, outtype, self.filter_entry_options(&key).join(","), if kc == -1 { String::new() } else { kc.to_string() });
+        let mut acc = if self.version.behaviour().bbl_citecount {
+            format!("    \\entry{{{}}}{{{}}}{{{}}}{{{}}}\n", key, outtype, self.filter_entry_options(&key).join(","), if kc == -1 { String::new() } else { kc.to_string() })
+        } else {
+            format!("    \\entry{{{}}}{{{}}}{{{}}}\n", key, outtype, self.filter_entry_options(&key).join(","))
+        };
         let labelalpha = self.cfg.blx_flag(None, "labelalpha", Some(&bee), Some(&key));
         if bee == "set" {
             acc.push_str("      <BDS>ENTRYSET</BDS>\n");
@@ -136,7 +140,8 @@ impl Biber<'_> {
                 acc.push_str("      <BDS>LABELALPHA</BDS>\n      <BDS>EXTRAALPHA</BDS>\n");
             }
             acc.push_str("      <BDS>SORTINIT</BDS>\n      <BDS>SORTINITHASH</BDS>\n      <BDS>LABELPREFIX</BDS>\n");
-            for f in ["label", "annotation", "shorthand"] {
+            let fields: &[&str] = if self.version.behaviour().set_shorthand { &["label", "annotation", "shorthand"] } else { &["label", "annotation"] };
+            for f in fields {
                 let v = be.get_str(f);
                 if truthy(v) {
                     acc.push_str(&format!("      \\field{{{}}}{{{}}}\n", f, v));
@@ -339,7 +344,8 @@ impl Biber<'_> {
                 continue;
             }
             let mut v = v.to_string();
-            if self.dm.get_datatype(vf) == Some("uri") {
+            let uri = if self.version.behaviour().uri_by_datatype { self.dm.get_datatype(vf) == Some("uri") } else { vf == "url" };
+            if uri {
                 acc.push_str(&format!("      \\verb{{{}raw}}\n      \\verb {}\n      \\endverb\n", vf, v));
                 v = uri_escape(&nfc(&v));
             }
@@ -352,8 +358,9 @@ impl Biber<'_> {
                 acc.push_str(&format!("      \\true{{more{}}}\n", vl));
                 l.pop();
             }
-            let uri = self.dm.get_datatype(vl) == Some("uri");
-            if uri {
+            let by_type = self.version.behaviour().uri_by_datatype;
+            let uri = if by_type { self.dm.get_datatype(vl) == Some("uri") } else { vl == "urls" };
+            if uri && by_type {
                 acc.push_str(&format!("      \\lverb{{{}raw}}{{{}}}\n", vl, l.len()));
                 for f in &l {
                     acc.push_str(&format!("      \\lverb {}\n", f));

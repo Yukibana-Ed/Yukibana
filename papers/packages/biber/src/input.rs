@@ -1267,8 +1267,10 @@ impl Biber<'_> {
                 continue;
             }
             let base = npn.strip_suffix("-i").unwrap_or(&npn);
-            if !nps.iter().any(|p| p == base) && npn != "id" {
-                self.warn(&format!("Invalid namepart option '{}' found in extended name format name '{}' in entry '{}', ignoring", npn, field, key), None);
+            let hashids = self.version.behaviour().namehash_templates;
+            if !nps.iter().any(|p| p == base) && !(hashids && npn == "id") {
+                let what = if hashids { "namepart option" } else { "namepart" };
+                self.warn(&format!("Invalid {} '{}' found in extended name format name '{}' in entry '{}', ignoring", what, npn, field, key), None);
                 continue;
             }
             if let Some(b) = npn.strip_suffix("-i") {

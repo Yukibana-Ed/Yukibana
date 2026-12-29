@@ -315,10 +315,10 @@ impl Biber<'_> {
                 }
             }
             let sets: Vec<String> = flist.iter().filter(|k| self.entry(k).entrytype() == "set").cloned().collect();
-            let any_entryset = self.version.behaviour().filter_keeps_any_entryset;
-            for k in &dl.keys {
+            let mode = self.version.behaviour().set_members_after_filter;
+            for k in dl.keys.iter().filter(|_| mode != crate::version::SetMembers::None) {
                 let be = self.entry(k);
-                if any_entryset {
+                if mode == crate::version::SetMembers::AnyEntryset {
                     // `first {$be->get_field('entryset')} @sets`
                     if !sets.is_empty() && be.get_list("entryset").is_some() {
                         flist.push(k.clone());
@@ -1017,12 +1017,16 @@ impl Biber<'_> {
         // fullhash
         if let Some(lnfh) = be.labelnamefh_info.as_ref().and_then(|f| be.get_names(f)) {
             dl.set_entryfield(k, "fullhash", self.getfullhash(k, lnfh, dl)?);
-            dl.set_entryfield(k, "fullhashraw", self.getfullhashraw(lnfh));
+            if self.version.behaviour().namehash_templates {
+                dl.set_entryfield(k, "fullhashraw", self.getfullhashraw(lnfh));
+            }
         }
         for n in &self.dm.helpers.namelistsall {
             if let Some(nv) = be.get_names(n) {
                 dl.set_entryfield(k, &format!("{}fullhash", n), self.getfullhash(k, nv, dl)?);
-                dl.set_entryfield(k, &format!("{}fullhashraw", n), self.getfullhashraw(nv));
+                if self.version.behaviour().namehash_templates {
+                    dl.set_entryfield(k, &format!("{}fullhashraw", n), self.getfullhashraw(nv));
+                }
             }
         }
         let skiplab = self.bf("skiplab", &bee, k);

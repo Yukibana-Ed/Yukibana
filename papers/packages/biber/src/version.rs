@@ -184,11 +184,8 @@ pub struct Behaviour {
     pub legacy_sourcemap_loop: bool,
     /// LaTeX::Recode's rules and data (`recode_data.xml`).
     pub recode: crate::recode::Recode,
-    /// After a datalist's filters, every entry with an `entryset` field
-    /// (set members and sets themselves) comes back as soon as one set
-    /// passed (before 2.24; 2.24 adds only members of the sets that
-    /// passed).
-    pub filter_keeps_any_entryset: bool,
+    /// Which entries a filtered datalist gets back after its filters.
+    pub set_members_after_filter: SetMembers,
     /// Name parts in sort keys are padded to the longest part counting
     /// NFD characters (before 2.21; 2.21 pads the NFC string).
     pub sort_pad_nfd: bool,
@@ -205,6 +202,45 @@ pub struct Behaviour {
     /// Work uniqueness skips related-entry clones with `skipbib` (2.21;
     /// before, they count).
     pub work_uniqueness_skips_clones: bool,
+    /// Name hash templates exist (2.20): before, every name hash uses all
+    /// name parts in full, list names have five parts
+    /// (`nty/global//global/global`), names have no `id=` hash id and
+    /// there are no `fullhashraw` fields.
+    pub namehash_templates: bool,
+    /// `\entry` has its fourth argument, the cite count (2.20).
+    pub bbl_citecount: bool,
+    /// Sets have their own `shorthand`, output and not inherited from the
+    /// first member (2.20).
+    pub set_shorthand: bool,
+    /// Every field and list of datatype uri gets a raw copy and is
+    /// escaped (2.20); before, only `url` got `urlraw` and only `urls` was
+    /// escaped.
+    pub uri_by_datatype: bool,
+    /// Every name part of a sorting name key part is padded (2.20); before,
+    /// only the last.
+    pub sort_pad_every_part: bool,
+    /// Annotations are inherited with crossref and XDATA fields (2.20).
+    pub inherit_annotations: bool,
+    /// A granular XDATA list reference copies the item at the target's
+    /// position instead of the referenced one (before 2.20).
+    pub xdata_list_item_at_target: bool,
+    /// An XDATA entry's own references are resolved only once (2.24).
+    pub xdata_resolve_once: bool,
+    /// Warnings are written to the .blg in NFC (2.20; before, as stored,
+    /// NFD).
+    pub warn_nfc: bool,
+}
+
+/// Entries a datalist gets back after its filters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SetMembers {
+    /// None (before 2.20).
+    None,
+    /// Every entry with an `entryset` field, sets and members, once any set
+    /// passed the filters (2.20, 2.21: `first {$be->get_field('entryset')} @sets`).
+    AnyEntryset,
+    /// The members of the sets that passed (2.24).
+    OfKeptSets,
 }
 
 /// biber 2.24 (TeX Live 2026).
@@ -224,12 +260,21 @@ pub const V2_24: Behaviour = Behaviour {
     work_uniqueness_global_options: false,
     legacy_sourcemap_loop: false,
     recode: crate::recode::Recode::V2_24,
-    filter_keeps_any_entryset: false,
+    set_members_after_filter: SetMembers::OfKeptSets,
     sort_pad_nfd: false,
     foreach_set_case_sensitive: false,
     seen_counts_all_keys: false,
     dynamic_set_member_order: true,
     work_uniqueness_skips_clones: true,
+    namehash_templates: true,
+    bbl_citecount: true,
+    set_shorthand: true,
+    uri_by_datatype: true,
+    sort_pad_every_part: true,
+    inherit_annotations: true,
+    xdata_list_item_at_target: false,
+    xdata_resolve_once: true,
+    warn_nfc: true,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -247,7 +292,8 @@ pub const V2_21: Behaviour = Behaviour {
     work_uniqueness_global_options: true,
     legacy_sourcemap_loop: true,
     recode: crate::recode::Recode { data: 1, legacy_rules: true, i_acute: true },
-    filter_keeps_any_entryset: true,
+    set_members_after_filter: SetMembers::AnyEntryset,
+    xdata_resolve_once: false,
     ..V2_24
 };
 
@@ -267,6 +313,15 @@ pub const V2_19: Behaviour = Behaviour {
     bcf_version: "3.10",
     bbl_version: "3.2",
     recode: crate::recode::Recode { data: 3, ..V2_20.recode },
+    namehash_templates: false,
+    set_members_after_filter: SetMembers::None,
+    bbl_citecount: false,
+    set_shorthand: false,
+    uri_by_datatype: false,
+    sort_pad_every_part: false,
+    inherit_annotations: false,
+    xdata_list_item_at_target: true,
+    warn_nfc: false,
     ..V2_20
 };
 

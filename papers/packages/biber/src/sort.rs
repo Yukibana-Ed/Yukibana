@@ -464,7 +464,8 @@ impl Biber<'_> {
             let Some(snk) = self.cfg.sortingnamekeytemplate.get(&nsnk) else { continue };
             for kp in &snk.template {
                 let mut kps = String::new();
-                for np in kp {
+                for (i, np) in kp.iter().enumerate() {
+                    let pad = self.version.behaviour().sort_pad_every_part || i + 1 == kp.len();
                     if np.ptype == "namepart" {
                         let npn = &np.value;
                         let useopt = np.use_.as_ref().map(|_| format!("use{}", npn));
@@ -486,7 +487,7 @@ impl Biber<'_> {
                                 };
                                 let c = if self.version.behaviour().sort_pad_nfd { st } else { nfc(&st) };
                                 let cl = c.chars().count();
-                                let padded = if cl < len { format!("{}{}", c, " ".repeat(len - cl)) } else { c };
+                                let padded = if pad && cl < len { format!("{}{}", c, " ".repeat(len - cl)) } else { c };
                                 kps.push_str(&nfd(&padded));
                             }
                         }

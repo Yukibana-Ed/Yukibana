@@ -226,7 +226,7 @@ impl Biber<'_> {
         let enc = crate::encoding::find(&oe);
         let set = self.cfg.gets("output_safecharsset").to_string();
         let encodable = |s: &str| enc.is_none_or(|e| crate::encoding::can_encode(e, &nfc(s)));
-        let outkey = if encodable(&key) { key.clone() } else { crate::recode::latex_encode(&key, &set) };
+        let outkey = if encodable(&key) { key.clone() } else { crate::recode::latex_encode(&key, &set, self.version.behaviour().recode) };
         let mut acc = format!("@{}{{{},\n", self.outmap(&bee), outkey);
         let mut a: BTreeMap<String, String> = BTreeMap::new();
         if let Some(Value::List(ids)) = be.get("ids") {
@@ -355,9 +355,9 @@ impl Biber<'_> {
                 continue;
             }
             if safechars {
-                *v = crate::recode::latex_encode(v, &set);
+                *v = crate::recode::latex_encode(v, &set, self.version.behaviour().recode);
             } else if !ok {
-                *v = crate::recode::latex_encode(v, &set);
+                *v = crate::recode::latex_encode(v, &set, self.version.behaviour().recode);
                 recoded = true;
             }
         }
@@ -448,7 +448,7 @@ impl Biber<'_> {
         let set = self.cfg.gets("output_safecharsset").to_string();
         for p in &self.preamble {
             let ok = enc.is_none_or(|e| crate::encoding::can_encode(e, &nfc(p)));
-            let o = if self.cfg.flag("output_safechars") || !ok { crate::recode::latex_encode(p, &set) } else { p.clone() };
+            let o = if self.cfg.flag("output_safechars") || !ok { crate::recode::latex_encode(p, &set, self.version.behaviour().recode) } else { p.clone() };
             out.push_str(&format!("@{}{{{{{}}}}}\n\n", pname, o));
         }
         if tool {
