@@ -746,3 +746,8 @@ pub fn process_comment(c: &str) -> String {
     s.push('\n');
     s
 }
+
+/// Perl truthiness of a string: false for "" and "0".
+pub fn perl_true(s: &str) -> bool {
+    !s.is_empty() && s != "0"
+}

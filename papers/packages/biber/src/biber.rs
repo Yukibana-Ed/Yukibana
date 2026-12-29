@@ -326,6 +326,9 @@ impl<'a> Biber<'a> {
                     key_flag = true;
                     *sec.seenkeys.entry(key.clone()).or_insert(0) += 1;
                 } else if sec.seenkeys.get(&key).copied().unwrap_or(0) == 0 {
+                    if self.version.behaviour().seen_counts_all_keys {
+                        *sec.seenkeys.entry(key.clone()).or_insert(0) += 1;
+                    }
                     if kc.ctype.as_deref() == Some("set") {
                         let members = crate::utils::split_comma(kc.members.as_deref().unwrap_or(""));
                         sec.set_dynamic_set(&key, members);
@@ -343,8 +346,12 @@ impl<'a> Biber<'a> {
                         }
                         keys.push(key.clone());
                         key_flag = true;
-                        *self.sections[idx].seenkeys.entry(key.clone()).or_insert(0) += 1;
+                        if !self.version.behaviour().seen_counts_all_keys {
+                            *self.sections[idx].seenkeys.entry(key.clone()).or_insert(0) += 1;
+                        }
                     }
+                } else if self.version.behaviour().seen_counts_all_keys {
+                    *sec.seenkeys.entry(key.clone()).or_insert(0) += 1;
                 }
             }
             for (k, c) in &sd.citekeycounts {
@@ -765,7 +772,7 @@ impl<'a> Biber<'a> {
             be.set_field("datatype", Value::Str("dynamic".into()));
             self.section_mut().bibentries.insert(dset.clone(), be);
             let minorder = members.iter().filter_map(|m| self.cfg.get_keyorder(&secnum, m)).min();
-            if let Some(mo) = minorder.filter(|m| *m != 0) {
+            if let Some(mo) = minorder.filter(|m| *m != 0 && self.version.behaviour().dynamic_set_member_order) {
                 self.cfg.set_keyorder(&secnum, &dset, mo);
             }
             for m in &members {

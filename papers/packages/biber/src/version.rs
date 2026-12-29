@@ -17,7 +17,7 @@
 //! is [`BiberVersion::select`].
 
 /// A biber release.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum BiberVersion {
     V2_16,
     V2_17,
@@ -177,6 +177,34 @@ pub struct Behaviour {
     /// whose `options` field has a bare `skipbib` (before 2.24; 2.24 skips
     /// every entry not in the bibliography).
     pub work_uniqueness_global_options: bool,
+    /// Source maps before 2.24: `map_foreach` over a field the entry lacks
+    /// (or has false) loops over the field name itself, `$MAPLOOP` and
+    /// `$MAPUNIQ` are only replaced inside a loop with a true value, and a
+    /// `map_type_source` step without `map_type_target` empties the type.
+    pub legacy_sourcemap_loop: bool,
+    /// LaTeX::Recode's rules and data (`recode_data.xml`).
+    pub recode: crate::recode::Recode,
+    /// After a datalist's filters, every entry with an `entryset` field
+    /// (set members and sets themselves) comes back as soon as one set
+    /// passed (before 2.24; 2.24 adds only members of the sets that
+    /// passed).
+    pub filter_keeps_any_entryset: bool,
+    /// Name parts in sort keys are padded to the longest part counting
+    /// NFD characters (before 2.21; 2.21 pads the NFC string).
+    pub sort_pad_nfd: bool,
+    /// `map_foreach` looks datafield sets up without case folding (before
+    /// 2.21).
+    pub foreach_set_case_sensitive: bool,
+    /// Every citekey of the .bcf, set definitions and repeats too, counts
+    /// as seen (before 2.21), so a later citation of a dynamic set's key is
+    /// dropped; 2.21 counts citations only.
+    pub seen_counts_all_keys: bool,
+    /// A dynamic set takes the cite order of its first cited member
+    /// (2.21).
+    pub dynamic_set_member_order: bool,
+    /// Work uniqueness skips related-entry clones with `skipbib` (2.21;
+    /// before, they count).
+    pub work_uniqueness_skips_clones: bool,
 }
 
 /// biber 2.24 (TeX Live 2026).
@@ -194,6 +222,14 @@ pub const V2_24: Behaviour = Behaviour {
     xname_records_stripped: true,
     xname_split_last: false,
     work_uniqueness_global_options: false,
+    legacy_sourcemap_loop: false,
+    recode: crate::recode::Recode::V2_24,
+    filter_keeps_any_entryset: false,
+    sort_pad_nfd: false,
+    foreach_set_case_sensitive: false,
+    seen_counts_all_keys: false,
+    dynamic_set_member_order: true,
+    work_uniqueness_skips_clones: true,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -209,22 +245,35 @@ pub const V2_21: Behaviour = Behaviour {
     xname_records_stripped: false,
     xname_split_last: true,
     work_uniqueness_global_options: true,
+    legacy_sourcemap_loop: true,
+    recode: crate::recode::Recode { data: 1, legacy_rules: true, i_acute: true },
+    filter_keeps_any_entryset: true,
     ..V2_24
 };
 
 /// biber 2.20 (TeX Live 2024).
-pub const V2_20: Behaviour = Behaviour { ..V2_21 };
+pub const V2_20: Behaviour = Behaviour {
+    recode: crate::recode::Recode { data: 2, ..V2_21.recode },
+    sort_pad_nfd: true,
+    foreach_set_case_sensitive: true,
+    seen_counts_all_keys: true,
+    dynamic_set_member_order: false,
+    work_uniqueness_skips_clones: false,
+    ..V2_21
+};
 
 /// biber 2.19 (TeX Live 2022 and 2023).
 pub const V2_19: Behaviour = Behaviour {
     bcf_version: "3.10",
     bbl_version: "3.2",
+    recode: crate::recode::Recode { data: 3, ..V2_20.recode },
     ..V2_20
 };
 
 /// biber 2.17 (TeX Live 2021).
 pub const V2_17: Behaviour = Behaviour {
     bcf_version: "3.8",
+    recode: crate::recode::Recode { i_acute: false, ..V2_19.recode },
     ..V2_19
 };
 

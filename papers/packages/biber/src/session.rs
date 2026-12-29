@@ -11,13 +11,14 @@ use crate::run::{RunInput, run};
 /// The cache key of a .bib parse: the file's name and decoded text and the
 /// options `parse_bib` reads. The macro table at the start of the parse is
 /// checked separately (see `Biber::parse_cached`).
-pub fn parse_key(filename: &str, text: &str, verbs: &[String], decodeset: &str, months: bool) -> u64 {
+pub fn parse_key(filename: &str, text: &str, verbs: &[String], decodeset: &str, months: bool, version: crate::version::BiberVersion) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     filename.hash(&mut h);
     text.hash(&mut h);
     verbs.hash(&mut h);
     decodeset.hash(&mut h);
     months.hash(&mut h);
+    version.hash(&mut h);
     h.finish()
 }
 

@@ -545,13 +545,13 @@ impl Biber<'_> {
         if !self.preamble.is_empty() {
             let mut pa = self.preamble.join("%\n");
             if self.cfg.flag("output_safechars") {
-                pa = crate::recode::latex_encode(&pa, self.cfg.gets("output_safecharsset"));
+                pa = crate::recode::latex_encode(&pa, self.cfg.gets("output_safecharsset"), self.version.behaviour().recode);
             } else {
                 let oe = self.cfg.gets("output_encoding").to_string();
                 if oe != "UTF-8" {
                     if let Some(enc) = crate::encoding::find(&oe) {
                         if !crate::encoding::can_encode(enc, &nfc(&pa)) {
-                            pa = crate::recode::latex_encode(&pa, self.cfg.gets("output_safecharsset"));
+                            pa = crate::recode::latex_encode(&pa, self.cfg.gets("output_safecharsset"), self.version.behaviour().recode);
                         }
                     }
                 }
@@ -652,7 +652,7 @@ impl Biber<'_> {
             if ok {
                 acc.push_str(line);
             } else {
-                acc.push_str(&crate::recode::latex_encode(line, &set));
+                acc.push_str(&crate::recode::latex_encode(line, &set, self.version.behaviour().recode));
             }
         }
         acc

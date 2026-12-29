@@ -315,8 +315,16 @@ impl Biber<'_> {
                 }
             }
             let sets: Vec<String> = flist.iter().filter(|k| self.entry(k).entrytype() == "set").cloned().collect();
+            let any_entryset = self.version.behaviour().filter_keeps_any_entryset;
             for k in &dl.keys {
                 let be = self.entry(k);
+                if any_entryset {
+                    // `first {$be->get_field('entryset')} @sets`
+                    if !sets.is_empty() && be.get_list("entryset").is_some() {
+                        flist.push(k.clone());
+                    }
+                    continue;
+                }
                 if be.entrytype() == "set" {
                     continue;
                 }
@@ -1101,7 +1109,7 @@ impl Biber<'_> {
         let ignore = self.cfg.state.uniqignore.get(k).cloned().unwrap_or_default();
         let ig = |kind: &str, f: &Option<String>| f.as_ref().is_some_and(|f| ignore.get(kind).is_some_and(|l| l.iter().any(|x| fc(x) == fc(f))));
         let skip = if self.version.behaviour().work_uniqueness_global_options {
-            be.get_list("options").is_some_and(|o| o.iter().any(|x| x == "skipbib"))
+            self.version.behaviour().work_uniqueness_skips_clones && be.get_list("options").is_some_and(|o| o.iter().any(|x| x == "skipbib"))
         } else {
             self.cfg.blx_flag(Some(&secnum), "skipbib", None, Some(k))
         };

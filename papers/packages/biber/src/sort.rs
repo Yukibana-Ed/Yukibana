@@ -484,7 +484,7 @@ impl Biber<'_> {
                                 } else {
                                     (self.normalise_string_sort(p, field), sec.get_np_length(npn))
                                 };
-                                let c = nfc(&st);
+                                let c = if self.version.behaviour().sort_pad_nfd { st } else { nfc(&st) };
                                 let cl = c.chars().count();
                                 let padded = if cl < len { format!("{}{}", c, " ".repeat(len - cl)) } else { c };
                                 kps.push_str(&nfd(&padded));

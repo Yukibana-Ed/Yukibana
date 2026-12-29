@@ -44,7 +44,9 @@ pub enum Decoded {
 /// `preprocess_file` + `parse_decode` + the second parse. `buf` is the
 /// decoded file text; `verbs` the verbatim fields; `months` whether to add
 /// biber's numeric month macros after the first pass.
-pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, macros: &mut Macros, months: bool) -> ParsedBib {
+/// `version` selects the release's LaTeX decoding (and is part of the
+/// session cache key).
+pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, macros: &mut Macros, months: bool, version: crate::version::BiberVersion) -> ParsedBib {
     let macros_before = macros.clone();
     let mut b = nfd(buf);
     if b.starts_with('\u{feff}') {
@@ -76,7 +78,7 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
                 for f in &e.fields {
                     let mut fv = e.values.get(f).cloned().flatten().unwrap_or_default();
                     if !verbs.iter().any(|v| fc(v) == fc(f)) {
-                        fv = crate::recode::latex_decode(&fv, decodeset);
+                        fv = crate::recode::latex_decode(&fv, decodeset, version.behaviour().recode);
                     }
                     at_line(&mut lbuf, &mut curline, e.field_line(f));
                     put(&mut lbuf, &mut curline, &format!("  {} = {{{}}},", f, fv));
@@ -389,7 +391,7 @@ impl Biber<'_> {
     }
 
     fn parse_cached(&mut self, filename: &str, text: &str, verbs: &[String], decodeset: &str, months: bool) -> ParsedBib {
-        let key = crate::session::parse_key(filename, text, verbs, decodeset, months);
+        let key = crate::session::parse_key(filename, text, verbs, decodeset, months, self.version);
         if let Some(store) = self.parse_store.as_mut() {
             if let Some(p) = store.get(&key) {
                 if p.macros_before == self.macros {
@@ -398,7 +400,7 @@ impl Biber<'_> {
                 }
             }
         }
-        let p = parse_bib(text, filename, verbs, decodeset, &mut self.macros, months);
+        let p = parse_bib(text, filename, verbs, decodeset, &mut self.macros, months, self.version);
         if let Some(store) = self.parse_store.as_mut() {
             store.insert(key, p.clone());
         }
@@ -442,11 +444,13 @@ impl Biber<'_> {
                 let mut imatches: Vec<Option<String>> = Vec::new();
                 let maploop: Vec<Option<String>> = match &map.map_foreach {
                     Some(fe) => {
-                        if let Some(ds) = self.dfs.get(&fc(fe)) {
+                        let legacy = self.version.behaviour().legacy_sourcemap_loop;
+                        let fek = if self.version.behaviour().foreach_set_case_sensitive { fe.clone() } else { fc(fe) };
+                        if let Some(ds) = self.dfs.get(&fek) {
                             ds.iter().cloned().map(Some).collect()
-                        } else if let Some(v) = entry.get(&fc(fe)) {
+                        } else if let Some(v) = entry.get(&fc(fe)).filter(|v| !legacy || utils::perl_true(v)) {
                             utils::split_comma(v).into_iter().map(Some).collect()
-                        } else if self.dm.is_field(&fc(fe)) {
+                        } else if self.dm.is_field(&fc(fe)) && !legacy {
                             Vec::new()
                         } else {
                             utils::split_comma(fe).into_iter().map(Some).collect()
@@ -455,7 +459,10 @@ impl Biber<'_> {
                     None => vec![None],
                 };
                 'map: for ml in &maploop {
+                    // Before 2.24 maploopreplace() returned the string untouched
+                    // unless the loop value was true ($MAPLOOP and $MAPUNIQ too)
                     let ml = ml.as_deref();
+                    let ml = if self.version.behaviour().legacy_sourcemap_loop { MapLoop::Legacy(ml.filter(|m| utils::perl_true(m))) } else { MapLoop::Value(ml) };
                     let mut mapuniqval: Option<String> = None;
                     for step in &map.steps {
                         let g = |k: &str| step.get(k).map(String::as_str);
@@ -562,7 +569,7 @@ impl Biber<'_> {
     fn apply_step(
         &mut self,
         step: &Attrs,
-        ml: Option<&str>,
+        ml: MapLoop,
         uv: &mut Option<String>,
         cnt: &mut u64,
         etarget: &mut BtEntry,
@@ -590,6 +597,9 @@ impl Biber<'_> {
             *last_type = etarget.etype.clone();
             if let Some(tt) = mlr!("map_type_target") {
                 etarget.etype = fc(&tt);
+            } else if self.version.behaviour().legacy_sourcemap_loop {
+                // fc(maploopreplace(undef)): the type becomes empty
+                etarget.etype = String::new();
             }
         }
         let mut fieldcontinue = false;
@@ -1576,7 +1586,20 @@ fn split_initials_source(part: &str) -> Vec<String> {
 }
 
 /// `maploopreplace`.
-fn maploopreplace(s: &str, ml: Option<&str>, uniqval: &mut Option<String>, count: &mut u64) -> String {
+/// The `$MAPLOOP` value of a source map loop iteration. `Legacy` (before
+/// 2.24): nothing is replaced unless the value is true.
+#[derive(Clone, Copy)]
+enum MapLoop<'a> {
+    Value(Option<&'a str>),
+    Legacy(Option<&'a str>),
+}
+
+fn maploopreplace(s: &str, ml: MapLoop, uniqval: &mut Option<String>, count: &mut u64) -> String {
+    let ml = match ml {
+        MapLoop::Value(m) => m,
+        MapLoop::Legacy(None) => return s.to_string(),
+        MapLoop::Legacy(m) => m,
+    };
     let mut s = s.to_string();
     if let Some(m) = ml {
         s = s.replace("$MAPLOOP", m);
