@@ -1,0 +1,3661 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{knuth:ct:b}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ec08e6f01da5f3814f28a70c89c64656}{%
+           family={Knuth},
+           familyi={K\bibinitperiod},
+           given={Donald\bibnamedelima E.},
+           giveni={D\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{bibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorbibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authornamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{The second volume of a five-volume book. Note the \texttt{sorttitle} field. Also note the \texttt{indexsorttitle} field}
+      \field{indexsorttitle}{TeX: The Program}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{maintitle}{Computers \& Typesetting}
+      \field{shorttitle}{\TeX}
+      \field{title}{{\TeX}: The Program}
+      \field{volume}{B}
+      \field{year}{1986}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+\endrefsection
+
+\refsection{1}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{sigfridsson}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=484061f383fb3b729627e12ab42c1963}{%
+           family={Sigfridsson},
+           familyi={S\bibinitperiod},
+           given={Emma},
+           giveni={E\bibinitperiod}}}%
+        {{hash=b7e299b632e5db12681c2decc8ce023f}{%
+           family={Ryde},
+           familyi={R\bibinitperiod},
+           given={Ulf},
+           giveni={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{bibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorbibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authornamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Four methods for deriving partial atomic charges from the quantum chemical electrostatic potential (CHELP, CHELPG, Merz-Kollman, and RESP) have been compared and critically evaluated. It is shown that charges strongly depend on how and where the potential points are selected. Two alternative methods are suggested to avoid the arbitrariness in the point-selection schemes and van der Waals exclusion radii: CHELP-BOW, which also estimates the charges from the electrostatic potential, but with potential points that are Boltzmann-weighted after their occurrence in actual simulations using the energy function of the program in which the charges will be used, and CHELMO, which estimates the charges directly from the electrostatic multipole moments. Different criteria for the quality of the charges are discussed.}
+      \field{annotation}{An \texttt{article} entry with \texttt{volume}, \texttt{number}, and \texttt{doi} fields. Note that the \textsc{doi} is transformed into a clickable link if \texttt{hyperref} support has been enabled}
+      \field{indextitle}{Methods for deriving atomic charges}
+      \field{journaltitle}{Journal of Computational Chemistry}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{4}
+      \field{title}{Comparison of methods for deriving atomic charges from the electrostatic potential and moments}
+      \field{volume}{19}
+      \field{year}{1998}
+      \field{dateera}{ce}
+      \field{pages}{377\bibrangedash 395}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/(SICI)1096-987X(199803)19:4<377::AID-JCC1>3.0.CO;2-P
+      \endverb
+    \endentry
+    \entry{knuth:ct:a}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ec08e6f01da5f3814f28a70c89c64656}{%
+           family={Knuth},
+           familyi={K\bibinitperiod},
+           given={Donald\bibnamedelima E.},
+           giveni={D\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{bibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorbibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authornamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{The first volume of a five-volume book. Note the \texttt{sorttitle} field. We want this volume to be listed after the entry referring to the entire five-volume set. Also note the \texttt{indextitle} and \texttt{indexsorttitle} fields. Indexing packages that don't generate robust index entries require some control sequences to be protected from expansion}
+      \field{indexsorttitle}{The TeXbook}
+      \field{indextitle}{\protect\TeX book, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{maintitle}{Computers \& Typesetting}
+      \field{shorttitle}{\TeX book}
+      \field{title}{The {\TeX book}}
+      \field{volume}{A}
+      \field{year}{1984}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{knuth:ct:a}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ec08e6f01da5f3814f28a70c89c64656}{%
+           family={Knuth},
+           familyi={K\bibinitperiod},
+           given={Donald\bibnamedelima E.},
+           giveni={D\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{bibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorbibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authornamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{The first volume of a five-volume book. Note the \texttt{sorttitle} field. We want this volume to be listed after the entry referring to the entire five-volume set. Also note the \texttt{indextitle} and \texttt{indexsorttitle} fields. Indexing packages that don't generate robust index entries require some control sequences to be protected from expansion}
+      \field{indexsorttitle}{The TeXbook}
+      \field{indextitle}{\protect\TeX book, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{maintitle}{Computers \& Typesetting}
+      \field{shorttitle}{\TeX book}
+      \field{title}{The {\TeX book}}
+      \field{volume}{A}
+      \field{year}{1984}
+      \field{dateera}{ce}
+    \endentry
+    \entry{sigfridsson}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=484061f383fb3b729627e12ab42c1963}{%
+           family={Sigfridsson},
+           familyi={S\bibinitperiod},
+           given={Emma},
+           giveni={E\bibinitperiod}}}%
+        {{hash=b7e299b632e5db12681c2decc8ce023f}{%
+           family={Ryde},
+           familyi={R\bibinitperiod},
+           given={Ulf},
+           giveni={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{bibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorbibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authornamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Four methods for deriving partial atomic charges from the quantum chemical electrostatic potential (CHELP, CHELPG, Merz-Kollman, and RESP) have been compared and critically evaluated. It is shown that charges strongly depend on how and where the potential points are selected. Two alternative methods are suggested to avoid the arbitrariness in the point-selection schemes and van der Waals exclusion radii: CHELP-BOW, which also estimates the charges from the electrostatic potential, but with potential points that are Boltzmann-weighted after their occurrence in actual simulations using the energy function of the program in which the charges will be used, and CHELMO, which estimates the charges directly from the electrostatic multipole moments. Different criteria for the quality of the charges are discussed.}
+      \field{annotation}{An \texttt{article} entry with \texttt{volume}, \texttt{number}, and \texttt{doi} fields. Note that the \textsc{doi} is transformed into a clickable link if \texttt{hyperref} support has been enabled}
+      \field{indextitle}{Methods for deriving atomic charges}
+      \field{journaltitle}{Journal of Computational Chemistry}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{4}
+      \field{title}{Comparison of methods for deriving atomic charges from the electrostatic potential and moments}
+      \field{volume}{19}
+      \field{year}{1998}
+      \field{dateera}{ce}
+      \field{pages}{377\bibrangedash 395}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/(SICI)1096-987X(199803)19:4<377::AID-JCC1>3.0.CO;2-P
+      \endverb
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/16A2E561C536A77CBFD10490EA398BE6/global/global/global}
+    \entry{knuth:ct:a}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ec08e6f01da5f3814f28a70c89c64656}{%
+           family={Knuth},
+           familyi={K\bibinitperiod},
+           given={Donald\bibnamedelima E.},
+           giveni={D\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{fullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{bibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorbibnamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authornamehash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhash}{ec08e6f01da5f3814f28a70c89c64656}
+      \strng{authorfullhashraw}{ec08e6f01da5f3814f28a70c89c64656}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelprefix}{P0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{The first volume of a five-volume book. Note the \texttt{sorttitle} field. We want this volume to be listed after the entry referring to the entire five-volume set. Also note the \texttt{indextitle} and \texttt{indexsorttitle} fields. Indexing packages that don't generate robust index entries require some control sequences to be protected from expansion}
+      \field{indexsorttitle}{The TeXbook}
+      \field{indextitle}{\protect\TeX book, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{maintitle}{Computers \& Typesetting}
+      \field{shorttitle}{\TeX book}
+      \field{title}{The {\TeX book}}
+      \field{volume}{A}
+      \field{year}{1984}
+      \field{dateera}{ce}
+    \endentry
+    \entry{sigfridsson}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=484061f383fb3b729627e12ab42c1963}{%
+           family={Sigfridsson},
+           familyi={S\bibinitperiod},
+           given={Emma},
+           giveni={E\bibinitperiod}}}%
+        {{hash=b7e299b632e5db12681c2decc8ce023f}{%
+           family={Ryde},
+           familyi={R\bibinitperiod},
+           given={Ulf},
+           giveni={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{bibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorbibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authornamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelprefix}{P0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Four methods for deriving partial atomic charges from the quantum chemical electrostatic potential (CHELP, CHELPG, Merz-Kollman, and RESP) have been compared and critically evaluated. It is shown that charges strongly depend on how and where the potential points are selected. Two alternative methods are suggested to avoid the arbitrariness in the point-selection schemes and van der Waals exclusion radii: CHELP-BOW, which also estimates the charges from the electrostatic potential, but with potential points that are Boltzmann-weighted after their occurrence in actual simulations using the energy function of the program in which the charges will be used, and CHELMO, which estimates the charges directly from the electrostatic multipole moments. Different criteria for the quality of the charges are discussed.}
+      \field{annotation}{An \texttt{article} entry with \texttt{volume}, \texttt{number}, and \texttt{doi} fields. Note that the \textsc{doi} is transformed into a clickable link if \texttt{hyperref} support has been enabled}
+      \field{indextitle}{Methods for deriving atomic charges}
+      \field{journaltitle}{Journal of Computational Chemistry}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{4}
+      \field{title}{Comparison of methods for deriving atomic charges from the electrostatic potential and moments}
+      \field{volume}{19}
+      \field{year}{1998}
+      \field{dateera}{ce}
+      \field{pages}{377\bibrangedash 395}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/(SICI)1096-987X(199803)19:4<377::AID-JCC1>3.0.CO;2-P
+      \endverb
+    \endentry
+  \enddatalist
+  \missing{missing0}
+\endrefsection
+
+\refsection{10}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{markey}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9b9d49a73a3e877cd87f4aa91604d8d6}{%
+           family={Markey},
+           familyi={M\bibinitperiod},
+           given={Nicolas},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{bibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorbibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authornamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{online} entry for a tutorial. Note the format of the \texttt{date} field (\texttt{yyyy-mm-dd}) in the database file.}
+      \field{day}{16}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{month}{10}
+      \field{subtitle}{The {B} to {X} of {BibTeX}}
+      \field{title}{Tame the {BeaST}}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{version}{1.3}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+      \verb{url}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+    \endentry
+    \entry{angenendt}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9717d2d959a4b18727868ca7928c34b4}{%
+           family={Angenendt},
+           familyi={A\bibinitperiod},
+           given={Arnold},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{bibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorbibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authornamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German article in a French journal. Apart from that, a typical \texttt{article} entry. Note the \texttt{indextitle} field}
+      \field{indextitle}{In Honore Salvatoris}
+      \field{journaltitle}{Revue d'Histoire Ecclésiastique}
+      \field{langid}{german}
+      \field{shorttitle}{In Honore Salvatoris}
+      \field{title}{In Honore Salvatoris~-- Vom Sinn und Unsinn der Patrozinienkunde}
+      \field{volume}{97}
+      \field{year}{2002}
+      \field{dateera}{ce}
+      \field{pages}{431\bibrangedash 456\bibrangessep 791\bibrangedash 823}
+      \range{pages}{59}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{angenendt}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9717d2d959a4b18727868ca7928c34b4}{%
+           family={Angenendt},
+           familyi={A\bibinitperiod},
+           given={Arnold},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{bibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorbibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authornamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German article in a French journal. Apart from that, a typical \texttt{article} entry. Note the \texttt{indextitle} field}
+      \field{indextitle}{In Honore Salvatoris}
+      \field{journaltitle}{Revue d'Histoire Ecclésiastique}
+      \field{langid}{german}
+      \field{shorttitle}{In Honore Salvatoris}
+      \field{title}{In Honore Salvatoris~-- Vom Sinn und Unsinn der Patrozinienkunde}
+      \field{volume}{97}
+      \field{year}{2002}
+      \field{dateera}{ce}
+      \field{pages}{431\bibrangedash 456\bibrangessep 791\bibrangedash 823}
+      \range{pages}{59}
+    \endentry
+    \entry{markey}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9b9d49a73a3e877cd87f4aa91604d8d6}{%
+           family={Markey},
+           familyi={M\bibinitperiod},
+           given={Nicolas},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{bibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorbibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authornamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{online} entry for a tutorial. Note the format of the \texttt{date} field (\texttt{yyyy-mm-dd}) in the database file.}
+      \field{day}{16}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{month}{10}
+      \field{subtitle}{The {B} to {X} of {BibTeX}}
+      \field{title}{Tame the {BeaST}}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{version}{1.3}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+      \verb{url}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/B82E4EEC0372B66F43E88EF342318733/global/global/global}
+    \entry{angenendt}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9717d2d959a4b18727868ca7928c34b4}{%
+           family={Angenendt},
+           familyi={A\bibinitperiod},
+           given={Arnold},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{bibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorbibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authornamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelprefix}{P9}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German article in a French journal. Apart from that, a typical \texttt{article} entry. Note the \texttt{indextitle} field}
+      \field{indextitle}{In Honore Salvatoris}
+      \field{journaltitle}{Revue d'Histoire Ecclésiastique}
+      \field{langid}{german}
+      \field{shorttitle}{In Honore Salvatoris}
+      \field{title}{In Honore Salvatoris~-- Vom Sinn und Unsinn der Patrozinienkunde}
+      \field{volume}{97}
+      \field{year}{2002}
+      \field{dateera}{ce}
+      \field{pages}{431\bibrangedash 456\bibrangessep 791\bibrangedash 823}
+      \range{pages}{59}
+    \endentry
+    \entry{markey}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9b9d49a73a3e877cd87f4aa91604d8d6}{%
+           family={Markey},
+           familyi={M\bibinitperiod},
+           given={Nicolas},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{bibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorbibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authornamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelprefix}{P9}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{online} entry for a tutorial. Note the format of the \texttt{date} field (\texttt{yyyy-mm-dd}) in the database file.}
+      \field{day}{16}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{month}{10}
+      \field{subtitle}{The {B} to {X} of {BibTeX}}
+      \field{title}{Tame the {BeaST}}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{version}{1.3}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+      \verb{url}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+    \endentry
+  \enddatalist
+  \missing{missing9}
+\endrefsection
+
+\refsection{11}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{bertram}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=8a5b475249c01d8aa99f2275128c1037}{%
+           family={Bertram},
+           familyi={B\bibinitperiod},
+           given={Aaron},
+           giveni={A\bibinitperiod}}}%
+        {{hash=60f0568f0258e96055aef41b438ecbd2}{%
+           family={Wentworth},
+           familyi={W\bibinitperiod},
+           given={Richard},
+           giveni={R\bibinitperiod}}}%
+      }
+      \strng{namehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{fullhash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{fullhashraw}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{bibnamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorbibnamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authornamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorfullhash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorfullhashraw}{4be7c21774d86b9e1f65ca280181467e}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{An \texttt{article} entry with a \texttt{volume} and a \texttt{number} field}
+      \field{journaltitle}{J.~Amer. Math. Soc.}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{2}
+      \field{shorttitle}{Gromov invariants}
+      \field{title}{Gromov invariants for holomorphic maps on {Riemann} surfaces}
+      \field{volume}{9}
+      \field{year}{1996}
+      \field{dateera}{ce}
+      \field{pages}{529\bibrangedash 571}
+      \range{pages}{43}
+    \endentry
+    \entry{cicero}{book}{}{}
+      \name{afterword}{1}{}{%
+        {{hash=cae8b8542e653c49edf36eb27467d953}{%
+           family={Thraede},
+           familyi={T\bibinitperiod},
+           given={Klaus},
+           giveni={K\bibinitperiod}}}%
+      }
+      \name{author}{1}{}{%
+        {{hash=5300f28847a596397d754d714b49c0de}{%
+           family={Cicero},
+           familyi={C\bibinitperiod},
+           given={Marcus\bibnamedelima Tullius},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \list{language}{2}{%
+        {langlatin}%
+        {langgerman}%
+      }
+      \list{location}{1}{%
+        {Stuttgart}%
+      }
+      \list{publisher}{1}{%
+        {Reclam}%
+      }
+      \strng{namehash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{bibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{afterwordbibnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhashraw}{cae8b8542e653c49edf36eb27467d953}
+      \strng{authorbibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authornamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{editorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A bilingual edition of Cicero's \emph{De natura deorum}, with a German translation. Note the format of the \texttt{language} field in the database file, the concatenation of the \texttt{editor} and \texttt{translator} fields, and the \texttt{afterword} field}
+      \field{indextitle}{De natura deorum}
+      \field{langid}{german}
+      \field{shorttitle}{De natura deorum}
+      \field{title}{De natura deorum. Über das Wesen der Götter}
+      \field{year}{1995}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{bertram}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=8a5b475249c01d8aa99f2275128c1037}{%
+           family={Bertram},
+           familyi={B\bibinitperiod},
+           given={Aaron},
+           giveni={A\bibinitperiod}}}%
+        {{hash=60f0568f0258e96055aef41b438ecbd2}{%
+           family={Wentworth},
+           familyi={W\bibinitperiod},
+           given={Richard},
+           giveni={R\bibinitperiod}}}%
+      }
+      \strng{namehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{fullhash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{fullhashraw}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{bibnamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorbibnamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authornamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorfullhash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorfullhashraw}{4be7c21774d86b9e1f65ca280181467e}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{An \texttt{article} entry with a \texttt{volume} and a \texttt{number} field}
+      \field{journaltitle}{J.~Amer. Math. Soc.}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{2}
+      \field{shorttitle}{Gromov invariants}
+      \field{title}{Gromov invariants for holomorphic maps on {Riemann} surfaces}
+      \field{volume}{9}
+      \field{year}{1996}
+      \field{dateera}{ce}
+      \field{pages}{529\bibrangedash 571}
+      \range{pages}{43}
+    \endentry
+    \entry{cicero}{book}{}{}
+      \name{afterword}{1}{}{%
+        {{hash=cae8b8542e653c49edf36eb27467d953}{%
+           family={Thraede},
+           familyi={T\bibinitperiod},
+           given={Klaus},
+           giveni={K\bibinitperiod}}}%
+      }
+      \name{author}{1}{}{%
+        {{hash=5300f28847a596397d754d714b49c0de}{%
+           family={Cicero},
+           familyi={C\bibinitperiod},
+           given={Marcus\bibnamedelima Tullius},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \list{language}{2}{%
+        {langlatin}%
+        {langgerman}%
+      }
+      \list{location}{1}{%
+        {Stuttgart}%
+      }
+      \list{publisher}{1}{%
+        {Reclam}%
+      }
+      \strng{namehash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{bibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{afterwordbibnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhashraw}{cae8b8542e653c49edf36eb27467d953}
+      \strng{authorbibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authornamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{editorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A bilingual edition of Cicero's \emph{De natura deorum}, with a German translation. Note the format of the \texttt{language} field in the database file, the concatenation of the \texttt{editor} and \texttt{translator} fields, and the \texttt{afterword} field}
+      \field{indextitle}{De natura deorum}
+      \field{langid}{german}
+      \field{shorttitle}{De natura deorum}
+      \field{title}{De natura deorum. Über das Wesen der Götter}
+      \field{year}{1995}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/A8C1F8495E10277718398939ECE8A2AE/global/global/global}
+    \entry{bertram}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=8a5b475249c01d8aa99f2275128c1037}{%
+           family={Bertram},
+           familyi={B\bibinitperiod},
+           given={Aaron},
+           giveni={A\bibinitperiod}}}%
+        {{hash=60f0568f0258e96055aef41b438ecbd2}{%
+           family={Wentworth},
+           familyi={W\bibinitperiod},
+           given={Richard},
+           giveni={R\bibinitperiod}}}%
+      }
+      \strng{namehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{fullhash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{fullhashraw}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{bibnamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorbibnamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authornamehash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorfullhash}{4be7c21774d86b9e1f65ca280181467e}
+      \strng{authorfullhashraw}{4be7c21774d86b9e1f65ca280181467e}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelprefix}{P10}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{An \texttt{article} entry with a \texttt{volume} and a \texttt{number} field}
+      \field{journaltitle}{J.~Amer. Math. Soc.}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{2}
+      \field{shorttitle}{Gromov invariants}
+      \field{title}{Gromov invariants for holomorphic maps on {Riemann} surfaces}
+      \field{volume}{9}
+      \field{year}{1996}
+      \field{dateera}{ce}
+      \field{pages}{529\bibrangedash 571}
+      \range{pages}{43}
+    \endentry
+    \entry{cicero}{book}{}{}
+      \name{afterword}{1}{}{%
+        {{hash=cae8b8542e653c49edf36eb27467d953}{%
+           family={Thraede},
+           familyi={T\bibinitperiod},
+           given={Klaus},
+           giveni={K\bibinitperiod}}}%
+      }
+      \name{author}{1}{}{%
+        {{hash=5300f28847a596397d754d714b49c0de}{%
+           family={Cicero},
+           familyi={C\bibinitperiod},
+           given={Marcus\bibnamedelima Tullius},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \list{language}{2}{%
+        {langlatin}%
+        {langgerman}%
+      }
+      \list{location}{1}{%
+        {Stuttgart}%
+      }
+      \list{publisher}{1}{%
+        {Reclam}%
+      }
+      \strng{namehash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{bibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{afterwordbibnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhashraw}{cae8b8542e653c49edf36eb27467d953}
+      \strng{authorbibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authornamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{editorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelprefix}{P10}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A bilingual edition of Cicero's \emph{De natura deorum}, with a German translation. Note the format of the \texttt{language} field in the database file, the concatenation of the \texttt{editor} and \texttt{translator} fields, and the \texttt{afterword} field}
+      \field{indextitle}{De natura deorum}
+      \field{langid}{german}
+      \field{shorttitle}{De natura deorum}
+      \field{title}{De natura deorum. Über das Wesen der Götter}
+      \field{year}{1995}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \missing{missing10}
+\endrefsection
+
+\refsection{12}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{1e63d4bbc14872275675171be2dfa906}{collection}{skipbib=true,skipbiblist=true,skiplab=true}{}
+      \name{editor}{1}{}{%
+        {{hash=cf369effe2b1de0066543cc38f7f8369}{%
+           family={Matuz},
+           familyi={M\bibinitperiod},
+           given={Roger},
+           giveni={R\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Detroit}%
+      }
+      \list{publisher}{1}{%
+        {Gale}%
+      }
+      \strng{namehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{fullhash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{fullhashraw}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{bibnamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorbibnamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editornamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorfullhash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorfullhashraw}{cf369effe2b1de0066543cc38f7f8369}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{editor}
+      \field{labeltitlesource}{title}
+      \field{clonesourcekey}{matuz:doody}
+      \field{annotation}{A \texttt{collection} entry providing the excerpt information for the \texttt{doody} entry. Note the format of the \texttt{pages} field}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Contemporary Literary Criticism}
+      \field{volume}{61}
+      \field{year}{1990}
+      \field{pages}{204\bibrangedash 208}
+      \range{pages}{5}
+    \endentry
+    \entry{nussbaum}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=5fde8324968f94bc9b0e59c04b53b613}{%
+           family={Nussbaum},
+           familyi={N\bibinitperiod},
+           given={Martha},
+           giveni={M\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Princeton}%
+      }
+      \list{publisher}{1}{%
+        {Princeton University Press}%
+      }
+      \strng{namehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{bibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorbibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authornamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{A \texttt{book} entry. Note the \texttt{sorttitle} and \texttt{indexsorttitle} fields and the markup of the quotes in the database file}
+      \field{indexsorttitle}{Aristotle's De Motu Animalium}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Aristotle's \mkbibquote{De Motu Animalium}}
+      \field{year}{1978}
+      \field{dateera}{ce}
+      \keyw{secondary}
+    \endentry
+    \entry{doody}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=936cee5fdd47aac6238f650db8b23a07}{%
+           family={Doody},
+           familyi={D\bibinitperiod},
+           given={Terrence},
+           giveni={T\bibinitperiod}}}%
+      }
+      \strng{namehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{fullhash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{fullhashraw}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{bibnamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorbibnamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authornamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorfullhash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorfullhashraw}{936cee5fdd47aac6238f650db8b23a07}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{article} entry cited as an excerpt from a \texttt{collection} entry. Note the format of the \texttt{related} and \texttt{relatedstring} fields}
+      \field{journaltitle}{The Journal of Narrative Technique}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{3}
+      \field{relatedstring}{\autocap{e}xcerpt in}
+      \field{title}{Hemingway's Style and {Jake's} Narration}
+      \field{volume}{4}
+      \field{year}{1974}
+      \field{related}{1e63d4bbc14872275675171be2dfa906}
+      \field{pages}{212\bibrangedash 225}
+      \range{pages}{14}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{doody}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=936cee5fdd47aac6238f650db8b23a07}{%
+           family={Doody},
+           familyi={D\bibinitperiod},
+           given={Terrence},
+           giveni={T\bibinitperiod}}}%
+      }
+      \strng{namehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{fullhash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{fullhashraw}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{bibnamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorbibnamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authornamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorfullhash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorfullhashraw}{936cee5fdd47aac6238f650db8b23a07}
+      \field{sortinit}{D}
+      \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{article} entry cited as an excerpt from a \texttt{collection} entry. Note the format of the \texttt{related} and \texttt{relatedstring} fields}
+      \field{journaltitle}{The Journal of Narrative Technique}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{3}
+      \field{relatedstring}{\autocap{e}xcerpt in}
+      \field{title}{Hemingway's Style and {Jake's} Narration}
+      \field{volume}{4}
+      \field{year}{1974}
+      \field{related}{1e63d4bbc14872275675171be2dfa906}
+      \field{pages}{212\bibrangedash 225}
+      \range{pages}{14}
+    \endentry
+    \entry{1e63d4bbc14872275675171be2dfa906}{collection}{skipbib=true,skipbiblist=true,skiplab=true}{}
+      \name{editor}{1}{}{%
+        {{hash=cf369effe2b1de0066543cc38f7f8369}{%
+           family={Matuz},
+           familyi={M\bibinitperiod},
+           given={Roger},
+           giveni={R\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Detroit}%
+      }
+      \list{publisher}{1}{%
+        {Gale}%
+      }
+      \strng{namehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{fullhash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{fullhashraw}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{bibnamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorbibnamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editornamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorfullhash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorfullhashraw}{cf369effe2b1de0066543cc38f7f8369}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelnamesource}{editor}
+      \field{labeltitlesource}{title}
+      \field{clonesourcekey}{matuz:doody}
+      \field{annotation}{A \texttt{collection} entry providing the excerpt information for the \texttt{doody} entry. Note the format of the \texttt{pages} field}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Contemporary Literary Criticism}
+      \field{volume}{61}
+      \field{year}{1990}
+      \field{pages}{204\bibrangedash 208}
+      \range{pages}{5}
+    \endentry
+    \entry{nussbaum}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=5fde8324968f94bc9b0e59c04b53b613}{%
+           family={Nussbaum},
+           familyi={N\bibinitperiod},
+           given={Martha},
+           giveni={M\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Princeton}%
+      }
+      \list{publisher}{1}{%
+        {Princeton University Press}%
+      }
+      \strng{namehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{bibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorbibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authornamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{A \texttt{book} entry. Note the \texttt{sorttitle} and \texttt{indexsorttitle} fields and the markup of the quotes in the database file}
+      \field{indexsorttitle}{Aristotle's De Motu Animalium}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Aristotle's \mkbibquote{De Motu Animalium}}
+      \field{year}{1978}
+      \field{dateera}{ce}
+      \keyw{secondary}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/D2E94202E3530C10D10E903AF0E359A0/global/global/global}
+    \entry{doody}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=936cee5fdd47aac6238f650db8b23a07}{%
+           family={Doody},
+           familyi={D\bibinitperiod},
+           given={Terrence},
+           giveni={T\bibinitperiod}}}%
+      }
+      \strng{namehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{fullhash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{fullhashraw}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{bibnamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorbibnamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authornamehash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorfullhash}{936cee5fdd47aac6238f650db8b23a07}
+      \strng{authorfullhashraw}{936cee5fdd47aac6238f650db8b23a07}
+      \field{sortinit}{D}
+      \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
+      \field{labelprefix}{P11}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{article} entry cited as an excerpt from a \texttt{collection} entry. Note the format of the \texttt{related} and \texttt{relatedstring} fields}
+      \field{journaltitle}{The Journal of Narrative Technique}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{3}
+      \field{relatedstring}{\autocap{e}xcerpt in}
+      \field{title}{Hemingway's Style and {Jake's} Narration}
+      \field{volume}{4}
+      \field{year}{1974}
+      \field{related}{1e63d4bbc14872275675171be2dfa906}
+      \field{pages}{212\bibrangedash 225}
+      \range{pages}{14}
+    \endentry
+    \entry{1e63d4bbc14872275675171be2dfa906}{collection}{skipbib=true,skipbiblist=true,skiplab=true}{}
+      \name{editor}{1}{}{%
+        {{hash=cf369effe2b1de0066543cc38f7f8369}{%
+           family={Matuz},
+           familyi={M\bibinitperiod},
+           given={Roger},
+           giveni={R\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Detroit}%
+      }
+      \list{publisher}{1}{%
+        {Gale}%
+      }
+      \strng{namehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{fullhash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{fullhashraw}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{bibnamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorbibnamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editornamehash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorfullhash}{cf369effe2b1de0066543cc38f7f8369}
+      \strng{editorfullhashraw}{cf369effe2b1de0066543cc38f7f8369}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelprefix}{P11}
+      \field{labelnamesource}{editor}
+      \field{labeltitlesource}{title}
+      \field{clonesourcekey}{matuz:doody}
+      \field{annotation}{A \texttt{collection} entry providing the excerpt information for the \texttt{doody} entry. Note the format of the \texttt{pages} field}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Contemporary Literary Criticism}
+      \field{volume}{61}
+      \field{year}{1990}
+      \field{pages}{204\bibrangedash 208}
+      \range{pages}{5}
+    \endentry
+    \entry{nussbaum}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=5fde8324968f94bc9b0e59c04b53b613}{%
+           family={Nussbaum},
+           familyi={N\bibinitperiod},
+           given={Martha},
+           giveni={M\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Princeton}%
+      }
+      \list{publisher}{1}{%
+        {Princeton University Press}%
+      }
+      \strng{namehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{bibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorbibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authornamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{labelprefix}{P11}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{A \texttt{book} entry. Note the \texttt{sorttitle} and \texttt{indexsorttitle} fields and the markup of the quotes in the database file}
+      \field{indexsorttitle}{Aristotle's De Motu Animalium}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Aristotle's \mkbibquote{De Motu Animalium}}
+      \field{year}{1978}
+      \field{dateera}{ce}
+      \keyw{secondary}
+    \endentry
+  \enddatalist
+  \missing{missing11}
+\endrefsection
+
+\refsection{13}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{angenendt}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9717d2d959a4b18727868ca7928c34b4}{%
+           family={Angenendt},
+           familyi={A\bibinitperiod},
+           given={Arnold},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{bibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorbibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authornamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German article in a French journal. Apart from that, a typical \texttt{article} entry. Note the \texttt{indextitle} field}
+      \field{indextitle}{In Honore Salvatoris}
+      \field{journaltitle}{Revue d'Histoire Ecclésiastique}
+      \field{langid}{german}
+      \field{shorttitle}{In Honore Salvatoris}
+      \field{title}{In Honore Salvatoris~-- Vom Sinn und Unsinn der Patrozinienkunde}
+      \field{volume}{97}
+      \field{year}{2002}
+      \field{dateera}{ce}
+      \field{pages}{431\bibrangedash 456\bibrangessep 791\bibrangedash 823}
+      \range{pages}{59}
+    \endentry
+    \entry{gerhardt}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=841fc47edc5c1cfa58db9b22b2f6ccc2}{%
+           family={Gerhardt},
+           familyi={G\bibinitperiod},
+           given={Michael\bibnamedelima J.},
+           giveni={M\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Durham}%
+        {London}%
+      }
+      \list{publisher}{1}{%
+        {Duke University Press}%
+      }
+      \strng{namehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{fullhash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{fullhashraw}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{bibnamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorbibnamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authornamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorfullhash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorfullhashraw}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{This is a \texttt{book} entry. Note the format of the \texttt{location} field as well as the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{indextitle}{Federal Appointments Process, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{shorttitle}{Federal Appointments Process}
+      \field{subtitle}{A Constitutional and Historical Analysis}
+      \field{title}{The Federal Appointments Process}
+      \field{year}{2000}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{angenendt}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9717d2d959a4b18727868ca7928c34b4}{%
+           family={Angenendt},
+           familyi={A\bibinitperiod},
+           given={Arnold},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{bibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorbibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authornamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German article in a French journal. Apart from that, a typical \texttt{article} entry. Note the \texttt{indextitle} field}
+      \field{indextitle}{In Honore Salvatoris}
+      \field{journaltitle}{Revue d'Histoire Ecclésiastique}
+      \field{langid}{german}
+      \field{shorttitle}{In Honore Salvatoris}
+      \field{title}{In Honore Salvatoris~-- Vom Sinn und Unsinn der Patrozinienkunde}
+      \field{volume}{97}
+      \field{year}{2002}
+      \field{dateera}{ce}
+      \field{pages}{431\bibrangedash 456\bibrangessep 791\bibrangedash 823}
+      \range{pages}{59}
+    \endentry
+    \entry{gerhardt}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=841fc47edc5c1cfa58db9b22b2f6ccc2}{%
+           family={Gerhardt},
+           familyi={G\bibinitperiod},
+           given={Michael\bibnamedelima J.},
+           giveni={M\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Durham}%
+        {London}%
+      }
+      \list{publisher}{1}{%
+        {Duke University Press}%
+      }
+      \strng{namehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{fullhash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{fullhashraw}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{bibnamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorbibnamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authornamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorfullhash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorfullhashraw}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{This is a \texttt{book} entry. Note the format of the \texttt{location} field as well as the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{indextitle}{Federal Appointments Process, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{shorttitle}{Federal Appointments Process}
+      \field{subtitle}{A Constitutional and Historical Analysis}
+      \field{title}{The Federal Appointments Process}
+      \field{year}{2000}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/E92C142C0618E235635C86AE0D73AB56/global/global/global}
+    \entry{angenendt}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9717d2d959a4b18727868ca7928c34b4}{%
+           family={Angenendt},
+           familyi={A\bibinitperiod},
+           given={Arnold},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{fullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{bibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorbibnamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authornamehash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhash}{9717d2d959a4b18727868ca7928c34b4}
+      \strng{authorfullhashraw}{9717d2d959a4b18727868ca7928c34b4}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelprefix}{P12}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German article in a French journal. Apart from that, a typical \texttt{article} entry. Note the \texttt{indextitle} field}
+      \field{indextitle}{In Honore Salvatoris}
+      \field{journaltitle}{Revue d'Histoire Ecclésiastique}
+      \field{langid}{german}
+      \field{shorttitle}{In Honore Salvatoris}
+      \field{title}{In Honore Salvatoris~-- Vom Sinn und Unsinn der Patrozinienkunde}
+      \field{volume}{97}
+      \field{year}{2002}
+      \field{dateera}{ce}
+      \field{pages}{431\bibrangedash 456\bibrangessep 791\bibrangedash 823}
+      \range{pages}{59}
+    \endentry
+    \entry{gerhardt}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=841fc47edc5c1cfa58db9b22b2f6ccc2}{%
+           family={Gerhardt},
+           familyi={G\bibinitperiod},
+           given={Michael\bibnamedelima J.},
+           giveni={M\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Durham}%
+        {London}%
+      }
+      \list{publisher}{1}{%
+        {Duke University Press}%
+      }
+      \strng{namehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{fullhash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{fullhashraw}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{bibnamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorbibnamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authornamehash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorfullhash}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \strng{authorfullhashraw}{841fc47edc5c1cfa58db9b22b2f6ccc2}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelprefix}{P12}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{This is a \texttt{book} entry. Note the format of the \texttt{location} field as well as the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{indextitle}{Federal Appointments Process, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{shorttitle}{Federal Appointments Process}
+      \field{subtitle}{A Constitutional and Historical Analysis}
+      \field{title}{The Federal Appointments Process}
+      \field{year}{2000}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \missing{missing12}
+\endrefsection
+
+\refsection{2}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{companion}{book}{}{}
+      \name{author}{3}{}{%
+        {{hash=0743efb276e9219ee664a9b3dbd60619}{%
+           family={Goossens},
+           familyi={G\bibinitperiod},
+           given={Michel},
+           giveni={M\bibinitperiod}}}%
+        {{hash=9355edd511e3f6fdd880ee98722a53fb}{%
+           family={Mittelbach},
+           familyi={M\bibinitperiod},
+           given={Frank},
+           giveni={F\bibinitperiod}}}%
+        {{hash=e341c89f7bb5be4f5a050618c0b63942}{%
+           family={Samarin},
+           familyi={S\bibinitperiod},
+           given={Alexander},
+           giveni={A\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{fullhash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{fullhashraw}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{bibnamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorbibnamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authornamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorfullhash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorfullhashraw}{369a4e878eb8157d94588ee72e0b486b}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A book with three authors. Note the formatting of the author list. By default, only the first name is reversed in the bibliography}
+      \field{edition}{1}
+      \field{indextitle}{LaTeX Companion, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{pagetotal}{528}
+      \field{shorttitle}{LaTeX Companion}
+      \field{title}{The {LaTeX} Companion}
+      \field{year}{1994}
+      \field{dateera}{ce}
+    \endentry
+    \entry{kant:ku}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \name{bookauthor}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Berlin}%
+      }
+      \list{publisher}{1}{%
+        {Walter de Gruyter}%
+      }
+      \strng{namehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An edition of Kant's \emph{Collected Works}, volume five. This is an \texttt{inbook} entry which explicitly refers to the \emph{Critique of Judgment} only, not to the entire fifth volume}
+      \field{booktitle}{Kritik der praktischen Vernunft. Kritik der Urtheilskraft}
+      \field{langid}{german}
+      \field{maintitle}{Kants Werke. Akademie Textausgabe}
+      \field{shorthand}{KU}
+      \field{title}{Kritik der Urtheilskraft}
+      \field{volume}{5}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{pages}{165\bibrangedash 485}
+      \range{pages}{321}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{companion}{book}{}{}
+      \name{author}{3}{}{%
+        {{hash=0743efb276e9219ee664a9b3dbd60619}{%
+           family={Goossens},
+           familyi={G\bibinitperiod},
+           given={Michel},
+           giveni={M\bibinitperiod}}}%
+        {{hash=9355edd511e3f6fdd880ee98722a53fb}{%
+           family={Mittelbach},
+           familyi={M\bibinitperiod},
+           given={Frank},
+           giveni={F\bibinitperiod}}}%
+        {{hash=e341c89f7bb5be4f5a050618c0b63942}{%
+           family={Samarin},
+           familyi={S\bibinitperiod},
+           given={Alexander},
+           giveni={A\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{fullhash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{fullhashraw}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{bibnamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorbibnamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authornamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorfullhash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorfullhashraw}{369a4e878eb8157d94588ee72e0b486b}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A book with three authors. Note the formatting of the author list. By default, only the first name is reversed in the bibliography}
+      \field{edition}{1}
+      \field{indextitle}{LaTeX Companion, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{pagetotal}{528}
+      \field{shorttitle}{LaTeX Companion}
+      \field{title}{The {LaTeX} Companion}
+      \field{year}{1994}
+      \field{dateera}{ce}
+    \endentry
+    \entry{kant:ku}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \name{bookauthor}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Berlin}%
+      }
+      \list{publisher}{1}{%
+        {Walter de Gruyter}%
+      }
+      \strng{namehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An edition of Kant's \emph{Collected Works}, volume five. This is an \texttt{inbook} entry which explicitly refers to the \emph{Critique of Judgment} only, not to the entire fifth volume}
+      \field{booktitle}{Kritik der praktischen Vernunft. Kritik der Urtheilskraft}
+      \field{langid}{german}
+      \field{maintitle}{Kants Werke. Akademie Textausgabe}
+      \field{shorthand}{KU}
+      \field{title}{Kritik der Urtheilskraft}
+      \field{volume}{5}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{pages}{165\bibrangedash 485}
+      \range{pages}{321}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/5F2B9323C39EE3C861A7B382D205C3D3/global/global/global}
+    \entry{companion}{book}{}{}
+      \name{author}{3}{}{%
+        {{hash=0743efb276e9219ee664a9b3dbd60619}{%
+           family={Goossens},
+           familyi={G\bibinitperiod},
+           given={Michel},
+           giveni={M\bibinitperiod}}}%
+        {{hash=9355edd511e3f6fdd880ee98722a53fb}{%
+           family={Mittelbach},
+           familyi={M\bibinitperiod},
+           given={Frank},
+           giveni={F\bibinitperiod}}}%
+        {{hash=e341c89f7bb5be4f5a050618c0b63942}{%
+           family={Samarin},
+           familyi={S\bibinitperiod},
+           given={Alexander},
+           giveni={A\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Reading, Mass.}%
+      }
+      \list{publisher}{1}{%
+        {Addison-Wesley}%
+      }
+      \strng{namehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{fullhash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{fullhashraw}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{bibnamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorbibnamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authornamehash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorfullhash}{369a4e878eb8157d94588ee72e0b486b}
+      \strng{authorfullhashraw}{369a4e878eb8157d94588ee72e0b486b}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelprefix}{P1}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A book with three authors. Note the formatting of the author list. By default, only the first name is reversed in the bibliography}
+      \field{edition}{1}
+      \field{indextitle}{LaTeX Companion, The}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{pagetotal}{528}
+      \field{shorttitle}{LaTeX Companion}
+      \field{title}{The {LaTeX} Companion}
+      \field{year}{1994}
+      \field{dateera}{ce}
+    \endentry
+    \entry{kant:ku}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \name{bookauthor}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Berlin}%
+      }
+      \list{publisher}{1}{%
+        {Walter de Gruyter}%
+      }
+      \strng{namehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An edition of Kant's \emph{Collected Works}, volume five. This is an \texttt{inbook} entry which explicitly refers to the \emph{Critique of Judgment} only, not to the entire fifth volume}
+      \field{booktitle}{Kritik der praktischen Vernunft. Kritik der Urtheilskraft}
+      \field{langid}{german}
+      \field{maintitle}{Kants Werke. Akademie Textausgabe}
+      \field{shorthand}{KU}
+      \field{title}{Kritik der Urtheilskraft}
+      \field{volume}{5}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{pages}{165\bibrangedash 485}
+      \range{pages}{321}
+    \endentry
+  \enddatalist
+  \missing{missing1}
+\endrefsection
+
+\refsection{3}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{aristotle:poetics}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=798a01f212a8e620a6940400717a56d9}{%
+           family={Aristotle},
+           familyi={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=53824987df70318e888b1c12dee379f2}{%
+           family={Lucas},
+           familyi={L\bibinitperiod},
+           given={D.\bibnamedelimi W.},
+           giveni={D\bibinitperiod\bibinitdelim W\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Oxford}%
+      }
+      \list{publisher}{1}{%
+        {Clarendon Press}%
+      }
+      \strng{namehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{fullhash}{798a01f212a8e620a6940400717a56d9}
+      \strng{fullhashraw}{798a01f212a8e620a6940400717a56d9}
+      \strng{bibnamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorbibnamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authornamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorfullhash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorfullhashraw}{798a01f212a8e620a6940400717a56d9}
+      \strng{editorbibnamehash}{53824987df70318e888b1c12dee379f2}
+      \strng{editornamehash}{53824987df70318e888b1c12dee379f2}
+      \strng{editorfullhash}{53824987df70318e888b1c12dee379f2}
+      \strng{editorfullhashraw}{53824987df70318e888b1c12dee379f2}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A \texttt{book} entry with an \texttt{author} and an \texttt{editor} as well as a \texttt{series} field}
+      \field{langid}{english}
+      \field{langidopts}{variant=british}
+      \field{series}{Clarendon {Aristotle}}
+      \field{shorttitle}{Poetics}
+      \field{title}{Poetics}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \keyw{primary}
+    \endentry
+    \entry{glashow}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=eb3f242602109f5bdbeb41fdd990fcc0}{%
+           family={Glashow},
+           familyi={G\bibinitperiod},
+           given={Sheldon},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{bibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorbibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authornamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nucl.~Phys.}
+      \field{title}{Partial Symmetries of Weak Interactions}
+      \field{volume}{22}
+      \field{year}{1961}
+      \field{dateera}{ce}
+      \field{pages}{579\bibrangedash 588}
+      \range{pages}{10}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{aristotle:poetics}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=798a01f212a8e620a6940400717a56d9}{%
+           family={Aristotle},
+           familyi={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=53824987df70318e888b1c12dee379f2}{%
+           family={Lucas},
+           familyi={L\bibinitperiod},
+           given={D.\bibnamedelimi W.},
+           giveni={D\bibinitperiod\bibinitdelim W\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Oxford}%
+      }
+      \list{publisher}{1}{%
+        {Clarendon Press}%
+      }
+      \strng{namehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{fullhash}{798a01f212a8e620a6940400717a56d9}
+      \strng{fullhashraw}{798a01f212a8e620a6940400717a56d9}
+      \strng{bibnamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorbibnamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authornamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorfullhash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorfullhashraw}{798a01f212a8e620a6940400717a56d9}
+      \strng{editorbibnamehash}{53824987df70318e888b1c12dee379f2}
+      \strng{editornamehash}{53824987df70318e888b1c12dee379f2}
+      \strng{editorfullhash}{53824987df70318e888b1c12dee379f2}
+      \strng{editorfullhashraw}{53824987df70318e888b1c12dee379f2}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A \texttt{book} entry with an \texttt{author} and an \texttt{editor} as well as a \texttt{series} field}
+      \field{langid}{english}
+      \field{langidopts}{variant=british}
+      \field{series}{Clarendon {Aristotle}}
+      \field{shorttitle}{Poetics}
+      \field{title}{Poetics}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \keyw{primary}
+    \endentry
+    \entry{glashow}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=eb3f242602109f5bdbeb41fdd990fcc0}{%
+           family={Glashow},
+           familyi={G\bibinitperiod},
+           given={Sheldon},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{bibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorbibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authornamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nucl.~Phys.}
+      \field{title}{Partial Symmetries of Weak Interactions}
+      \field{volume}{22}
+      \field{year}{1961}
+      \field{dateera}{ce}
+      \field{pages}{579\bibrangedash 588}
+      \range{pages}{10}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/5890595E16CBEBB8866E1842E4BD6EC7/global/global/global}
+    \entry{aristotle:poetics}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=798a01f212a8e620a6940400717a56d9}{%
+           family={Aristotle},
+           familyi={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=53824987df70318e888b1c12dee379f2}{%
+           family={Lucas},
+           familyi={L\bibinitperiod},
+           given={D.\bibnamedelimi W.},
+           giveni={D\bibinitperiod\bibinitdelim W\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Oxford}%
+      }
+      \list{publisher}{1}{%
+        {Clarendon Press}%
+      }
+      \strng{namehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{fullhash}{798a01f212a8e620a6940400717a56d9}
+      \strng{fullhashraw}{798a01f212a8e620a6940400717a56d9}
+      \strng{bibnamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorbibnamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authornamehash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorfullhash}{798a01f212a8e620a6940400717a56d9}
+      \strng{authorfullhashraw}{798a01f212a8e620a6940400717a56d9}
+      \strng{editorbibnamehash}{53824987df70318e888b1c12dee379f2}
+      \strng{editornamehash}{53824987df70318e888b1c12dee379f2}
+      \strng{editorfullhash}{53824987df70318e888b1c12dee379f2}
+      \strng{editorfullhashraw}{53824987df70318e888b1c12dee379f2}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelprefix}{P2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A \texttt{book} entry with an \texttt{author} and an \texttt{editor} as well as a \texttt{series} field}
+      \field{langid}{english}
+      \field{langidopts}{variant=british}
+      \field{series}{Clarendon {Aristotle}}
+      \field{shorttitle}{Poetics}
+      \field{title}{Poetics}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \keyw{primary}
+    \endentry
+    \entry{glashow}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=eb3f242602109f5bdbeb41fdd990fcc0}{%
+           family={Glashow},
+           familyi={G\bibinitperiod},
+           given={Sheldon},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{bibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorbibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authornamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelprefix}{P2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nucl.~Phys.}
+      \field{title}{Partial Symmetries of Weak Interactions}
+      \field{volume}{22}
+      \field{year}{1961}
+      \field{dateera}{ce}
+      \field{pages}{579\bibrangedash 588}
+      \range{pages}{10}
+    \endentry
+  \enddatalist
+  \missing{missing2}
+\endrefsection
+
+\refsection{4}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{sigfridsson}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=484061f383fb3b729627e12ab42c1963}{%
+           family={Sigfridsson},
+           familyi={S\bibinitperiod},
+           given={Emma},
+           giveni={E\bibinitperiod}}}%
+        {{hash=b7e299b632e5db12681c2decc8ce023f}{%
+           family={Ryde},
+           familyi={R\bibinitperiod},
+           given={Ulf},
+           giveni={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{bibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorbibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authornamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Four methods for deriving partial atomic charges from the quantum chemical electrostatic potential (CHELP, CHELPG, Merz-Kollman, and RESP) have been compared and critically evaluated. It is shown that charges strongly depend on how and where the potential points are selected. Two alternative methods are suggested to avoid the arbitrariness in the point-selection schemes and van der Waals exclusion radii: CHELP-BOW, which also estimates the charges from the electrostatic potential, but with potential points that are Boltzmann-weighted after their occurrence in actual simulations using the energy function of the program in which the charges will be used, and CHELMO, which estimates the charges directly from the electrostatic multipole moments. Different criteria for the quality of the charges are discussed.}
+      \field{annotation}{An \texttt{article} entry with \texttt{volume}, \texttt{number}, and \texttt{doi} fields. Note that the \textsc{doi} is transformed into a clickable link if \texttt{hyperref} support has been enabled}
+      \field{indextitle}{Methods for deriving atomic charges}
+      \field{journaltitle}{Journal of Computational Chemistry}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{4}
+      \field{title}{Comparison of methods for deriving atomic charges from the electrostatic potential and moments}
+      \field{volume}{19}
+      \field{year}{1998}
+      \field{dateera}{ce}
+      \field{pages}{377\bibrangedash 395}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/(SICI)1096-987X(199803)19:4<377::AID-JCC1>3.0.CO;2-P
+      \endverb
+    \endentry
+    \entry{weinberg}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=15e144c72b0b9d10db00ddc6d37a19e6}{%
+           family={Weinberg},
+           familyi={W\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{bibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorbibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authornamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Phys.~Rev.~Lett.}
+      \field{title}{A Model of Leptons}
+      \field{volume}{19}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \field{pages}{1264\bibrangedash 1266}
+      \range{pages}{3}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{sigfridsson}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=484061f383fb3b729627e12ab42c1963}{%
+           family={Sigfridsson},
+           familyi={S\bibinitperiod},
+           given={Emma},
+           giveni={E\bibinitperiod}}}%
+        {{hash=b7e299b632e5db12681c2decc8ce023f}{%
+           family={Ryde},
+           familyi={R\bibinitperiod},
+           given={Ulf},
+           giveni={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{bibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorbibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authornamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Four methods for deriving partial atomic charges from the quantum chemical electrostatic potential (CHELP, CHELPG, Merz-Kollman, and RESP) have been compared and critically evaluated. It is shown that charges strongly depend on how and where the potential points are selected. Two alternative methods are suggested to avoid the arbitrariness in the point-selection schemes and van der Waals exclusion radii: CHELP-BOW, which also estimates the charges from the electrostatic potential, but with potential points that are Boltzmann-weighted after their occurrence in actual simulations using the energy function of the program in which the charges will be used, and CHELMO, which estimates the charges directly from the electrostatic multipole moments. Different criteria for the quality of the charges are discussed.}
+      \field{annotation}{An \texttt{article} entry with \texttt{volume}, \texttt{number}, and \texttt{doi} fields. Note that the \textsc{doi} is transformed into a clickable link if \texttt{hyperref} support has been enabled}
+      \field{indextitle}{Methods for deriving atomic charges}
+      \field{journaltitle}{Journal of Computational Chemistry}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{4}
+      \field{title}{Comparison of methods for deriving atomic charges from the electrostatic potential and moments}
+      \field{volume}{19}
+      \field{year}{1998}
+      \field{dateera}{ce}
+      \field{pages}{377\bibrangedash 395}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/(SICI)1096-987X(199803)19:4<377::AID-JCC1>3.0.CO;2-P
+      \endverb
+    \endentry
+    \entry{weinberg}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=15e144c72b0b9d10db00ddc6d37a19e6}{%
+           family={Weinberg},
+           familyi={W\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{bibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorbibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authornamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \field{sortinit}{W}
+      \field{sortinithash}{4315d78024d0cea9b57a0c6f0e35ed0d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Phys.~Rev.~Lett.}
+      \field{title}{A Model of Leptons}
+      \field{volume}{19}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \field{pages}{1264\bibrangedash 1266}
+      \range{pages}{3}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/BD11537F1BC31E334497EC5463FC575E/global/global/global}
+    \entry{sigfridsson}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=484061f383fb3b729627e12ab42c1963}{%
+           family={Sigfridsson},
+           familyi={S\bibinitperiod},
+           given={Emma},
+           giveni={E\bibinitperiod}}}%
+        {{hash=b7e299b632e5db12681c2decc8ce023f}{%
+           family={Ryde},
+           familyi={R\bibinitperiod},
+           given={Ulf},
+           giveni={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{fullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{bibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorbibnamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authornamehash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhash}{d9015d9f08448ab0cb194bd964d7b44b}
+      \strng{authorfullhashraw}{d9015d9f08448ab0cb194bd964d7b44b}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelprefix}{P3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{abstract}{Four methods for deriving partial atomic charges from the quantum chemical electrostatic potential (CHELP, CHELPG, Merz-Kollman, and RESP) have been compared and critically evaluated. It is shown that charges strongly depend on how and where the potential points are selected. Two alternative methods are suggested to avoid the arbitrariness in the point-selection schemes and van der Waals exclusion radii: CHELP-BOW, which also estimates the charges from the electrostatic potential, but with potential points that are Boltzmann-weighted after their occurrence in actual simulations using the energy function of the program in which the charges will be used, and CHELMO, which estimates the charges directly from the electrostatic multipole moments. Different criteria for the quality of the charges are discussed.}
+      \field{annotation}{An \texttt{article} entry with \texttt{volume}, \texttt{number}, and \texttt{doi} fields. Note that the \textsc{doi} is transformed into a clickable link if \texttt{hyperref} support has been enabled}
+      \field{indextitle}{Methods for deriving atomic charges}
+      \field{journaltitle}{Journal of Computational Chemistry}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{number}{4}
+      \field{title}{Comparison of methods for deriving atomic charges from the electrostatic potential and moments}
+      \field{volume}{19}
+      \field{year}{1998}
+      \field{dateera}{ce}
+      \field{pages}{377\bibrangedash 395}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/(SICI)1096-987X(199803)19:4<377::AID-JCC1>3.0.CO;2-P
+      \endverb
+    \endentry
+    \entry{weinberg}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=15e144c72b0b9d10db00ddc6d37a19e6}{%
+           family={Weinberg},
+           familyi={W\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{bibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorbibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authornamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \field{sortinit}{W}
+      \field{sortinithash}{4315d78024d0cea9b57a0c6f0e35ed0d}
+      \field{labelprefix}{P3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Phys.~Rev.~Lett.}
+      \field{title}{A Model of Leptons}
+      \field{volume}{19}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \field{pages}{1264\bibrangedash 1266}
+      \range{pages}{3}
+    \endentry
+  \enddatalist
+  \missing{missing3}
+\endrefsection
+
+\refsection{5}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{kant:ku}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \name{bookauthor}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Berlin}%
+      }
+      \list{publisher}{1}{%
+        {Walter de Gruyter}%
+      }
+      \strng{namehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An edition of Kant's \emph{Collected Works}, volume five. This is an \texttt{inbook} entry which explicitly refers to the \emph{Critique of Judgment} only, not to the entire fifth volume}
+      \field{booktitle}{Kritik der praktischen Vernunft. Kritik der Urtheilskraft}
+      \field{langid}{german}
+      \field{maintitle}{Kants Werke. Akademie Textausgabe}
+      \field{shorthand}{KU}
+      \field{title}{Kritik der Urtheilskraft}
+      \field{volume}{5}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{pages}{165\bibrangedash 485}
+      \range{pages}{321}
+    \endentry
+    \entry{salam}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=5196fd7e08485dbc6a7dd05adc133fdf}{%
+           family={Salam},
+           familyi={S\bibinitperiod},
+           given={Abdus},
+           giveni={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=d0ec890e59163c24c111a08d2a4be982}{%
+           family={Svartholm},
+           familyi={S\bibinitperiod},
+           given={Nils},
+           giveni={N\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Stockholm}%
+      }
+      \list{publisher}{1}{%
+        {Almquist \& Wiksell}%
+      }
+      \strng{namehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{bibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorbibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authornamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{editorbibnamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editornamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booksubtitle}{Relativistic groups and analyticity}
+      \field{booktitle}{Elementary particle theory}
+      \field{booktitleaddon}{Proceedings of the {Eighth Nobel Symposium}}
+      \field{eventday}{19}
+      \field{eventendday}{25}
+      \field{eventendmonth}{5}
+      \field{eventendyear}{1968}
+      \field{eventmonth}{5}
+      \field{eventyear}{1968}
+      \field{title}{Weak and Electromagnetic Interactions}
+      \field{venue}{Aspenäsgarden, Lerum}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \field{pages}{367\bibrangedash 377}
+      \range{pages}{11}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{kant:ku}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \name{bookauthor}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Berlin}%
+      }
+      \list{publisher}{1}{%
+        {Walter de Gruyter}%
+      }
+      \strng{namehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An edition of Kant's \emph{Collected Works}, volume five. This is an \texttt{inbook} entry which explicitly refers to the \emph{Critique of Judgment} only, not to the entire fifth volume}
+      \field{booktitle}{Kritik der praktischen Vernunft. Kritik der Urtheilskraft}
+      \field{langid}{german}
+      \field{maintitle}{Kants Werke. Akademie Textausgabe}
+      \field{shorthand}{KU}
+      \field{title}{Kritik der Urtheilskraft}
+      \field{volume}{5}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{pages}{165\bibrangedash 485}
+      \range{pages}{321}
+    \endentry
+    \entry{salam}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=5196fd7e08485dbc6a7dd05adc133fdf}{%
+           family={Salam},
+           familyi={S\bibinitperiod},
+           given={Abdus},
+           giveni={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=d0ec890e59163c24c111a08d2a4be982}{%
+           family={Svartholm},
+           familyi={S\bibinitperiod},
+           given={Nils},
+           giveni={N\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Stockholm}%
+      }
+      \list{publisher}{1}{%
+        {Almquist \& Wiksell}%
+      }
+      \strng{namehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{bibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorbibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authornamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{editorbibnamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editornamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booksubtitle}{Relativistic groups and analyticity}
+      \field{booktitle}{Elementary particle theory}
+      \field{booktitleaddon}{Proceedings of the {Eighth Nobel Symposium}}
+      \field{eventday}{19}
+      \field{eventendday}{25}
+      \field{eventendmonth}{5}
+      \field{eventendyear}{1968}
+      \field{eventmonth}{5}
+      \field{eventyear}{1968}
+      \field{title}{Weak and Electromagnetic Interactions}
+      \field{venue}{Aspenäsgarden, Lerum}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \field{pages}{367\bibrangedash 377}
+      \range{pages}{11}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/905AD4F16A809A8F8408ED499E75BE09/global/global/global}
+    \entry{kant:ku}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \name{bookauthor}{1}{}{%
+        {{hash=e1e09a59acd7633f469747be85d5edc0}{%
+           family={Kant},
+           familyi={K\bibinitperiod},
+           given={Immanuel},
+           giveni={I\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Berlin}%
+      }
+      \list{publisher}{1}{%
+        {Walter de Gruyter}%
+      }
+      \strng{namehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{fullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{authorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorbibnamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthornamehash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhash}{e1e09a59acd7633f469747be85d5edc0}
+      \strng{bookauthorfullhashraw}{e1e09a59acd7633f469747be85d5edc0}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An edition of Kant's \emph{Collected Works}, volume five. This is an \texttt{inbook} entry which explicitly refers to the \emph{Critique of Judgment} only, not to the entire fifth volume}
+      \field{booktitle}{Kritik der praktischen Vernunft. Kritik der Urtheilskraft}
+      \field{langid}{german}
+      \field{maintitle}{Kants Werke. Akademie Textausgabe}
+      \field{shorthand}{KU}
+      \field{title}{Kritik der Urtheilskraft}
+      \field{volume}{5}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{pages}{165\bibrangedash 485}
+      \range{pages}{321}
+    \endentry
+    \entry{salam}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=5196fd7e08485dbc6a7dd05adc133fdf}{%
+           family={Salam},
+           familyi={S\bibinitperiod},
+           given={Abdus},
+           giveni={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=d0ec890e59163c24c111a08d2a4be982}{%
+           family={Svartholm},
+           familyi={S\bibinitperiod},
+           given={Nils},
+           giveni={N\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Stockholm}%
+      }
+      \list{publisher}{1}{%
+        {Almquist \& Wiksell}%
+      }
+      \strng{namehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{bibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorbibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authornamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{editorbibnamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editornamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelprefix}{P4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booksubtitle}{Relativistic groups and analyticity}
+      \field{booktitle}{Elementary particle theory}
+      \field{booktitleaddon}{Proceedings of the {Eighth Nobel Symposium}}
+      \field{eventday}{19}
+      \field{eventendday}{25}
+      \field{eventendmonth}{5}
+      \field{eventendyear}{1968}
+      \field{eventmonth}{5}
+      \field{eventyear}{1968}
+      \field{title}{Weak and Electromagnetic Interactions}
+      \field{venue}{Aspenäsgarden, Lerum}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \field{pages}{367\bibrangedash 377}
+      \range{pages}{11}
+    \endentry
+  \enddatalist
+  \missing{missing4}
+\endrefsection
+
+\refsection{6}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{iliad}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=6808487b571183152e1d42e214d27a6f}{%
+           family={Homer},
+           familyi={H\bibinitperiod}}}%
+      }
+      \name{introduction}{1}{}{%
+        {{hash=563ed7c1e0ea0c94734b2132aa467dbb}{%
+           family={Latacz},
+           familyi={L\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=050ad6d0b7194f77b4e79f6959e320b0}{%
+           family={Schadewaldt},
+           familyi={S\bibinitperiod},
+           given={Wolfgang},
+           giveni={W\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Düsseldorf}%
+        {Zürich}%
+      }
+      \list{publisher}{1}{%
+        {Artemis \& Winkler}%
+      }
+      \strng{namehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{bibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorbibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authornamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{introductionbibnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhashraw}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{translatorbibnamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatornamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhashraw}{050ad6d0b7194f77b4e79f6959e320b0}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German translation of the \emph{Iliad}. Note the \texttt{translator} and \texttt{introduction} fields and the format of the \texttt{location} field in the database file. Also note the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{edition}{3}
+      \field{indextitle}{Ilias, Die}
+      \field{langid}{german}
+      \field{shorttitle}{Ilias}
+      \field{title}{Die Ilias}
+      \field{year}{2004}
+      \field{dateera}{ce}
+    \endentry
+    \entry{glashow}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=eb3f242602109f5bdbeb41fdd990fcc0}{%
+           family={Glashow},
+           familyi={G\bibinitperiod},
+           given={Sheldon},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{bibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorbibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authornamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nucl.~Phys.}
+      \field{title}{Partial Symmetries of Weak Interactions}
+      \field{volume}{22}
+      \field{year}{1961}
+      \field{dateera}{ce}
+      \field{pages}{579\bibrangedash 588}
+      \range{pages}{10}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{glashow}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=eb3f242602109f5bdbeb41fdd990fcc0}{%
+           family={Glashow},
+           familyi={G\bibinitperiod},
+           given={Sheldon},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{bibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorbibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authornamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nucl.~Phys.}
+      \field{title}{Partial Symmetries of Weak Interactions}
+      \field{volume}{22}
+      \field{year}{1961}
+      \field{dateera}{ce}
+      \field{pages}{579\bibrangedash 588}
+      \range{pages}{10}
+    \endentry
+    \entry{iliad}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=6808487b571183152e1d42e214d27a6f}{%
+           family={Homer},
+           familyi={H\bibinitperiod}}}%
+      }
+      \name{introduction}{1}{}{%
+        {{hash=563ed7c1e0ea0c94734b2132aa467dbb}{%
+           family={Latacz},
+           familyi={L\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=050ad6d0b7194f77b4e79f6959e320b0}{%
+           family={Schadewaldt},
+           familyi={S\bibinitperiod},
+           given={Wolfgang},
+           giveni={W\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Düsseldorf}%
+        {Zürich}%
+      }
+      \list{publisher}{1}{%
+        {Artemis \& Winkler}%
+      }
+      \strng{namehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{bibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorbibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authornamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{introductionbibnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhashraw}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{translatorbibnamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatornamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhashraw}{050ad6d0b7194f77b4e79f6959e320b0}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German translation of the \emph{Iliad}. Note the \texttt{translator} and \texttt{introduction} fields and the format of the \texttt{location} field in the database file. Also note the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{edition}{3}
+      \field{indextitle}{Ilias, Die}
+      \field{langid}{german}
+      \field{shorttitle}{Ilias}
+      \field{title}{Die Ilias}
+      \field{year}{2004}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/C6B1847FA30BD92FF87464E39859E7C0/global/global/global}
+    \entry{glashow}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=eb3f242602109f5bdbeb41fdd990fcc0}{%
+           family={Glashow},
+           familyi={G\bibinitperiod},
+           given={Sheldon},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{fullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{bibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorbibnamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authornamehash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhash}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \strng{authorfullhashraw}{eb3f242602109f5bdbeb41fdd990fcc0}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelprefix}{P5}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nucl.~Phys.}
+      \field{title}{Partial Symmetries of Weak Interactions}
+      \field{volume}{22}
+      \field{year}{1961}
+      \field{dateera}{ce}
+      \field{pages}{579\bibrangedash 588}
+      \range{pages}{10}
+    \endentry
+    \entry{iliad}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=6808487b571183152e1d42e214d27a6f}{%
+           family={Homer},
+           familyi={H\bibinitperiod}}}%
+      }
+      \name{introduction}{1}{}{%
+        {{hash=563ed7c1e0ea0c94734b2132aa467dbb}{%
+           family={Latacz},
+           familyi={L\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=050ad6d0b7194f77b4e79f6959e320b0}{%
+           family={Schadewaldt},
+           familyi={S\bibinitperiod},
+           given={Wolfgang},
+           giveni={W\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Düsseldorf}%
+        {Zürich}%
+      }
+      \list{publisher}{1}{%
+        {Artemis \& Winkler}%
+      }
+      \strng{namehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{bibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorbibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authornamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{introductionbibnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhashraw}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{translatorbibnamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatornamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhashraw}{050ad6d0b7194f77b4e79f6959e320b0}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{labelprefix}{P5}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German translation of the \emph{Iliad}. Note the \texttt{translator} and \texttt{introduction} fields and the format of the \texttt{location} field in the database file. Also note the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{edition}{3}
+      \field{indextitle}{Ilias, Die}
+      \field{langid}{german}
+      \field{shorttitle}{Ilias}
+      \field{title}{Die Ilias}
+      \field{year}{2004}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+  \missing{missing5}
+\endrefsection
+
+\refsection{7}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{markey}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9b9d49a73a3e877cd87f4aa91604d8d6}{%
+           family={Markey},
+           familyi={M\bibinitperiod},
+           given={Nicolas},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{bibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorbibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authornamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{online} entry for a tutorial. Note the format of the \texttt{date} field (\texttt{yyyy-mm-dd}) in the database file.}
+      \field{day}{16}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{month}{10}
+      \field{subtitle}{The {B} to {X} of {BibTeX}}
+      \field{title}{Tame the {BeaST}}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{version}{1.3}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+      \verb{url}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+    \endentry
+    \entry{weinberg}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=15e144c72b0b9d10db00ddc6d37a19e6}{%
+           family={Weinberg},
+           familyi={W\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{bibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorbibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authornamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Phys.~Rev.~Lett.}
+      \field{title}{A Model of Leptons}
+      \field{volume}{19}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \field{pages}{1264\bibrangedash 1266}
+      \range{pages}{3}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{markey}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9b9d49a73a3e877cd87f4aa91604d8d6}{%
+           family={Markey},
+           familyi={M\bibinitperiod},
+           given={Nicolas},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{bibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorbibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authornamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{online} entry for a tutorial. Note the format of the \texttt{date} field (\texttt{yyyy-mm-dd}) in the database file.}
+      \field{day}{16}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{month}{10}
+      \field{subtitle}{The {B} to {X} of {BibTeX}}
+      \field{title}{Tame the {BeaST}}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{version}{1.3}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+      \verb{url}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+    \endentry
+    \entry{weinberg}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=15e144c72b0b9d10db00ddc6d37a19e6}{%
+           family={Weinberg},
+           familyi={W\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{bibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorbibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authornamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \field{sortinit}{W}
+      \field{sortinithash}{4315d78024d0cea9b57a0c6f0e35ed0d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Phys.~Rev.~Lett.}
+      \field{title}{A Model of Leptons}
+      \field{volume}{19}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \field{pages}{1264\bibrangedash 1266}
+      \range{pages}{3}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/53453C482D4D75C2FCC000CDA7F2DD81/global/global/global}
+    \entry{markey}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9b9d49a73a3e877cd87f4aa91604d8d6}{%
+           family={Markey},
+           familyi={M\bibinitperiod},
+           given={Nicolas},
+           giveni={N\bibinitperiod}}}%
+      }
+      \strng{namehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{fullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{bibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorbibnamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authornamehash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhash}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \strng{authorfullhashraw}{9b9d49a73a3e877cd87f4aa91604d8d6}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelprefix}{P6}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{An \texttt{online} entry for a tutorial. Note the format of the \texttt{date} field (\texttt{yyyy-mm-dd}) in the database file.}
+      \field{day}{16}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{month}{10}
+      \field{subtitle}{The {B} to {X} of {BibTeX}}
+      \field{title}{Tame the {BeaST}}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{version}{1.3}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+      \verb{url}
+      \verb http://mirror.ctan.org/info/bibtex/tamethebeast/ttb_en.pdf
+      \endverb
+    \endentry
+    \entry{weinberg}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=15e144c72b0b9d10db00ddc6d37a19e6}{%
+           family={Weinberg},
+           familyi={W\bibinitperiod},
+           given={Steven},
+           giveni={S\bibinitperiod}}}%
+      }
+      \strng{namehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{fullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{bibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorbibnamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authornamehash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhash}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
+      \field{sortinit}{W}
+      \field{sortinithash}{4315d78024d0cea9b57a0c6f0e35ed0d}
+      \field{labelprefix}{P6}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Phys.~Rev.~Lett.}
+      \field{title}{A Model of Leptons}
+      \field{volume}{19}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \field{pages}{1264\bibrangedash 1266}
+      \range{pages}{3}
+    \endentry
+  \enddatalist
+  \missing{missing6}
+\endrefsection
+
+\refsection{8}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{cicero}{book}{}{}
+      \name{afterword}{1}{}{%
+        {{hash=cae8b8542e653c49edf36eb27467d953}{%
+           family={Thraede},
+           familyi={T\bibinitperiod},
+           given={Klaus},
+           giveni={K\bibinitperiod}}}%
+      }
+      \name{author}{1}{}{%
+        {{hash=5300f28847a596397d754d714b49c0de}{%
+           family={Cicero},
+           familyi={C\bibinitperiod},
+           given={Marcus\bibnamedelima Tullius},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \list{language}{2}{%
+        {langlatin}%
+        {langgerman}%
+      }
+      \list{location}{1}{%
+        {Stuttgart}%
+      }
+      \list{publisher}{1}{%
+        {Reclam}%
+      }
+      \strng{namehash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{bibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{afterwordbibnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhashraw}{cae8b8542e653c49edf36eb27467d953}
+      \strng{authorbibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authornamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{editorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A bilingual edition of Cicero's \emph{De natura deorum}, with a German translation. Note the format of the \texttt{language} field in the database file, the concatenation of the \texttt{editor} and \texttt{translator} fields, and the \texttt{afterword} field}
+      \field{indextitle}{De natura deorum}
+      \field{langid}{german}
+      \field{shorttitle}{De natura deorum}
+      \field{title}{De natura deorum. Über das Wesen der Götter}
+      \field{year}{1995}
+      \field{dateera}{ce}
+    \endentry
+    \entry{salam}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=5196fd7e08485dbc6a7dd05adc133fdf}{%
+           family={Salam},
+           familyi={S\bibinitperiod},
+           given={Abdus},
+           giveni={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=d0ec890e59163c24c111a08d2a4be982}{%
+           family={Svartholm},
+           familyi={S\bibinitperiod},
+           given={Nils},
+           giveni={N\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Stockholm}%
+      }
+      \list{publisher}{1}{%
+        {Almquist \& Wiksell}%
+      }
+      \strng{namehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{bibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorbibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authornamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{editorbibnamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editornamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booksubtitle}{Relativistic groups and analyticity}
+      \field{booktitle}{Elementary particle theory}
+      \field{booktitleaddon}{Proceedings of the {Eighth Nobel Symposium}}
+      \field{eventday}{19}
+      \field{eventendday}{25}
+      \field{eventendmonth}{5}
+      \field{eventendyear}{1968}
+      \field{eventmonth}{5}
+      \field{eventyear}{1968}
+      \field{title}{Weak and Electromagnetic Interactions}
+      \field{venue}{Aspenäsgarden, Lerum}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \field{pages}{367\bibrangedash 377}
+      \range{pages}{11}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{cicero}{book}{}{}
+      \name{afterword}{1}{}{%
+        {{hash=cae8b8542e653c49edf36eb27467d953}{%
+           family={Thraede},
+           familyi={T\bibinitperiod},
+           given={Klaus},
+           giveni={K\bibinitperiod}}}%
+      }
+      \name{author}{1}{}{%
+        {{hash=5300f28847a596397d754d714b49c0de}{%
+           family={Cicero},
+           familyi={C\bibinitperiod},
+           given={Marcus\bibnamedelima Tullius},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \list{language}{2}{%
+        {langlatin}%
+        {langgerman}%
+      }
+      \list{location}{1}{%
+        {Stuttgart}%
+      }
+      \list{publisher}{1}{%
+        {Reclam}%
+      }
+      \strng{namehash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{bibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{afterwordbibnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhashraw}{cae8b8542e653c49edf36eb27467d953}
+      \strng{authorbibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authornamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{editorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A bilingual edition of Cicero's \emph{De natura deorum}, with a German translation. Note the format of the \texttt{language} field in the database file, the concatenation of the \texttt{editor} and \texttt{translator} fields, and the \texttt{afterword} field}
+      \field{indextitle}{De natura deorum}
+      \field{langid}{german}
+      \field{shorttitle}{De natura deorum}
+      \field{title}{De natura deorum. Über das Wesen der Götter}
+      \field{year}{1995}
+      \field{dateera}{ce}
+    \endentry
+    \entry{salam}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=5196fd7e08485dbc6a7dd05adc133fdf}{%
+           family={Salam},
+           familyi={S\bibinitperiod},
+           given={Abdus},
+           giveni={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=d0ec890e59163c24c111a08d2a4be982}{%
+           family={Svartholm},
+           familyi={S\bibinitperiod},
+           given={Nils},
+           giveni={N\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Stockholm}%
+      }
+      \list{publisher}{1}{%
+        {Almquist \& Wiksell}%
+      }
+      \strng{namehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{bibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorbibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authornamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{editorbibnamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editornamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booksubtitle}{Relativistic groups and analyticity}
+      \field{booktitle}{Elementary particle theory}
+      \field{booktitleaddon}{Proceedings of the {Eighth Nobel Symposium}}
+      \field{eventday}{19}
+      \field{eventendday}{25}
+      \field{eventendmonth}{5}
+      \field{eventendyear}{1968}
+      \field{eventmonth}{5}
+      \field{eventyear}{1968}
+      \field{title}{Weak and Electromagnetic Interactions}
+      \field{venue}{Aspenäsgarden, Lerum}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \field{pages}{367\bibrangedash 377}
+      \range{pages}{11}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/D8DB410EF2444BF4B29CD8FBB9B698A3/global/global/global}
+    \entry{cicero}{book}{}{}
+      \name{afterword}{1}{}{%
+        {{hash=cae8b8542e653c49edf36eb27467d953}{%
+           family={Thraede},
+           familyi={T\bibinitperiod},
+           given={Klaus},
+           giveni={K\bibinitperiod}}}%
+      }
+      \name{author}{1}{}{%
+        {{hash=5300f28847a596397d754d714b49c0de}{%
+           family={Cicero},
+           familyi={C\bibinitperiod},
+           given={Marcus\bibnamedelima Tullius},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=9f06c8d5931eb50eba66c87ef1600402}{%
+           family={Blank-Sangmeister},
+           familyi={B\bibinithyphendelim S\bibinitperiod},
+           given={Ursula},
+           giveni={U\bibinitperiod}}}%
+      }
+      \list{language}{2}{%
+        {langlatin}%
+        {langgerman}%
+      }
+      \list{location}{1}{%
+        {Stuttgart}%
+      }
+      \list{publisher}{1}{%
+        {Reclam}%
+      }
+      \strng{namehash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{fullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{bibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{afterwordbibnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordnamehash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhash}{cae8b8542e653c49edf36eb27467d953}
+      \strng{afterwordfullhashraw}{cae8b8542e653c49edf36eb27467d953}
+      \strng{authorbibnamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authornamehash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhash}{5300f28847a596397d754d714b49c0de}
+      \strng{authorfullhashraw}{5300f28847a596397d754d714b49c0de}
+      \strng{editorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{editorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorbibnamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatornamehash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhash}{9f06c8d5931eb50eba66c87ef1600402}
+      \strng{translatorfullhashraw}{9f06c8d5931eb50eba66c87ef1600402}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelprefix}{P7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A bilingual edition of Cicero's \emph{De natura deorum}, with a German translation. Note the format of the \texttt{language} field in the database file, the concatenation of the \texttt{editor} and \texttt{translator} fields, and the \texttt{afterword} field}
+      \field{indextitle}{De natura deorum}
+      \field{langid}{german}
+      \field{shorttitle}{De natura deorum}
+      \field{title}{De natura deorum. Über das Wesen der Götter}
+      \field{year}{1995}
+      \field{dateera}{ce}
+    \endentry
+    \entry{salam}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=5196fd7e08485dbc6a7dd05adc133fdf}{%
+           family={Salam},
+           familyi={S\bibinitperiod},
+           given={Abdus},
+           giveni={A\bibinitperiod}}}%
+      }
+      \name{editor}{1}{}{%
+        {{hash=d0ec890e59163c24c111a08d2a4be982}{%
+           family={Svartholm},
+           familyi={S\bibinitperiod},
+           given={Nils},
+           giveni={N\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Stockholm}%
+      }
+      \list{publisher}{1}{%
+        {Almquist \& Wiksell}%
+      }
+      \strng{namehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{fullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{bibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorbibnamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authornamehash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhash}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{authorfullhashraw}{5196fd7e08485dbc6a7dd05adc133fdf}
+      \strng{editorbibnamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editornamehash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhash}{d0ec890e59163c24c111a08d2a4be982}
+      \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelprefix}{P7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booksubtitle}{Relativistic groups and analyticity}
+      \field{booktitle}{Elementary particle theory}
+      \field{booktitleaddon}{Proceedings of the {Eighth Nobel Symposium}}
+      \field{eventday}{19}
+      \field{eventendday}{25}
+      \field{eventendmonth}{5}
+      \field{eventendyear}{1968}
+      \field{eventmonth}{5}
+      \field{eventyear}{1968}
+      \field{title}{Weak and Electromagnetic Interactions}
+      \field{venue}{Aspenäsgarden, Lerum}
+      \field{year}{1968}
+      \field{dateera}{ce}
+      \field{eventenddateera}{ce}
+      \field{eventdateera}{ce}
+      \field{pages}{367\bibrangedash 377}
+      \range{pages}{11}
+    \endentry
+  \enddatalist
+  \missing{missing7}
+\endrefsection
+
+\refsection{9}
+  \datalist[entry]{ydnt/global//global/global/global}
+    \entry{iliad}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=6808487b571183152e1d42e214d27a6f}{%
+           family={Homer},
+           familyi={H\bibinitperiod}}}%
+      }
+      \name{introduction}{1}{}{%
+        {{hash=563ed7c1e0ea0c94734b2132aa467dbb}{%
+           family={Latacz},
+           familyi={L\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=050ad6d0b7194f77b4e79f6959e320b0}{%
+           family={Schadewaldt},
+           familyi={S\bibinitperiod},
+           given={Wolfgang},
+           giveni={W\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Düsseldorf}%
+        {Zürich}%
+      }
+      \list{publisher}{1}{%
+        {Artemis \& Winkler}%
+      }
+      \strng{namehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{bibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorbibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authornamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{introductionbibnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhashraw}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{translatorbibnamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatornamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhashraw}{050ad6d0b7194f77b4e79f6959e320b0}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German translation of the \emph{Iliad}. Note the \texttt{translator} and \texttt{introduction} fields and the format of the \texttt{location} field in the database file. Also note the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{edition}{3}
+      \field{indextitle}{Ilias, Die}
+      \field{langid}{german}
+      \field{shorttitle}{Ilias}
+      \field{title}{Die Ilias}
+      \field{year}{2004}
+      \field{dateera}{ce}
+    \endentry
+    \entry{nussbaum}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=5fde8324968f94bc9b0e59c04b53b613}{%
+           family={Nussbaum},
+           familyi={N\bibinitperiod},
+           given={Martha},
+           giveni={M\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Princeton}%
+      }
+      \list{publisher}{1}{%
+        {Princeton University Press}%
+      }
+      \strng{namehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{bibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorbibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authornamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{A \texttt{book} entry. Note the \texttt{sorttitle} and \texttt{indexsorttitle} fields and the markup of the quotes in the database file}
+      \field{indexsorttitle}{Aristotle's De Motu Animalium}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Aristotle's \mkbibquote{De Motu Animalium}}
+      \field{year}{1978}
+      \field{dateera}{ce}
+      \keyw{secondary}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{iliad}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=6808487b571183152e1d42e214d27a6f}{%
+           family={Homer},
+           familyi={H\bibinitperiod}}}%
+      }
+      \name{introduction}{1}{}{%
+        {{hash=563ed7c1e0ea0c94734b2132aa467dbb}{%
+           family={Latacz},
+           familyi={L\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=050ad6d0b7194f77b4e79f6959e320b0}{%
+           family={Schadewaldt},
+           familyi={S\bibinitperiod},
+           given={Wolfgang},
+           giveni={W\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Düsseldorf}%
+        {Zürich}%
+      }
+      \list{publisher}{1}{%
+        {Artemis \& Winkler}%
+      }
+      \strng{namehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{bibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorbibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authornamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{introductionbibnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhashraw}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{translatorbibnamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatornamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhashraw}{050ad6d0b7194f77b4e79f6959e320b0}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German translation of the \emph{Iliad}. Note the \texttt{translator} and \texttt{introduction} fields and the format of the \texttt{location} field in the database file. Also note the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{edition}{3}
+      \field{indextitle}{Ilias, Die}
+      \field{langid}{german}
+      \field{shorttitle}{Ilias}
+      \field{title}{Die Ilias}
+      \field{year}{2004}
+      \field{dateera}{ce}
+    \endentry
+    \entry{nussbaum}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=5fde8324968f94bc9b0e59c04b53b613}{%
+           family={Nussbaum},
+           familyi={N\bibinitperiod},
+           given={Martha},
+           giveni={M\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Princeton}%
+      }
+      \list{publisher}{1}{%
+        {Princeton University Press}%
+      }
+      \strng{namehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{bibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorbibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authornamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{A \texttt{book} entry. Note the \texttt{sorttitle} and \texttt{indexsorttitle} fields and the markup of the quotes in the database file}
+      \field{indexsorttitle}{Aristotle's De Motu Animalium}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Aristotle's \mkbibquote{De Motu Animalium}}
+      \field{year}{1978}
+      \field{dateera}{ce}
+      \keyw{secondary}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global/D6E72950C12BB200B862F63920A37DE8/global/global/global}
+    \entry{iliad}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=6808487b571183152e1d42e214d27a6f}{%
+           family={Homer},
+           familyi={H\bibinitperiod}}}%
+      }
+      \name{introduction}{1}{}{%
+        {{hash=563ed7c1e0ea0c94734b2132aa467dbb}{%
+           family={Latacz},
+           familyi={L\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \name{translator}{1}{}{%
+        {{hash=050ad6d0b7194f77b4e79f6959e320b0}{%
+           family={Schadewaldt},
+           familyi={S\bibinitperiod},
+           given={Wolfgang},
+           giveni={W\bibinitperiod}}}%
+      }
+      \list{location}{2}{%
+        {Düsseldorf}%
+        {Zürich}%
+      }
+      \list{publisher}{1}{%
+        {Artemis \& Winkler}%
+      }
+      \strng{namehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{fullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{bibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorbibnamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authornamehash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhash}{6808487b571183152e1d42e214d27a6f}
+      \strng{authorfullhashraw}{6808487b571183152e1d42e214d27a6f}
+      \strng{introductionbibnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionnamehash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhash}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{introductionfullhashraw}{563ed7c1e0ea0c94734b2132aa467dbb}
+      \strng{translatorbibnamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatornamehash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhash}{050ad6d0b7194f77b4e79f6959e320b0}
+      \strng{translatorfullhashraw}{050ad6d0b7194f77b4e79f6959e320b0}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{labelprefix}{P8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{shorttitle}
+      \field{annotation}{A German translation of the \emph{Iliad}. Note the \texttt{translator} and \texttt{introduction} fields and the format of the \texttt{location} field in the database file. Also note the \texttt{sorttitle} and \texttt{indextitle} fields}
+      \field{edition}{3}
+      \field{indextitle}{Ilias, Die}
+      \field{langid}{german}
+      \field{shorttitle}{Ilias}
+      \field{title}{Die Ilias}
+      \field{year}{2004}
+      \field{dateera}{ce}
+    \endentry
+    \entry{nussbaum}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=5fde8324968f94bc9b0e59c04b53b613}{%
+           family={Nussbaum},
+           familyi={N\bibinitperiod},
+           given={Martha},
+           giveni={M\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Princeton}%
+      }
+      \list{publisher}{1}{%
+        {Princeton University Press}%
+      }
+      \strng{namehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{fullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{bibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorbibnamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authornamehash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhash}{5fde8324968f94bc9b0e59c04b53b613}
+      \strng{authorfullhashraw}{5fde8324968f94bc9b0e59c04b53b613}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{labelprefix}{P8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{annotation}{A \texttt{book} entry. Note the \texttt{sorttitle} and \texttt{indexsorttitle} fields and the markup of the quotes in the database file}
+      \field{indexsorttitle}{Aristotle's De Motu Animalium}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{title}{Aristotle's \mkbibquote{De Motu Animalium}}
+      \field{year}{1978}
+      \field{dateera}{ce}
+      \keyw{secondary}
+    \endentry
+  \enddatalist
+  \missing{missing8}
+\endrefsection
+\endinput
+

@@ -1,0 +1,5 @@
+\documentclass{article}
+\usepackage[style=alphabetic,sortcase=false,uniquename=full]{biblatex}
+\addbibresource{c.bib}
+\DeclareSourcemap{\maps[datatype=bibtex]{\map{\step[fieldsource=title, match=\regexp{^(.)(.*)$}, replace=\regexp{\u$1\L$2}]}\map{\step[fieldsource=title, fieldtarget=usera]}\map{\step[fieldsource=usera, match=\regexp{(.+)}, replace=\regexp{\U$1}]}}}
+\begin{document}\nocite{*}\printbibliography\end{document}
