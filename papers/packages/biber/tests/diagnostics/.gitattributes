@@ -1,0 +1,2 @@
+# Inputs and biber outputs are compared byte for byte (CRLF, BOM, Latin-1)
+* -text
