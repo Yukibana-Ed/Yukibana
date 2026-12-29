@@ -97,7 +97,7 @@ impl Config {
         for tr in kids(root, "transliteration") {
             let et = tr.attribute("entrytype").unwrap_or("*").to_string();
             let tl: Vec<Translit> = kids(tr, "translit")
-                .map(|t| Translit { target: t.attribute("target").unwrap_or("").to_string(), from: t.attribute("from").unwrap_or("").to_string(), to: t.attribute("to").unwrap_or("").to_string() })
+                .map(|t| Translit { langids: t.attribute("langids").map(str::to_string), target: t.attribute("target").unwrap_or("").to_string(), from: t.attribute("from").unwrap_or("").to_string(), to: t.attribute("to").unwrap_or("").to_string() })
                 .collect();
             let v = BlxVal::Translit(Rc::new(tl));
             if et == "*" {
