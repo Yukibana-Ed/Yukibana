@@ -51,6 +51,10 @@ pub struct DateRange {
     pub unspec: Option<String>,
     pub dateunknown: bool,
     pub enddateunknown: bool,
+    /// The end parser's approximate/uncertain flags: biber's `_pre` sets
+    /// them even when the end date then fails to parse.
+    pub end_approximate: bool,
+    pub end_uncertain: bool,
 }
 
 fn is_dash(c: char) -> bool {
@@ -60,7 +64,7 @@ fn is_dash(c: char) -> bool {
 /// `parse_date_unspecified`: ISO8601-2 4.3 `X` forms into a range.
 fn parse_date_unspecified(d: &str) -> Option<(String, String, &'static str)> {
     let c: Vec<char> = d.chars().collect();
-    let dig = |r: std::ops::Range<usize>| r.clone().all(|i| c.get(i).is_some_and(|x| x.is_ascii_digit()));
+    let dig = |r: std::ops::Range<usize>| r.clone().all(|i| c.get(i).is_some_and(|x| crate::unicode::is_digit(*x)));
     let s = |r: std::ops::Range<usize>| c[r].iter().collect::<String>();
     if c.len() == 4 && dig(0..3) && c[3] == 'X' {
         return Some((format!("{}0", s(0..3)), format!("{}9", s(0..3)), "yearindecade"));
@@ -128,6 +132,12 @@ pub fn parse_date_range(datestring: &str, julian: Option<(i64, u32, u32)>, seaso
     }
     r.start = parse_date(sd.as_deref(), julian, seasons_only);
     r.end = parse_date(ed.as_deref(), julian, seasons_only);
+    if let Some(e) = ed.as_deref().filter(|e| !e.is_empty() && *e != "0" && *e != "..") {
+        (r.end_approximate, r.end_uncertain) = match &r.end {
+            Some(Some(d)) => (d.approximate, d.uncertain),
+            _ => pre_flags(e),
+        };
+    }
     r.sep = sep;
     r
 }
@@ -148,6 +158,10 @@ fn parse_date(s: Option<&str>, julian: Option<(i64, u32, u32)>, seasons_only: bo
     let mut d = parse_datetime(s, seasons_only)?;
     if let Some(gs) = julian {
         if !d.missing_month && !d.missing_day && (d.year, d.month, d.day) < gs {
+            if d.second == 60 {
+                // DateTime::Calendar::Julian refuses a leap second
+                return None;
+            }
             let (y, m, dd) = gregorian_to_julian(d.year, d.month, d.day);
             d.year = y;
             d.month = m;
@@ -245,6 +259,31 @@ fn ucd_num(s: &str) -> Option<u64> {
 
 fn decimal_value(c: char) -> Option<u32> {
     crate::unicode::digit_value(c)
+}
+
+/// The (approximate, uncertain) flags `_pre` sets for a date string.
+fn pre_flags(input: &str) -> (bool, bool) {
+    // s/^\s*(.+?)\s*\?\s*$/$1/ and the same for ~ and %
+    let strip = |s: &str, ch: char| -> Option<String> {
+        let t = s.trim_end_matches(crate::unicode::is_space).strip_suffix(ch)?;
+        let t = t.trim_matches(crate::unicode::is_space);
+        (!t.is_empty()).then(|| t.to_string())
+    };
+    let (mut a, mut u) = (false, false);
+    let mut s = input.to_string();
+    if let Some(t) = strip(&s, '?') {
+        s = t;
+        u = true;
+    }
+    if let Some(t) = strip(&s, '~') {
+        s = t;
+        a = true;
+    }
+    if strip(&s, '%').is_some() {
+        a = true;
+        u = true;
+    }
+    (a, u)
 }
 
 /// `parse_datetime` with the `_pre` preprocessing.

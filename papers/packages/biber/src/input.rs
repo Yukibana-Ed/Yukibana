@@ -1360,7 +1360,7 @@ impl Biber<'_> {
         match &r.start {
             Some(Some(sd)) => {
                 set(be, format!("{}datesplit", datetype), "1");
-                if !sd.missing_year && datetype.is_empty() {
+                if !sd.missing_year && sd.year != 0 && datetype.is_empty() {
                     if let Some(y) = e.get("year").filter(|v| !v.is_empty() && *v != "0") {
                         if utils::perl_num(&sd.year.to_string()) != utils::perl_num(y) {
                             self.warn(&format!("Overwriting field 'year' with year value from field 'date' for entry '{}'", key), Some(be));
@@ -1383,13 +1383,13 @@ impl Biber<'_> {
                 if sd.approximate {
                     set(be, format!("{}dateapproximate", datetype), "1");
                 }
-                if r.end.as_ref().and_then(|x| x.as_ref()).is_some_and(|d| d.approximate) {
+                if r.end_approximate {
                     set(be, format!("{}enddateapproximate", datetype), "1");
                 }
                 if sd.uncertain {
                     set(be, format!("{}dateuncertain", datetype), "1");
                 }
-                if r.end.as_ref().and_then(|x| x.as_ref()).is_some_and(|d| d.uncertain) {
+                if r.end_uncertain {
                     set(be, format!("{}enddateuncertain", datetype), "1");
                 }
                 if let Some(yd) = &sd.yeardivision {

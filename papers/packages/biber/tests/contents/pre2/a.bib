@@ -1,0 +1,15 @@
+@string{foo = "\def\foo{FOO}"}
+@preamble{ "\newcommand{\noopsort}[1]{} "
+         # "\newcommand{\printfirst}[2]{#1} "
+         # "\newcommand{\singleletter}[1]{#1} " }
+@preamble{foo}
+@preamble{foo # " and " # {\def\bar{B}}}
+@preamble{ {\providecommand{\SortNoop}[1]{}} }
+@PREAMBLE( "\def\x{é ü \"a {\'e}}" )
+@preamble{"\ifx\undefined\BySame \newcommand{\BySame}{\leavevmode\rule[.5ex]{3em}{.5pt}\ }\fi"}
+@preamble{"\ifx\undefined\textsc \newcommand{\textsc}[1]{{\sc #1}}\fi"}
+@preamble{"line1
+line2		tabs   spaces"}
+@preamble{""}
+@preamble{"\%comment \# hash & amp ~ tilde"}
+@misc{p1, author={A, B}, title={T}, year=2000}

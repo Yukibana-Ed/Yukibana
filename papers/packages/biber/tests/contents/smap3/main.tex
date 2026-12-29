@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{a.bib}
+\addbibresource{b.bib}
+\DeclareStyleSourcemap{\maps[datatype=bibtex]{\map{\step[fieldset=userf, fieldvalue={style}]}}}
+\DeclareSourcemap{
+ \maps[datatype=bibtex]{
+  \map{\perdatasource{b.bib}\step[fieldset=usere, fieldvalue={from b}]}
+  \map{\pernottype{article}\pernottype{book}\step[fieldset=userd, fieldvalue={notart}]}
+  \map{\step[fieldsource=title, notmatch=\regexp{the}, final]\step[fieldset=userc, fieldvalue={nothe}]}
+  \map{\step[fieldsource=title, matchi=\regexp{THE}, final]\step[fieldset=userb, fieldvalue={hasthe}]}
+  \map{\step[fieldsource=title, notmatchi=\regexp{XYZ}]\step[fieldset=note, fieldvalue={ appended}, append]}
+  \map{\step[fieldset=addendum, fieldvalue={x}, appendstrict]}
+  \map{\step[fieldsource=note, fieldtarget=annotation]}
+  \map[overwrite=false]{\step[fieldset=year, fieldvalue={1111}]}
+  \map{\step[cited]\step[fieldset=keywords, fieldvalue={,cited}, append]}
+  \map{\step[nocited]\step[fieldset=usera, fieldvalue={nocited}]}
+  \map{\step[fieldsource=entrykey, match=\regexp{\Az1\Z}, final]\step[entryclone=z1clone]}
+  \map{\step[entrynew=newent, entrynewtype=misc]\step[entrytarget=newent, fieldset=title, fieldvalue={New}]\step[entrytarget=newent, fieldset=author, fieldvalue={New, N}]}
+  \map[foreach={title,note}]{\step[fieldsource=\regexp{$MAPLOOP}, match=\regexp{b\Z}, replace={B}]}
+  \map{\step[typesource=book, typetarget=collection, final]\step[fieldsource=author, fieldtarget=editor]}
+ }
+}
+\begin{document}\cite{l01,z2,s01}\nocite{l02,z1,z1clone}\printbibliography\end{document}
