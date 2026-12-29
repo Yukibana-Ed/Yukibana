@@ -1,6 +1,7 @@
 /** A LaTeX document kept built while its sources are edited: passes of pdfLaTeX, LuaLaTeX or XeLaTeX that go on from
  *  snapshots, BibTeX when the document asks for it, and passes again until nothing a pass reads has changed. */
-import type { Project, Tree } from './files.ts';
+import { Biber, controlFacts, controlKey, unsupported } from '@yukibana/papers-biber';
+import { absolute, type Project, type Tree } from './files.ts';
 import { Machine } from './memory.ts';
 import { Run, type JobSettings } from './run.ts';
 import { Session } from './session.ts';
@@ -16,6 +17,13 @@ export interface LatexSettings {
      *  compiled. */
     readonly engine: WebAssembly.Module;
     readonly bibtex: WebAssembly.Module | null;
+    /** biber (biber.wasm of the `@yukibana/papers-biber` package), compiled, for documents whose biblatex asks for
+     *  it by writing a control file (.bcf). Without it, those documents get no bibliography. */
+    readonly biber?: WebAssembly.Module | null;
+    /** The directories of `tree` (absolute) in which biber finds, by name and in any of their subdirectories, a data
+     *  source the project does not have, as kpathsea finds .bib files (biblatex-examples.bib). Default: the
+     *  installation's `texmf-dist/bibtex/bib`, two directories above `program`. */
+    readonly bibDirectories?: readonly string[];
     /** For XeLaTeX, which writes XDV: xdvipdfmx of the xetex-wasm package, compiled, which makes the PDF of it, as the
      *  `xelatex` command has it made. Required for XeLaTeX. */
     readonly xdvipdfmx?: WebAssembly.Module;
@@ -58,6 +66,15 @@ export interface LatexResult {
     readonly terminal: string;
     /** BibTeX's log, when BibTeX ran for these sources. */
     readonly bibtexLog: string | null;
+    /** biber's log (.blg), when biber ran for these or earlier sources of the document. */
+    readonly biberLog: string | null;
+    /** Milliseconds biber took for these sources: 0 when what it reads had not changed. */
+    readonly biberMs: number;
+    /** Why the bibliography is not the one the document's biblatex asks for, as a short phrase: the biber of
+     *  `biber` is not paired with the biblatex that wrote the control file, or the control file asks for what it does
+     *  not read (see `unsupported` of `@yukibana/papers-biber`), or it stopped. Null otherwise. A caller that needs the
+     *  bibliography builds the document another way. */
+    readonly biberUnsupported: string | null;
     /** Which pass of the current sources this is, from 1. */
     readonly pass: number;
     /** No further pass would change anything: this is the document. */
@@ -140,6 +157,17 @@ export class Latex {
     /** The latest BibTeX run. */
     #bibtex: Run | null = null;
     #bibtexLog: string | null = null;
+    /** biber's session for the document, and what its last run read: the control file's key (`controlKey`) and each
+     *  data source's bytes, by the name the control file gives it (null: not found). */
+    #biber: Biber | null = null;
+    #biberRead: { readonly key: string; readonly files: ReadonlyMap<string, Uint8Array | null> } | null = null;
+    /** The files given to the session, by name. */
+    #biberGiven = new Map<string, Uint8Array>();
+    #biberLog: string | null = null;
+    #biberMs = 0;
+    #biberUnsupported: string | null = null;
+    /** Where in the tree each data source name was found, or null. */
+    readonly #inTree = new Map<string, string | null>();
     #pass = 0;
     #working = false;
     #ms = 0;
@@ -228,10 +256,17 @@ export class Latex {
             this.#over = new Map();
             this.#bibtex = null;
             this.#bibtexLog = null;
+            this.#biber?.close();
+            this.#biber = null;
+            this.#biberRead = null;
+            this.#biberGiven = new Map();
+            this.#biberLog = null;
+            this.#biberUnsupported = null;
         }
         this.#sources = sources;
         this.#pass = 0;
         this.#ms = 0;
+        this.#biberMs = 0;
         this.#working = true;
         this.#session?.edit(this.#project());
     }
@@ -264,6 +299,9 @@ export class Latex {
                 log: decoder.decode(out.get(`${base}.log`)),
                 terminal: decoder.decode(out.get('<stdout>')) + decoder.decode(out.get('<stderr>')) + (driver?.terminal ?? ''),
                 bibtexLog: this.#bibtexLog,
+                biberLog: this.#biberLog,
+                biberMs: this.#biberMs,
+                biberUnsupported: this.#biberUnsupported,
                 pass: this.#pass,
                 settled: !again,
                 ms: this.#ms + (this.#now() - t0),
@@ -352,12 +390,16 @@ export class Latex {
     #bibliography(generated: Map<string, Uint8Array>): boolean {
         const module = this.#settings.bibtex;
         const session = this.#session;
-        if (module === null || session === null) return false;
+        if (session === null) return false;
         const dir = session.job.cwd === ROOT ? '' : `${session.job.cwd.slice(ROOT.length + 1)}/`;
         const name = this.#name();
         const aux = generated.get(`${dir}${name}.aux`);
         const bbl = `${dir}${name}.bbl`;
-        if (aux === undefined || !/\\bibdata\{/.test(decoder.decode(aux))) return false;
+        if (aux === undefined || !/\\bibdata\{/.test(decoder.decode(aux))) {
+            const bcf = generated.get(`${dir}${name}.bcf`);
+            return bcf !== undefined && this.#biblatex(generated, dir, bcf);
+        }
+        if (module === null) return false;
         const project = this.#merge(generated);
         if (this.#bibtex?.repeats(project) === true) return false;
         const job: JobSettings = {
@@ -387,4 +429,112 @@ export class Latex {
         const after = this.#merge(generated).get(bbl);
         return !(before === after || (before !== undefined && after !== undefined && sameBytes(before, after)));
     }
+
+    /** Runs biber, for the control file `bcf` that the pass wrote (in the directory `dir` of the project, '' or ending
+     *  in `/`), when what biber reads changed since it last ran: the control file, but for what `controlKey` leaves out,
+     *  or one of its data sources (found in the project, from `dir`, else in the tree). Then settles which .bbl the next
+     *  pass reads, as for BibTeX. Returns whether that .bbl changed. Nothing runs, and `biberUnsupported` says why, when
+     *  the control file is one this biber cannot make the bibliography of. */
+    #biblatex(generated: Map<string, Uint8Array>, dir: string, bcf: Uint8Array): boolean {
+        const module = this.#settings.biber;
+        if (module === undefined || module === null) return false;
+        const text = decoder.decode(bcf);
+        const facts = controlFacts(text);
+        this.#biberUnsupported = unsupported(facts);
+        if (this.#biberUnsupported !== null) return false;
+        const project = this.#merge(generated);
+        const files = new Map<string, Uint8Array | null>();
+        for (const { name } of facts.sources) if (!files.has(name)) files.set(name, this.#dataSource(project, dir, name));
+        const key = controlKey(text);
+        const read = this.#biberRead;
+        if (read !== null && read.key === key && read.files.size === files.size && [...files].every(([n, b]) => sameOrBoth(read.files.get(n), b))) return false;
+        const t0 = this.#now();
+        const name = this.#name();
+        const bbl = `${dir}${name}.bbl`;
+        let made: Uint8Array;
+        try {
+            const biber = (this.#biber ??= new Biber(module));
+            for (const [n, bytes] of files) {
+                const given = this.#biberGiven.get(n);
+                if (bytes === null) {
+                    if (given !== undefined) biber.removeFile(n);
+                    this.#biberGiven.delete(n);
+                } else if (given !== bytes) {
+                    biber.setFile(n, bytes);
+                    this.#biberGiven.set(n, bytes);
+                }
+            }
+            biber.setFile(`${name}.bcf`, bcf);
+            const run = biber.run(`${name}.bcf`);
+            this.#biberLog = run.blg;
+            made = run.bbl;
+        } catch (e) {
+            // The module stopped: a later run starts another session.
+            this.#biber = null;
+            this.#biberGiven = new Map();
+            this.#biberRead = null;
+            this.#biberUnsupported = `biber stopped: ${e instanceof Error ? e.message : String(e)}`;
+            this.#biberMs += this.#now() - t0;
+            return false;
+        }
+        this.#biberMs += this.#now() - t0;
+        this.#biberRead = { key, files };
+        const before = project.get(bbl);
+        const missing = [...files.values()].some(b => b === null);
+        if (made.length === 0 || (this.#sources.has(bbl) && missing)) {
+            generated.delete(bbl);
+        } else {
+            const old = generated.get(bbl);
+            generated.set(bbl, sameBytes(old, made) ? (old ?? made) : made);
+            this.#wrote(bbl);
+        }
+        const after = this.#merge(generated).get(bbl);
+        return !(before === after || (before !== undefined && after !== undefined && sameBytes(before, after)));
+    }
+
+    /** The bytes of the data source `name` of a control file in the project's directory `dir`: the project's file of
+     *  that path, else the tree's file of that name in `bibDirectories`; null when neither has one. */
+    #dataSource(project: Project, dir: string, name: string): Uint8Array | null {
+        const rel = absolute(`${ROOT}/${dir}`, name);
+        if (rel.startsWith(`${ROOT}/`)) {
+            const own = project.get(rel.slice(ROOT.length + 1));
+            if (own !== undefined) return own;
+        }
+        const tree = this.#settings.tree;
+        if (name.startsWith('/')) return tree.read(name);
+        let found = this.#inTree.get(name);
+        if (found === undefined) {
+            const base = name.slice(name.lastIndexOf('/') + 1);
+            const installation = this.#settings.program.split('/').slice(0, -3).join('/');
+            const dirs = this.#settings.bibDirectories ?? [`${installation}/texmf-dist/bibtex/bib`];
+            found = null;
+            for (const d of dirs) {
+                found = findFile(tree, d, base);
+                if (found !== null) break;
+            }
+            this.#inTree.set(name, found);
+        }
+        return found === null ? null : tree.read(found);
+    }
+}
+
+/** Whether two files are the same: both absent, or both there with the same bytes. */
+function sameOrBoth(a: Uint8Array | null | undefined, b: Uint8Array | null): boolean {
+    if (a === undefined) return false;
+    if (a === null || b === null) return a === b;
+    return a === b || sameBytes(a, b);
+}
+
+/** The path of the first file named `name` in the directory `dir` of `tree` or in its subdirectories, by name order,
+ *  files before subdirectories; null when there is none. */
+function findFile(tree: Tree, dir: string, name: string): string | null {
+    if (tree.kind(dir) !== 2) return null;
+    const entries = tree.list(dir);
+    for (const e of entries) if (e.kind === 1 && e.name === name) return `${dir}/${name}`;
+    for (const e of entries) {
+        if (e.kind !== 2) continue;
+        const found = findFile(tree, `${dir}/${e.name}`, name);
+        if (found !== null) return found;
+    }
+    return null;
 }

@@ -74,6 +74,17 @@ pub unsafe extern "C" fn biber_set_file(s: *mut FfiSession, name: *const u8, nam
     s.files.insert(unsafe { string(name, name_len) }, unsafe { bytes(data, data_len) }.to_vec());
 }
 
+/// Remove a readable file, if it was set: a later run finds no file of
+/// that name.
+///
+/// # Safety
+/// The pointers must be valid for their lengths.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn biber_remove_file(s: *mut FfiSession, name: *const u8, name_len: usize) {
+    let s = unsafe { &mut *s };
+    s.files.remove(&unsafe { string(name, name_len) });
+}
+
 /// Set a biber option (name with `_`, value; "1" for flags).
 ///
 /// # Safety

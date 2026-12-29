@@ -48,6 +48,15 @@ describe('what the incremental engine builds', () => {
         expect(incrementalFits({ ...document, bibliography: 'bibtex' }, toolchain, false)).toBe(true);
         expect(incrementalFits({ ...document, engine: 'xelatex' }, toolchain, false)).toBe(false);
         expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false)).toBe(false);
+        // biber: when its module is there, on an installation whose biblatex is one biber is paired with.
+        const sty = join(toolchain.root, 'texmf-dist', 'tex', 'latex', 'biblatex');
+        mkdirSync(sty, { recursive: true });
+        expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(false);
+        writeFileSync(join(sty, 'biblatex.sty'), '\\def\\abx@date{2025/07/10}\n\\def\\abx@version{3.21}\n');
+        expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(false);
+        writeFileSync(join(sty, 'biblatex.sty'), '\\def\\abx@date{2026/11/29}\n\\def\\abx@version{3.23}\n');
+        expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(true);
+        expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, false)).toBe(false);
         expect(incrementalFits({ ...document, index: 'makeindex' }, toolchain, false)).toBe(false);
         expect(incrementalFits({ ...document, shellEscape: true }, toolchain, true)).toBe(false);
         // Shell escape that is asked for but not allowed is off: the document is built without it either way.

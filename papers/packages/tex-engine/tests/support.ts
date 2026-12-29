@@ -45,6 +45,17 @@ export const engine: WebAssembly.Module | null = compiled('pdftex.wasm');
 /** BibTeX, from beside the engine. */
 export const bibtex: WebAssembly.Module | null = compiled('bibtex8.wasm');
 
+/** biber.wasm: the file `BIBER_WASM` names, else the release build of packages/biber; null when neither is there (its
+ *  tests are then skipped). */
+function biberFile(): string | null {
+    const named = process.env['BIBER_WASM'];
+    if (named !== undefined && named !== '') return named;
+    const release = new URL('../../biber/target/wasm32-unknown-unknown/release/biber.wasm', import.meta.url);
+    return existsSync(release) ? release.pathname : null;
+}
+const biberAt = biberFile();
+export const biber: WebAssembly.Module | null = biberAt === null ? null : new WebAssembly.Module(readFileSync(biberAt));
+
 /** LuaHBTeX: the file `LUAHBTEX_WASM` names, else the one of the installed `@yukibana/luatex-wasm`; null when neither is
  *  there (its tests are then skipped). */
 function luahbtexFile(): string | null {

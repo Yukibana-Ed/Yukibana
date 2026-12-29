@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "name": "@yukibana/papers-biber",
+  "version": "0.1.0",
+  "license": "Artistic-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./ts/index.ts"
+  },
+  "scripts": {
+    "build:wasm": "cargo build --release --lib --target wasm32-unknown-unknown",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "oxlint --type-aware --deny-warnings"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
