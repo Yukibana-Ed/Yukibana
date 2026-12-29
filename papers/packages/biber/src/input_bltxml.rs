@@ -708,7 +708,7 @@ impl Biber<'_> {
                 Some(s) => dom.text(s),
                 None => dom.text(ne),
             };
-            let r = crate::dates::parse_date_range(&stext, julian);
+            let r = crate::dates::parse_date_range(&stext, julian, self.version.behaviour().season_dateparts);
             if r.dateunknown {
                 be.set_field(&format!("{}dateunknown", dt), Value::Str("1".into()));
             }
@@ -720,7 +720,7 @@ impl Biber<'_> {
                     if let Some(u) = &r.unspec {
                         be.set_field(&format!("{}dateunspecified", dt), Value::Str(u.clone()));
                     }
-                    bltx_set_date(be, &dt, "", &sd);
+                    bltx_set_date(be, &dt, "", &sd, self.version.behaviour().season_dateparts);
                 }
                 None => {
                     let what = if start.is_some() { format!("Datamodel: {} entry '{}' ({}): Invalid format '{}' of date field '{}' range start - ignoring", bee, key, ds, stext, f) } else { format!("{} entry '{}' ({}): Invalid format '{}' of date field '{}' - ignoring", bee, key, ds, stext, f) };
@@ -729,8 +729,8 @@ impl Biber<'_> {
             }
             if start.is_some() {
                 let etext = dom.findvalue(ne, "./bltx:end");
-                match crate::dates::parse_date_single(&etext, julian) {
-                    Some(Some(ed)) => bltx_set_date(be, &dt, "end", &ed),
+                match crate::dates::parse_date_single(&etext, julian, self.version.behaviour().season_dateparts) {
+                    Some(Some(ed)) => bltx_set_date(be, &dt, "end", &ed, self.version.behaviour().season_dateparts),
                     Some(None) => be.set_datafield(&format!("{}endyear", dt), Value::Str(String::new())),
                     None => self.warn(&format!("{} entry '{}' ({}): Invalid format '{}' of date field '{}' range end - ignoring", bee, key, ds, etext, f), Some(be)),
                 }
@@ -826,7 +826,8 @@ impl Biber<'_> {
 }
 
 /// The date parts of one end of a biblatexml date.
-fn bltx_set_date(be: &mut Entry, dt: &str, end: &str, d: &crate::dates::ParsedDate) {
+/// `seasons`: year divisions go in `season` fields (before 2.17).
+fn bltx_set_date(be: &mut Entry, dt: &str, end: &str, d: &crate::dates::ParsedDate, seasons: bool) {
     let set = |be: &mut Entry, k: String| be.set_field(&k, Value::Str("1".into()));
     if d.julian {
         set(be, format!("{}{}datejulian", dt, end));
@@ -849,7 +850,7 @@ fn bltx_set_date(be: &mut Entry, dt: &str, end: &str, d: &crate::dates::ParsedDa
         sd(be, "day", d.day.to_string());
     }
     if let Some(yd) = &d.yeardivision {
-        be.set_field(&format!("{}{}yeardivision", dt, end), Value::Str(yd.clone()));
+        be.set_field(&format!("{}{}{}", dt, end, if seasons { "season" } else { "yeardivision" }), Value::Str(yd.clone()));
     }
     if !d.missing_time {
         sd(be, "hour", d.hour.to_string());

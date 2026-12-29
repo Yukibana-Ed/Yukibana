@@ -7,30 +7,40 @@ use crate::fxhash::HashSet;
 
 use crate::biber::{Biber, Fatal};
 use crate::entry::{Entry, Value};
+use crate::version::Behaviour;
 
-/// The date part suffixes `date_fields_exist` and `delete_date_fields` look at.
-const DATEPARTS: [&str; 8] = ["year", "month", "day", "hour", "minute", "second", "yeardivision", "timezone"];
+/// The date part suffixes `date_fields_exist` and `delete_date_fields`
+/// look at (`season` in place of `yeardivision` before 2.17).
+fn dateparts(b: &Behaviour) -> [&'static str; 8] {
+    ["year", "month", "day", "hour", "minute", "second", if b.season_dateparts { "season" } else { "yeardivision" }, "timezone"]
+}
 
-/// Derived date fields that crossref inheritance copies from the parent.
-const DERIVED_DATE_SUFFIXES: [&str; 12] = [
-    "dateunspecified",
-    "datesplit",
-    "datejulian",
-    "enddatejulian",
-    "dateapproximate",
-    "enddateapproximate",
-    "dateuncertain",
-    "enddateuncertain",
-    "yeardivision",
-    "endyeardivision",
-    "era",
-    "endera",
-];
+/// Derived date fields that crossref inheritance (`clone` false) or
+/// entry cloning (`clone` true) copies from the source entry.
+fn derived_date_suffixes(b: &Behaviour, clone: bool) -> [&'static str; 12] {
+    let (yd, eyd) = if b.season_dateparts { ("season", "endseason") } else { ("yeardivision", "endyeardivision") };
+    // Entry::clone lists `yeardivision` twice before 2.24.
+    let eyd = if clone && !b.yeardivision_fixes { yd } else { eyd };
+    [
+        "dateunspecified",
+        "datesplit",
+        "datejulian",
+        "enddatejulian",
+        "dateapproximate",
+        "enddateapproximate",
+        "dateuncertain",
+        "enddateuncertain",
+        yd,
+        eyd,
+        "era",
+        "endera",
+    ]
+}
 
 /// The date type of a date part field: `field` with
 /// `(?:end)?(?:year|month|…)$` removed.
-fn datepart_type(field: &str) -> &str {
-    for dp in DATEPARTS {
+fn datepart_type<'f>(b: &Behaviour, field: &'f str) -> &'f str {
+    for dp in dateparts(b) {
         if let Some(t) = field.strip_suffix(dp) {
             return t.strip_suffix("end").unwrap_or(t);
         }
@@ -40,15 +50,15 @@ fn datepart_type(field: &str) -> &str {
 
 /// `date_fields_exist`: whether the entry has any data part of the date
 /// that `field` (a date part) belongs to.
-fn date_fields_exist(be: &Entry, field: &str) -> bool {
-    let t = datepart_type(field);
-    DATEPARTS.iter().any(|dp| be.datafields.contains_key(&format!("{t}{dp}")) || be.datafields.contains_key(&format!("{t}end{dp}")))
+fn date_fields_exist(b: &Behaviour, be: &Entry, field: &str) -> bool {
+    let t = datepart_type(b, field);
+    dateparts(b).iter().any(|dp| be.datafields.contains_key(&format!("{t}{dp}")) || be.datafields.contains_key(&format!("{t}end{dp}")))
 }
 
 /// `delete_date_fields`: remove every data part of the date `field` belongs to.
-fn delete_date_fields(be: &mut Entry, field: &str) {
-    let t = datepart_type(field).to_string();
-    for dp in DATEPARTS {
+fn delete_date_fields(b: &Behaviour, be: &mut Entry, field: &str) {
+    let t = datepart_type(b, field).to_string();
+    for dp in dateparts(b) {
         be.datafields.remove(&format!("{t}{dp}"));
         be.datafields.remove(&format!("{t}end{dp}"));
     }
@@ -273,16 +283,17 @@ impl Biber<'_> {
             let dmh_dateparts = self.dm.helpers.dateparts.clone();
             let mut fields: Vec<String> = Vec::new();
             let mut removed_dates: HashSet<String> = HashSet::default();
+            let beh = self.version.behaviour();
             for field in parent.datafield_names() {
                 if dmh_dateparts.iter().any(|d| *d == field) {
-                    let t = datepart_type(&field).to_string();
+                    let t = datepart_type(beh, &field).to_string();
                     let child_split = self.section().bibentry(target).is_some_and(|b| b.truthy(&format!("{t}datesplit")));
                     if parent.truthy(&format!("{t}datesplit")) && child_split {
-                        let exists = self.section().bibentry(target).is_some_and(|b| date_fields_exist(b, &field));
+                        let exists = self.section().bibentry(target).is_some_and(|b| date_fields_exist(beh, b, &field));
                         if exists {
                             if override_target == "true" {
                                 if let Some(b) = self.section_mut().bibentry_mut(target) {
-                                    delete_date_fields(b, &field);
+                                    delete_date_fields(beh, b, &field);
                                 }
                             } else {
                                 removed_dates.insert(t);
@@ -298,7 +309,7 @@ impl Biber<'_> {
                 if removed_dates.contains(df) {
                     continue;
                 }
-                for dsf in DERIVED_DATE_SUFFIXES {
+                for dsf in derived_date_suffixes(self.version.behaviour(), false) {
                     let k = format!("{df}{dsf}");
                     if let Some(ds) = parent.derived.get(&k).filter(|v| v.truthy()).cloned() {
                         if let Some(b) = self.section_mut().bibentry_mut(target) {
@@ -576,7 +587,7 @@ impl Biber<'_> {
         new.rawdata = src.rawdata.clone();
         for datefield in self.dm.helpers.datefields.clone() {
             let df = datefield.strip_suffix("date").unwrap_or(&datefield).to_string();
-            for dsf in DERIVED_DATE_SUFFIXES {
+            for dsf in derived_date_suffixes(self.version.behaviour(), true) {
                 let k = format!("{df}{dsf}");
                 if let Some(ds) = src.derived.get(&k).filter(|v| v.truthy()) {
                     new.derived.insert(k, ds.clone());

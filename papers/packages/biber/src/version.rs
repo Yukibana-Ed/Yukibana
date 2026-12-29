@@ -250,6 +250,21 @@ pub struct Behaviour {
     /// `parse_decode` LaTeX-decodes `@PREAMBLE`, `@COMMENT` and `@STRING`
     /// values too (before 2.19).
     pub decode_meta_entries: bool,
+    /// Year divisions are the four seasons only, in `season` and
+    /// `endseason` fields (before 2.17; 2.17 has 21 `yeardivision`s).
+    pub season_dateparts: bool,
+    /// Two year-division slips fixed in 2.24: entry cloning copies
+    /// `endyeardivision` (before, the list names `yeardivision` twice), and
+    /// tool output knows `winterS` (before, its table has `WinterS`).
+    pub yeardivision_fixes: bool,
+    /// `uniquelist=minyear` only disambiguates from lists with the same
+    /// labelyear (2.17).
+    pub uniquelist_minyear_same_year: bool,
+    /// A granular XDATA reference without a position inserts every item
+    /// of the XDATA field (2.17); before, it means position 1.
+    pub xdata_splice_all: bool,
+    /// Source maps have fixed matches (`map_matches`, `map_matchesi`, 2.17).
+    pub map_matches: bool,
 }
 
 /// Entries a datalist gets back after its filters.
@@ -303,6 +318,11 @@ pub const V2_24: Behaviour = Behaviour {
     set_keywords: true,
     remove_outer_balanced: true,
     decode_meta_entries: false,
+    season_dateparts: false,
+    yeardivision_fixes: true,
+    uniquelist_minyear_same_year: true,
+    xdata_splice_all: true,
+    map_matches: true,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -322,6 +342,7 @@ pub const V2_21: Behaviour = Behaviour {
     recode: crate::recode::Recode { data: 1, legacy_rules: true, i_acute: true },
     set_members_after_filter: SetMembers::AnyEntryset,
     xdata_resolve_once: false,
+    yeardivision_fixes: false,
     ..V2_24
 };
 
@@ -371,5 +392,9 @@ pub const V2_17: Behaviour = Behaviour {
 pub const V2_16: Behaviour = Behaviour {
     bcf_version: "3.7",
     bbl_version: "3.1",
+    season_dateparts: true,
+    uniquelist_minyear_same_year: false,
+    xdata_splice_all: false,
+    map_matches: false,
     ..V2_17
 };

@@ -805,7 +805,9 @@ impl Biber<'_> {
             if skip {
                 continue;
             }
-            dl.set_uniquelist(nlid, nl.count(), &namelist, labelyear.as_deref(), &ul, maxcn, mincn);
+            // Before 2.17, uniquelist=minyear compares with lists of every year.
+            let ul = if self.version.behaviour().uniquelist_minyear_same_year { ul.as_str() } else { "" };
+            dl.set_uniquelist(nlid, nl.count(), &namelist, labelyear.as_deref(), ul, maxcn, mincn);
         }
     }
 

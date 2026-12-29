@@ -672,7 +672,8 @@ impl Biber<'_> {
                 map_matches = Some(mis.to_string());
                 cis = true;
             }
-            if let Some(ms) = map_matches.filter(|s| !s.is_empty()) {
+            // Fixed matches arrived in 2.17.
+            if let Some(ms) = map_matches.filter(|s| !s.is_empty() && self.version.behaviour().map_matches) {
                 let msv = utils::split_comma(&ms);
                 let rsv = utils::split_comma(g("map_replace").unwrap_or(""));
                 if msv.len() != rsv.len() {
@@ -943,7 +944,8 @@ impl Biber<'_> {
             refposition: pos.map(|p| p + 1).unwrap_or(1),
             xdataentries: vec![xe.unwrap_or_default()],
             xdatafield: Some(xf),
-            xdataposition: xfp.unwrap_or_else(|| "*".into()),
+            // Before 2.17 a reference without a position means position 1.
+            xdataposition: xfp.unwrap_or_else(|| if self.version.behaviour().xdata_splice_all { "*" } else { "1" }.into()),
             resolved: false,
         });
         true
@@ -1342,7 +1344,9 @@ impl Biber<'_> {
         } else {
             None
         };
-        let r = crate::dates::parse_date_range(&date, julian);
+        let seasons = self.version.behaviour().season_dateparts;
+        let ydf = if seasons { "season" } else { "yeardivision" };
+        let r = crate::dates::parse_date_range(&date, julian, seasons);
         let set = |be: &mut Entry, k: String, v: &str| be.set_field(&k, Value::Str(v.to_string()));
         if r.dateunknown {
             set(be, format!("{}dateunknown", datetype), "1");
@@ -1389,7 +1393,7 @@ impl Biber<'_> {
                     set(be, format!("{}enddateuncertain", datetype), "1");
                 }
                 if let Some(yd) = &sd.yeardivision {
-                    set(be, format!("{}yeardivision", datetype), yd);
+                    set(be, format!("{}{}", datetype, ydf), yd);
                 }
                 self.set_date_parts(be, &datetype, "", sd);
             }
@@ -1407,7 +1411,7 @@ impl Biber<'_> {
                     set(be, format!("{}datesplit", datetype), "1");
                     self.set_date_parts(be, &datetype, "end", ed);
                     if let Some(yd) = &ed.yeardivision {
-                        set(be, format!("{}endyeardivision", datetype), yd);
+                        set(be, format!("{}end{}", datetype, ydf), yd);
                     }
                 }
                 Some(None) => {

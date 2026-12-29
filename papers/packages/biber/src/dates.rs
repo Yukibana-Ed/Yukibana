@@ -95,8 +95,9 @@ fn parse_date_unspecified(d: &str) -> Option<(String, String, &'static str)> {
 }
 
 /// `parse_date_range`. `julian`: the biblatex `julian` option with its
-/// `gregorianstart` date.
-pub fn parse_date_range(datestring: &str, julian: Option<(i64, u32, u32)>) -> DateRange {
+/// `gregorianstart` date. `seasons_only`: only the four seasons (codes
+/// 21-24) are year divisions, as before biber 2.17.
+pub fn parse_date_range(datestring: &str, julian: Option<(i64, u32, u32)>, seasons_only: bool) -> DateRange {
     let mut r = DateRange::default();
     // m|^([^/]+)?(/)?([^/]+)?$|
     let slashes = datestring.matches('/').count();
@@ -125,25 +126,26 @@ pub fn parse_date_range(datestring: &str, julian: Option<(i64, u32, u32)>) -> Da
     if sep && !truthy(&ed) {
         r.enddateunknown = true;
     }
-    r.start = parse_date(sd.as_deref(), julian);
-    r.end = parse_date(ed.as_deref(), julian);
+    r.start = parse_date(sd.as_deref(), julian, seasons_only);
+    r.end = parse_date(ed.as_deref(), julian, seasons_only);
     r.sep = sep;
     r
 }
 
 /// `parse_date_start`/`parse_date_end` of one date string: `None` when it
 /// does not parse, `Some(None)` when it is empty, `0` or open (`..`).
-pub fn parse_date_single(s: &str, julian: Option<(i64, u32, u32)>) -> Option<Option<ParsedDate>> {
-    parse_date(Some(s), julian)
+/// `seasons_only` as for `parse_date_range`.
+pub fn parse_date_single(s: &str, julian: Option<(i64, u32, u32)>, seasons_only: bool) -> Option<Option<ParsedDate>> {
+    parse_date(Some(s), julian, seasons_only)
 }
 
-fn parse_date(s: Option<&str>, julian: Option<(i64, u32, u32)>) -> Option<Option<ParsedDate>> {
+fn parse_date(s: Option<&str>, julian: Option<(i64, u32, u32)>, seasons_only: bool) -> Option<Option<ParsedDate>> {
     let s = match s {
         None => return Some(None),
         Some(s) if s.is_empty() || s == "0" || s == ".." => return Some(None),
         Some(s) => s,
     };
-    let mut d = parse_datetime(s)?;
+    let mut d = parse_datetime(s, seasons_only)?;
     if let Some(gs) = julian {
         if !d.missing_month && !d.missing_day && (d.year, d.month, d.day) < gs {
             let (y, m, dd) = gregorian_to_julian(d.year, d.month, d.day);
@@ -246,7 +248,7 @@ fn decimal_value(c: char) -> Option<u32> {
 }
 
 /// `parse_datetime` with the `_pre` preprocessing.
-fn parse_datetime(input: &str) -> Option<ParsedDate> {
+fn parse_datetime(input: &str, seasons_only: bool) -> Option<ParsedDate> {
     let mut d = ParsedDate::default();
     let mut s = input.to_string();
     // script mapping of non-ASCII digit runs
@@ -332,7 +334,8 @@ fn parse_datetime(input: &str) -> Option<ParsedDate> {
         let bb = body.as_bytes();
         if bb.len() == 7 && bb[..4].iter().all(u8::is_ascii_digit) && bb[4] == b'-' {
             let code = &body[5..7];
-            if let Some((_, yd)) = YEARDIVISIONS.iter().find(|(k, _)| *k == code) {
+            let divisions = if seasons_only { &YEARDIVISIONS[..4] } else { YEARDIVISIONS };
+            if let Some((_, yd)) = divisions.iter().find(|(k, _)| *k == code) {
                 d.yeardivision = Some(yd.to_string());
                 s = format!("{}{}", if neg { "-" } else { "" }, &body[..4]);
             }
@@ -418,18 +421,18 @@ mod tests {
 
     #[test]
     fn ranges() {
-        let r = parse_date_range("2004-04-05/2004-07", None);
+        let r = parse_date_range("2004-04-05/2004-07", None, false);
         assert!(r.sep);
         let s = r.start.unwrap().unwrap();
         assert_eq!((s.year, s.month, s.day), (2004, 4, 5));
         let e = r.end.unwrap().unwrap();
         assert!(e.missing_day);
-        let r = parse_date_range("199X", None);
+        let r = parse_date_range("199X", None, false);
         assert_eq!(r.unspec.as_deref(), Some("yearindecade"));
-        let r = parse_date_range("2004-13", None);
+        let r = parse_date_range("2004-13", None, false);
         assert!(r.start.is_none());
         // ".." is an open start, which biber does not flag as unknown
-        assert!(!parse_date_range("../2004", None).dateunknown);
-        assert!(parse_date_range("/2004", None).dateunknown);
+        assert!(!parse_date_range("../2004", None, false).dateunknown);
+        assert!(parse_date_range("/2004", None, false).dateunknown);
     }
 }

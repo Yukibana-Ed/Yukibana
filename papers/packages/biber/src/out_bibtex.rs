@@ -288,7 +288,7 @@ impl Biber<'_> {
                     self.warn(&format!("Date in entry '{}' has DAY or ENDYEAR, cannot be output in legacy format.", key), None);
                 }
             }
-            let ds = construct_datetime(&mut be, &d);
+            let ds = construct_datetime(&mut be, &d, self.version.behaviour());
             a.insert(self.outmap(&format!("{}date", d)), ds);
         }
         if self.cfg.flag("output_resolve_crossrefs") && be.truthy("crossref") {
@@ -498,7 +498,7 @@ fn construct_range(r: &[(String, Option<String>)]) -> String {
 
 /// `construct_datetime`: an ISO 8601-2 date from an entry's date parts,
 /// deleting the parts it uses.
-fn construct_datetime(be: &mut Entry, d: &str) -> String {
+fn construct_datetime(be: &mut Entry, d: &str, b: &crate::version::Behaviour) -> String {
     let f = |s: &str| format!("{}{}", d, s);
     let gets = |be: &Entry, s: &str| -> Option<String> { be.get(&f(s)).and_then(Value::as_str).map(str::to_string) };
     let truthy = |be: &Entry, s: &str| be.truthy(&f(s));
@@ -540,13 +540,17 @@ fn construct_datetime(be: &mut Entry, d: &str) -> String {
             _ => {}
         }
     }
-    if let Some(s) = gets(be, "yeardivision").filter(|s| !s.is_empty() && s != "0") {
-        om = Some(yeardivision_num(&s).map(|n| n.to_string()).unwrap_or_default());
-        be.del_field(&f("yeardivision"));
+    // Before 2.24 the table has "WinterS" for "winterS"; before 2.17 it
+    // has the four seasons, in `season` fields.
+    let (yd, eyd) = if b.season_dateparts { ("season", "endseason") } else { ("yeardivision", "endyeardivision") };
+    let num = |s: &str| yeardivision_num(s).filter(|n| (b.yeardivision_fixes || *n != 32) && (!b.season_dateparts || *n <= 24)).map(|n| n.to_string());
+    if let Some(s) = gets(be, yd).filter(|s| !s.is_empty() && s != "0") {
+        om = if b.yeardivision_fixes { Some(num(&s).unwrap_or_default()) } else { num(&s) };
+        be.del_field(&f(yd));
     }
-    if let Some(s) = gets(be, "endyeardivision").filter(|s| !s.is_empty() && s != "0") {
-        oem = Some(yeardivision_num(&s).map(|n| n.to_string()).unwrap_or_default());
-        be.del_field(&f("endyeardivision"));
+    if let Some(s) = gets(be, eyd).filter(|s| !s.is_empty() && s != "0") {
+        oem = if b.yeardivision_fixes { Some(num(&s).unwrap_or_default()) } else { num(&s) };
+        be.del_field(&f(eyd));
     }
     let pad = |s: &str| if !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()) { format!("{:02}", s.parse::<u64>().unwrap_or(0)) } else { s.to_string() };
     let ypad = |s: &str| {
