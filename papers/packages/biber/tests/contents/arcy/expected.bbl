@@ -1,0 +1,301 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{a2}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=88ce34cc8a99f3c0e60f9c917cf44c43}{%
+           family={Ibn\bibnamedelima Khaldūn},
+           familyi={I\bibinitperiod\bibinitdelim K\bibinitperiod},
+           given={ʿAbd\bibnamedelima al-Raḥmān},
+           giveni={A\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+      }
+      \strng{namehash}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{fullhash}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{fullhashraw}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{bibnamehash}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{authorbibnamehash}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{authornamehash}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{authorfullhash}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \strng{authorfullhashraw}{88ce34cc8a99f3c0e60f9c917cf44c43}
+      \field{sortinit}{I}
+      \field{sortinithash}{8d291c51ee89b6cd86bf5379f0b151d8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{\textarabic{مقدمة ابن خلدون}}
+      \field{origyear}{1377}
+      \field{title}{al-Muqaddima}
+      \field{year}{1377}
+      \field{dateera}{ce}
+      \field{origdateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/مقدمة
+      \endverb
+      \verb{url}
+      \verb http://example.com/%D9%85%D9%82%D8%AF%D9%85%D8%A9
+      \endverb
+    \endentry
+    \entry{a5}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=b18f02a97cf23823923df8c18784f5df}{%
+           family={Smith},
+           familyi={S\bibinitperiod},
+           given={J.},
+           giveni={J\bibinitperiod}}}%
+      }
+      \strng{namehash}{b18f02a97cf23823923df8c18784f5df}
+      \strng{fullhash}{b18f02a97cf23823923df8c18784f5df}
+      \strng{fullhashraw}{b18f02a97cf23823923df8c18784f5df}
+      \strng{bibnamehash}{b18f02a97cf23823923df8c18784f5df}
+      \strng{authorbibnamehash}{b18f02a97cf23823923df8c18784f5df}
+      \strng{authornamehash}{b18f02a97cf23823923df8c18784f5df}
+      \strng{authorfullhash}{b18f02a97cf23823923df8c18784f5df}
+      \strng{authorfullhashraw}{b18f02a97cf23823923df8c18784f5df}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Mixed‏ RTL‎ marks ‪embed‬}
+      \field{year}{2002}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://example.com/a‏b
+      \endverb
+      \verb{url}
+      \verb https://example.com/a%E2%80%8Fb
+      \endverb
+    \endentry
+    \entry{a6}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=eae94d126d99092ffce8017135907578}{%
+           family={Ахматова},
+           familyi={А\bibinitperiod},
+           given={Анна},
+           giveni={А\bibinitperiod}}}%
+      }
+      \strng{namehash}{eae94d126d99092ffce8017135907578}
+      \strng{fullhash}{eae94d126d99092ffce8017135907578}
+      \strng{fullhashraw}{eae94d126d99092ffce8017135907578}
+      \strng{bibnamehash}{eae94d126d99092ffce8017135907578}
+      \strng{authorbibnamehash}{eae94d126d99092ffce8017135907578}
+      \strng{authornamehash}{eae94d126d99092ffce8017135907578}
+      \strng{authorfullhash}{eae94d126d99092ffce8017135907578}
+      \strng{authorfullhashraw}{eae94d126d99092ffce8017135907578}
+      \field{sortinit}{А}
+      \field{sortinithash}{9db8541854f3671fde760253476fbbdb}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Реквием}
+      \field{year}{1963}
+      \true{nocite}
+      \verb{eprint}
+      \verb мск/123
+      \endverb
+      \verb{urlraw}
+      \verb http://ru.wikipedia.org/wiki/%D0%A0%D0%B5%D0%BA%D0%B2%D0%B8%D0%B5%D0%BC
+      \endverb
+      \verb{url}
+      \verb http://ru.wikipedia.org/wiki/%D0%A0%D0%B5%D0%BA%D0%B2%D0%B8%D0%B5%D0%BC
+      \endverb
+    \endentry
+    \entry{r2}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=a70dbae02f6ada34f4871cf18e8f926d}{%
+           family={Иванов},
+           familyi={И\bibinitperiod},
+           given={И.\bibnamedelimi И.},
+           giveni={И\bibinitperiod\bibinitdelim И\bibinitperiod}}}%
+        {{hash=f905ebf57d59a975a8416302bc876807}{%
+           family={Петров},
+           familyi={П\bibinitperiod},
+           given={П.\bibnamedelimi П.},
+           giveni={П\bibinitperiod\bibinitdelim П\bibinitperiod}}}%
+      }
+      \strng{namehash}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{fullhash}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{fullhashraw}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{bibnamehash}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{authorbibnamehash}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{authornamehash}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{authorfullhash}{aec9cb808788ae9eb895ce0a319edac5}
+      \strng{authorfullhashraw}{aec9cb808788ae9eb895ce0a319edac5}
+      \field{sortinit}{И}
+      \field{sortinithash}{2470d9127fdc7d7ccff0fd8f03da4828}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Вестник МГУ}
+      \field{title}{О решении уравнений}
+      \field{year}{2010}
+      \true{nocite}
+      \field{number}{3}
+      \range{number}{1}
+      \field{pages}{12\bibrangedash 34}
+      \range{pages}{23}
+      \verb{doi}
+      \verb 10.1000/вестник
+      \endverb
+      \verb{urlraw}
+      \verb https://elibrary.ru/item.asp?id=12345
+      \endverb
+      \verb{url}
+      \verb https://elibrary.ru/item.asp?id=12345
+      \endverb
+    \endentry
+    \entry{a4}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=986b8f11a42ba208809a7189ee341122}{%
+           family={Ли},
+           familyi={Л\bibinitperiod},
+           given={Сергей},
+           giveni={С\bibinitperiod}}}%
+      }
+      \strng{namehash}{986b8f11a42ba208809a7189ee341122}
+      \strng{fullhash}{986b8f11a42ba208809a7189ee341122}
+      \strng{fullhashraw}{986b8f11a42ba208809a7189ee341122}
+      \strng{bibnamehash}{986b8f11a42ba208809a7189ee341122}
+      \strng{authorbibnamehash}{986b8f11a42ba208809a7189ee341122}
+      \strng{authornamehash}{986b8f11a42ba208809a7189ee341122}
+      \strng{authorfullhash}{986b8f11a42ba208809a7189ee341122}
+      \strng{authorfullhashraw}{986b8f11a42ba208809a7189ee341122}
+      \field{sortinit}{Л}
+      \field{sortinithash}{408c91708504c4d55e9c1a703c852f82}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{\cyrchar\CYRA бв \foreignlanguage{arabic}{عربي} \RL{نص}}
+      \field{year}{2001}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://xn--80aswg.xn--p1ai/
+      \endverb
+      \verb{url}
+      \verb https://xn--80aswg.xn--p1ai/
+      \endverb
+    \endentry
+    \entry{a3}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=8cef732050bb87ed2f85b2cd7fdc247e}{%
+           family={{Министерство образования}},
+           familyi={М\bibinitperiod}}}%
+      }
+      \strng{namehash}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{fullhash}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{fullhashraw}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{bibnamehash}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{authorbibnamehash}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{authornamehash}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{authorfullhash}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \strng{authorfullhashraw}{8cef732050bb87ed2f85b2cd7fdc247e}
+      \field{sortinit}{М}
+      \field{sortinithash}{3750e8e5bcd54966a663076166442576}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Сайт}
+      \field{urlday}{15}
+      \field{urlmonth}{1}
+      \field{urlyear}{2020}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://минобрнауки.рф/документы/1234
+      \endverb
+      \verb{url}
+      \verb http://xn--80abucjiibhv9a.xn--p1ai/%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B/1234
+      \endverb
+    \endentry
+    \entry{r1}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=4609b90c63704d3eb4739a938932dcaf}{%
+           family={Пушкин},
+           familyi={П\bibinitperiod},
+           given={Александр\bibnamedelima Сергеевич},
+           giveni={А\bibinitperiod\bibinitdelim С\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {М.}%
+      }
+      \list{publisher}{1}{%
+        {Наука}%
+      }
+      \strng{namehash}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{fullhash}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{fullhashraw}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{bibnamehash}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{authorbibnamehash}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{authornamehash}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{authorfullhash}{4609b90c63704d3eb4739a938932dcaf}
+      \strng{authorfullhashraw}{4609b90c63704d3eb4739a938932dcaf}
+      \field{sortinit}{П}
+      \field{sortinithash}{b60c3989b0a91e15e157f5b4997c35c7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{langid}{russian}
+      \field{title}{Евгений Онегин}
+      \field{year}{1999}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://пушкин.рф/онегин?глава=1
+      \endverb
+      \verb{url}
+      \verb http://xn--h1adkfu4a.xn--p1ai/%D0%BE%D0%BD%D0%B5%D0%B3%D0%B8%D0%BD?%D0%B3%D0%BB%D0%B0%D0%B2%D0%B0=1
+      \endverb
+    \endentry
+    \entry{a1}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=05e1f0b8a49ead0aabfdcd983833429b}{%
+           family={الفارابي},
+           familyi={ا\bibinitperiod},
+           given={أبو\bibnamedelima نصر},
+           giveni={أ\bibinitperiod\bibinitdelim ن\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {القاهرة}%
+      }
+      \list{publisher}{1}{%
+        {دار الكاتب}%
+      }
+      \strng{namehash}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{fullhash}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{fullhashraw}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{bibnamehash}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{authorbibnamehash}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{authornamehash}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{authorfullhash}{05e1f0b8a49ead0aabfdcd983833429b}
+      \strng{authorfullhashraw}{05e1f0b8a49ead0aabfdcd983833429b}
+      \field{sortinit}{ا}
+      \field{sortinithash}{2d941e91564ef9606364c68600fe16c3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{langid}{arabic}
+      \field{title}{كتاب الموسيقى الكبير}
+      \field{year}{1967}
+      \field{dateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://ar.wikipedia.org/wiki/الفارابي
+      \endverb
+      \verb{url}
+      \verb https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%81%D8%A7%D8%B1%D8%A7%D8%A8%D9%8A
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+
