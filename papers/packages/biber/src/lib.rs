@@ -31,6 +31,7 @@ pub mod session;
 pub mod sort;
 pub mod translit;
 pub mod unicode;
+pub mod uri;
 pub mod utils;
 pub mod validate;
 pub mod version;

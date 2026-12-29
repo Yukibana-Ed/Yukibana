@@ -9,7 +9,7 @@ use crate::bcf::{Attrs, SourceMaps};
 use crate::biber::{Biber, Fatal};
 use crate::btparse::{self, BtEntry, BtError, ErrClass, Macros, MetaType};
 use crate::entry::{Entry, Name, NamePart, Names, Value, XDataRef};
-use crate::regex::{PerlRegex, interpolate_dq, quotemeta};
+use crate::regex::{PerlRegex, quotemeta};
 use crate::unicode::{fc, is_space, lc, nfc, nfd};
 use crate::utils;
 
@@ -999,7 +999,7 @@ impl Biber<'_> {
             if be.get_datafield("year").is_some_and(Value::truthy) {
                 return HandlerOut::None;
             }
-            if truthy(value) && !utils::looks_like_number(&unicode_num(value)) {
+            if truthy(value) && !ucd_num_defined(value) {
                 self.warn(&format!("legacy year field '{}' in entry '{}' is not an integer - this will probably not sort properly.", value, key), None);
             }
         }
@@ -1008,7 +1008,7 @@ impl Biber<'_> {
                 return HandlerOut::None;
             }
             let mv = if self.version.behaviour().warn_month_names { value.to_string() } else { hack_month(value) };
-            if truthy(value) && !utils::looks_like_number(&unicode_num(&mv)) {
+            if truthy(value) && !ucd_num_defined(&mv) {
                 self.warn(&format!("legacy month field '{}' in entry '{}' is not an integer - this will probably not sort properly.", value, key), None);
             }
         }
@@ -1435,18 +1435,18 @@ enum StepResult {
 
 /// Unicode::UCD::num approximation: the value of a string of digits from
 /// one script, as ASCII digits (non-digit strings unchanged).
-pub fn unicode_num(s: &str) -> String {
-    if !s.is_empty() && s.chars().all(|c| c.is_numeric()) && !s.chars().all(|c| c.is_ascii_digit()) {
-        let mut out = String::new();
-        for c in s.chars() {
-            match c.to_digit(10).or_else(|| unicode_digit_value(c)) {
-                Some(d) => out.push(char::from_digit(d, 10).unwrap_or('0')),
-                None => return s.to_string(),
-            }
-        }
-        return out;
+/// Whether `Unicode::UCD::num($s)` is defined, i.e. `looks_like_number(num($s))`:
+/// one character with a numeric value, or a run of decimal digits of one
+/// script block (`"-500"`, `"2004a"`, `" 2004"` are not numbers there).
+pub fn ucd_num_defined(s: &str) -> bool {
+    let mut cs = s.chars();
+    let Some(first) = cs.next() else { return false };
+    if cs.as_str().is_empty() {
+        return first.is_numeric();
     }
-    s.to_string()
+    let Some(d0) = unicode_digit_value(first) else { return false };
+    let zero = first as u32 - d0;
+    s.chars().all(|c| unicode_digit_value(c).is_some_and(|d| c as u32 - d == zero))
 }
 
 fn unicode_digit_value(c: char) -> Option<u32> {
@@ -1623,8 +1623,19 @@ fn ireplace(b: &mut Biber, value: &str, m: &str, r: &str, ci: bool) -> String {
     let Ok(re) = PerlRegex::with_flags(m, ci) else {
         return value.to_string();
     };
-    let _ = b;
-    re.replace_all_with(value, |caps| interpolate_dq(r, caps))
+    let mut warns: Vec<String> = Vec::new();
+    let out = re.replace_all_with_match(value, |m| match crate::regex::interpolate_perl_dq(r, m) {
+        Ok(v) => v,
+        Err(e) => {
+            let orig = m.groups[0].map(|(a, z)| &m.subject[a..z]).unwrap_or("");
+            warns.push(format!("Cannot use sourcemap replacement '{}' for '{}', leaving it unchanged: {}", r, orig, e));
+            orig.to_string()
+        }
+    });
+    for w in warns {
+        b.warn(&w, None);
+    }
+    out
 }
 
 /// Annotation store: scope -> key -> field -> name -> count -> part -> (value, literal).

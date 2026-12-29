@@ -11,29 +11,9 @@ fn truthy(s: &str) -> bool {
     !s.is_empty() && s != "0"
 }
 
-/// `URI->new($s)->as_string`: percent-encode what URI.pm escapes.
+/// `URI->new($s)->as_string`: see [`crate::uri::uri_as_string`].
 pub fn uri_escape(s: &str) -> String {
-    let s = s.trim();
-    let mut out = String::with_capacity(s.len());
-    let b = s.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        let c = b[i];
-        let keep = c.is_ascii_alphanumeric() || b";/?:@&=+$,[]-_.!~*'()#".contains(&c);
-        if keep {
-            out.push(c as char);
-        } else if c == b'%' {
-            if i + 2 < b.len() + 0 && i + 2 <= b.len() - 1 + 0 && b[i + 1].is_ascii_hexdigit() && b[i + 2].is_ascii_hexdigit() {
-                out.push('%');
-            } else {
-                out.push_str("%25");
-            }
-        } else {
-            out.push_str(&format!("%{:02X}", c));
-        }
-        i += 1;
-    }
-    out
+    crate::uri::uri_as_string(s)
 }
 
 /// `(?<!\\)(\#|\&|\%)` -> escaped.

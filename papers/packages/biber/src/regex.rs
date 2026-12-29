@@ -183,6 +183,38 @@ impl PerlRegex {
         Some((0..c.len()).map(|i| c.get(i).map(|m| m.as_str().to_string())).collect())
     }
 
+    /// Replace all matches with the result of `f` applied to the match
+    /// (Perl `s/re/.../ge`), giving `f` the subject and group spans.
+    pub fn replace_all_with_match(&self, s: &str, mut f: impl FnMut(&MatchVars) -> String) -> String {
+        let mut out = String::with_capacity(s.len());
+        let mut last = 0;
+        let mut pos = 0;
+        while pos <= s.len() {
+            let Ok(Some(c)) = self.re.captures_from_pos(s, pos) else { break };
+            let m = c.get(0).expect("group 0");
+            let mv = MatchVars { subject: s, groups: (0..c.len()).map(|i| c.get(i).map(|m| (m.start(), m.end()))).collect() };
+            out.push_str(&s[last..m.start()]);
+            out.push_str(&f(&mv));
+            last = m.end();
+            if m.end() == m.start() {
+                match s[m.end()..].chars().next() {
+                    Some(ch) => {
+                        out.push(ch);
+                        pos = m.end() + ch.len_utf8();
+                        last = pos;
+                    }
+                    None => break,
+                }
+            } else {
+                pos = m.end();
+            }
+        }
+        if last <= s.len() {
+            out.push_str(&s[last..]);
+        }
+        out
+    }
+
     /// Replace all matches with the result of `f` applied to the captures
     /// (Perl `s/re/.../ge`).
     pub fn replace_all_with(&self, s: &str, mut f: impl FnMut(&[Option<&str>]) -> String) -> String {
@@ -279,90 +311,368 @@ pub fn quotemeta(s: &str) -> String {
     o
 }
 
-/// Interpolate a Perl double-quoted string with capture variables
-/// (`$1`, `${1}`, `$&`) and backslash escapes (`\u`, `\l`, `\U`, `\L`, `\E`).
-pub fn interpolate_dq(tmpl: &str, caps: &[Option<&str>]) -> String {
-    let chars: Vec<char> = tmpl.chars().collect();
-    let mut out = String::new();
-    let mut i = 0;
-    let mut next_case: Option<char> = None;
-    let mut span_case: Option<char> = None;
-    let push = |out: &mut String, s: &str, next_case: &mut Option<char>, span_case: Option<char>| {
-        let mut s = match span_case {
-            Some('U') => s.to_uppercase(),
-            Some('L') => s.to_lowercase(),
-            _ => s.to_string(),
-        };
-        if let Some(nc) = next_case.take() {
-            let mut it = s.chars();
-            if let Some(f) = it.next() {
-                let f: String = if nc == 'u' { f.to_uppercase().collect() } else { f.to_lowercase().collect() };
-                s = f + it.as_str();
-            } else {
-                *next_case = Some(nc);
-            }
+/// The match a replacement is evaluated for: the subject and the byte
+/// spans of group 0 (the whole match) and the capture groups.
+pub struct MatchVars<'a> {
+    pub subject: &'a str,
+    pub groups: Vec<Option<(usize, usize)>>,
+}
+
+impl MatchVars<'_> {
+    fn group(&self, n: usize) -> &str {
+        self.groups.get(n).copied().flatten().map(|(a, b)| &self.subject[a..b]).unwrap_or("")
+    }
+    fn char_off(&self, b: usize) -> usize {
+        self.subject[..b].chars().count()
+    }
+    /// `$-[n]` (`end` false) or `$+[n]` (`end` true), in characters.
+    fn offset(&self, n: i64, end: bool) -> String {
+        let len = self.groups.len() as i64;
+        let n = if n < 0 { n + len } else { n };
+        if n < 0 || n >= len {
+            return String::new();
         }
-        out.push_str(&s);
-    };
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '\\' && i + 1 < chars.len() {
-            let n = chars[i + 1];
-            i += 2;
-            match n {
-                'u' | 'l' => next_case = Some(n),
-                'U' | 'L' => span_case = Some(n),
-                'E' => span_case = None,
-                'n' => push(&mut out, "\n", &mut next_case, span_case),
-                't' => push(&mut out, "\t", &mut next_case, span_case),
-                _ => push(&mut out, &n.to_string(), &mut next_case, span_case),
-            }
+        match self.groups[n as usize] {
+            Some((a, b)) => self.char_off(if end { b } else { a }).to_string(),
+            None => String::new(),
+        }
+    }
+    fn offsets(&self, end: bool) -> String {
+        // "@-" / "@+": up to the last matched group, joined with an empty $"
+        let last = self.groups.iter().rposition(Option::is_some).unwrap_or(0);
+        (0..=last).map(|i| self.offset(i as i64, end)).collect()
+    }
+}
+
+fn apply_mod(m: char, s: &str) -> String {
+    match m {
+        'U' => s.to_uppercase(),
+        'L' => s.to_lowercase(),
+        'F' => crate::unicode::fc(s),
+        _ => quotemeta(s),
+    }
+}
+
+fn case_first(m: char, s: &str) -> String {
+    let mut it = s.chars();
+    match it.next() {
+        Some(f) => {
+            let f: String = if m == 'u' { f.to_uppercase().collect() } else { f.to_lowercase().collect() };
+            f + it.as_str()
+        }
+        None => String::new(),
+    }
+}
+
+/// The index after the bracket matching the one at `i` (`[` or `{`).
+fn skip_brackets(c: &[char], i: usize) -> Result<usize, String> {
+    let (o, cl) = if c[i] == '[' { ('[', ']') } else { ('{', '}') };
+    let mut depth = 0;
+    let mut j = i;
+    while j < c.len() {
+        if c[j] == '\\' {
+            j += 2;
             continue;
         }
-        if c == '$' && i + 1 < chars.len() {
-            let n = chars[i + 1];
-            if n == '&' {
-                let v = caps.first().copied().flatten().unwrap_or("");
-                push(&mut out, v, &mut next_case, span_case);
-                i += 2;
-                continue;
-            }
-            let (digits, consumed) = if n == '{' {
-                let mut j = i + 2;
-                let mut d = String::new();
-                while j < chars.len() && chars[j].is_ascii_digit() {
-                    d.push(chars[j]);
-                    j += 1;
-                }
-                if j < chars.len() && chars[j] == '}' && !d.is_empty() { (d, j + 1 - i) } else { (String::new(), 0) }
-            } else {
-                let mut j = i + 1;
-                let mut d = String::new();
-                while j < chars.len() && chars[j].is_ascii_digit() {
-                    d.push(chars[j]);
-                    j += 1;
-                }
-                (d.clone(), if d.is_empty() { 0 } else { j - i })
-            };
-            if consumed > 0 {
-                let n: usize = digits.parse().unwrap_or(0);
-                let v = caps.get(n).copied().flatten().unwrap_or("");
-                push(&mut out, v, &mut next_case, span_case);
-                i += consumed;
-                continue;
-            }
-            if n.is_ascii_alphabetic() || n == '_' {
-                // an undefined variable interpolates as empty
-                let mut j = i + 1;
-                while j < chars.len() && (chars[j].is_ascii_alphanumeric() || chars[j] == '_') {
-                    j += 1;
-                }
-                i = j;
-                continue;
+        if c[j] == o {
+            depth += 1;
+        } else if c[j] == cl {
+            depth -= 1;
+            if depth == 0 {
+                return Ok(j + 1);
             }
         }
-        push(&mut out, &c.to_string(), &mut next_case, span_case);
+        j += 1;
+    }
+    Err(format!("Missing right curly or square bracket at (eval 1) line 1, at end of line"))
+}
+
+fn is_ident_start(c: char) -> bool {
+    c.is_alphabetic() || c == '_'
+}
+
+fn is_ident_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Read an identifier with `::` package separators from `i`; returns its end.
+fn scan_ident(c: &[char], mut i: usize) -> usize {
+    loop {
+        if i < c.len() && is_ident_char(c[i]) {
+            i += 1;
+        } else if i + 1 < c.len() && c[i] == ':' && c[i + 1] == ':' {
+            i += 2;
+        } else if i + 1 < c.len() && c[i] == '\'' && is_ident_start(c[i + 1]) && i > 0 && is_ident_char(c[i - 1]) {
+            // old package separator: $a'b
+            i += 1;
+        } else {
+            return i;
+        }
+    }
+}
+
+/// Subscripts after an interpolated variable (`[..]`, `{..}`, `->[..]`,
+/// `->{..}`): returns the end and the text of the first `[..]` subscript.
+fn scan_subscripts(c: &[char], mut i: usize) -> Result<(usize, Option<String>), String> {
+    let mut first: Option<String> = None;
+    let mut any = false;
+    loop {
+        let j = if i + 2 < c.len() && c[i] == '-' && c[i + 1] == '>' && (c[i + 2] == '[' || c[i + 2] == '{') { i + 2 } else { i };
+        if j < c.len() && (c[j] == '[' || c[j] == '{') {
+            let e = skip_brackets(c, j)?;
+            if !any && c[j] == '[' && j == i {
+                first = Some(c[j + 1..e - 1].iter().collect());
+            }
+            any = true;
+            i = e;
+        } else {
+            return Ok((i, if any { first.or(Some(String::from("\u{0}hash"))) } else { None }));
+        }
+    }
+}
+
+/// Evaluate a Perl double-quoted string (`reval(qq{"$r"})` in biber's
+/// `ireplace`) for one match, as Perl 5 does inside biber's Safe
+/// compartment: backslash escapes (`\t \n \x{..} \N{U+..} \0 \o{} \c?`),
+/// case modifiers (`\u \l \U \L \F \Q \E`), the match variables (`$1`,
+/// `${1}`, `$&`, `` $` ``, `$'`, `$+`, `$-[n]`, `$+[n]`, `@-`, `@+`) and
+/// other variables, which are undefined there and interpolate as empty
+/// (`$x`, `@x`, `$x[0]`, `$1{a}`).
+///
+/// Returns `Err(message)` where Perl fails to compile the string (an
+/// unescaped `"`, a final `$`, a trailing backslash, `\N{name}`).
+pub fn interpolate_perl_dq(tmpl: &str, m: &MatchVars) -> Result<String, String> {
+    let c: Vec<char> = tmpl.chars().collect();
+    let mut out = String::new();
+    let mut stack: Vec<char> = Vec::new();
+    let mut pending: Option<(char, bool)> = None;
+    let mut last_lu = false;
+    let emit = |out: &mut String, text: &str, stack: &[char], pending: &mut Option<(char, bool)>| {
+        if text.is_empty() {
+            return;
+        }
+        let mut s = text.to_string();
+        if let Some((pc, false)) = *pending {
+            s = case_first(pc, &s);
+        }
+        for md in stack.iter().rev() {
+            s = apply_mod(*md, &s);
+        }
+        if let Some((pc, true)) = *pending {
+            s = case_first(pc, &s);
+        }
+        *pending = None;
+        out.push_str(&s);
+    };
+    let mut i = 0;
+    while i < c.len() {
+        let ch = c[i];
+        let was_lu = last_lu;
+        last_lu = false;
+        if ch == '"' {
+            return Err("Can't find string terminator '\"' anywhere before EOF at (eval 1) line 1.".into());
+        }
+        if ch == '\\' {
+            let Some(&n) = c.get(i + 1) else {
+                return Err("Can't find string terminator '\"' anywhere before EOF at (eval 1) line 1.".into());
+            };
+            i += 2;
+            let lit: String = match n {
+                'u' | 'l' => {
+                    let next_lu = i + 1 < c.len() && c[i] == '\\' && (c[i + 1] == 'L' || c[i + 1] == 'U');
+                    pending = Some((n, next_lu || was_lu));
+                    continue;
+                }
+                'U' | 'L' | 'F' => {
+                    while stack.iter().any(|x| matches!(x, 'U' | 'L' | 'F')) {
+                        stack.pop();
+                    }
+                    stack.push(n);
+                    last_lu = n != 'F';
+                    if let Some((pc, _)) = pending {
+                        pending = Some((pc, true));
+                    }
+                    continue;
+                }
+                'Q' => {
+                    stack.push('Q');
+                    continue;
+                }
+                'E' => {
+                    stack.pop();
+                    continue;
+                }
+                't' => "\t".into(),
+                'n' => "\n".into(),
+                'r' => "\r".into(),
+                'f' => "\x0C".into(),
+                'b' => "\x08".into(),
+                'a' => "\x07".into(),
+                'e' => "\x1B".into(),
+                '0'..='7' => {
+                    let mut v = n.to_digit(8).unwrap_or(0);
+                    let mut k = 0;
+                    while k < 2 && i < c.len() && c[i].is_digit(8) {
+                        v = v * 8 + c[i].to_digit(8).unwrap_or(0);
+                        i += 1;
+                        k += 1;
+                    }
+                    char::from_u32(v).map(String::from).unwrap_or_default()
+                }
+                'o' if c.get(i) == Some(&'{') => {
+                    let e = c[i..].iter().position(|&x| x == '}').map(|p| i + p).ok_or("Missing right brace on \\o{")?;
+                    let digits: String = c[i + 1..e].iter().filter(|x| **x != '_').take_while(|x| x.is_digit(8)).collect();
+                    if c[i + 1..e].is_empty() {
+                        return Err("Empty \\o{} at (eval 1) line 1, within string".into());
+                    }
+                    i = e + 1;
+                    char::from_u32(u32::from_str_radix(&digits, 8).unwrap_or(0)).map(String::from).unwrap_or_default()
+                }
+                'x' => {
+                    if c.get(i) == Some(&'{') {
+                        let e = c[i..].iter().position(|&x| x == '}').map(|p| i + p).ok_or("Missing right brace on \\x{}")?;
+                        let digits: String = c[i + 1..e].iter().filter(|x| **x != '_' && **x != ' ').take_while(|x| x.is_ascii_hexdigit()).collect();
+                        i = e + 1;
+                        char::from_u32(u32::from_str_radix(&digits, 16).unwrap_or(0)).map(String::from).unwrap_or_default()
+                    } else {
+                        let mut v = 0;
+                        let mut k = 0;
+                        while k < 2 && i < c.len() && c[i].is_ascii_hexdigit() {
+                            v = v * 16 + c[i].to_digit(16).unwrap_or(0);
+                            i += 1;
+                            k += 1;
+                        }
+                        char::from_u32(v).map(String::from).unwrap_or_default()
+                    }
+                }
+                'c' => {
+                    let Some(&x) = c.get(i) else { return Err("Missing control char name in \\c".into()) };
+                    i += 1;
+                    char::from_u32((x.to_ascii_uppercase() as u32) ^ 64).map(String::from).unwrap_or_default()
+                }
+                'N' if c.get(i) == Some(&'{') => {
+                    let e = c[i..].iter().position(|&x| x == '}').map(|p| i + p).ok_or("Missing right brace on \\N{}")?;
+                    let name: String = c[i + 1..e].iter().collect();
+                    i = e + 1;
+                    match name.strip_prefix("U+").and_then(|h| u32::from_str_radix(&h.replace('_', ""), 16).ok()).and_then(char::from_u32) {
+                        Some(x) => x.to_string(),
+                        None => return Err("'require' trapped by operation mask at (eval 1) line 1.".into()),
+                    }
+                }
+                x => x.to_string(),
+            };
+            emit(&mut out, &lit, &stack, &mut pending);
+            continue;
+        }
+        if ch == '$' {
+            let mut j = i + 1;
+            while j < c.len() && c[j] == ' ' {
+                j += 1;
+            }
+            let final_err = || Err::<String, String>("Final $ should be \\$ or $name at (eval 1) line 1, within string".into());
+            let Some(&n) = c.get(j) else { return final_err() };
+            // (value, end, array name for an element subscript)
+            let (val, end, arr): (String, usize, Option<char>) = if n.is_ascii_digit() {
+                let e = j + c[j..].iter().take_while(|x| x.is_ascii_digit()).count();
+                let d: String = c[j..e].iter().collect();
+                let v = if d == "0" { String::new() } else { d.parse::<usize>().map(|g| m.group(g).to_string()).unwrap_or_default() };
+                (v, e, None)
+            } else if n == '{' {
+                let e = skip_brackets(&c, j)?;
+                let inner: String = c[j + 1..e - 1].iter().collect();
+                let inner = inner.trim();
+                let v = if !inner.is_empty() && inner.chars().all(|x| x.is_ascii_digit()) { inner.parse::<usize>().map(|g| m.group(g).to_string()).unwrap_or_default() } else { String::new() };
+                (v, e, None)
+            } else if n == '&' {
+                (m.group(0).to_string(), j + 1, None)
+            } else if n == '`' {
+                let a = m.groups.first().copied().flatten().map(|g| g.0).unwrap_or(0);
+                (m.subject[..a].to_string(), j + 1, None)
+            } else if n == '\'' {
+                let b = m.groups.first().copied().flatten().map(|g| g.1).unwrap_or(m.subject.len());
+                (m.subject[b..].to_string(), j + 1, None)
+            } else if n == '+' {
+                let last = m.groups.iter().skip(1).rposition(Option::is_some).map(|p| p + 1);
+                (last.map(|g| m.group(g).to_string()).unwrap_or_default(), j + 1, Some('+'))
+            } else if n == '-' {
+                ("0".into(), j + 1, Some('-'))
+            } else if n == ';' {
+                ("\x1C".into(), j + 1, None)
+            } else if n == '"' {
+                return final_err();
+            } else if n == '#' {
+                if c.get(j + 1).is_some_and(|x| is_ident_start(*x)) {
+                    ("-1".into(), scan_ident(&c, j + 1), None)
+                } else {
+                    return Err("$# is no longer supported as of Perl 5.30 at (eval 1) line 1.".into());
+                }
+            } else if n == '$' {
+                if c.get(j + 1).is_some_and(|x| is_ident_start(*x) || *x == '{') {
+                    (String::new(), scan_ident(&c, j + 1), None)
+                } else {
+                    (std::process::id().to_string(), j + 1, None)
+                }
+            } else if is_ident_start(n) || (n == ':' && c.get(j + 1) == Some(&':')) {
+                (String::new(), scan_ident(&c, j), None)
+            } else if matches!(n, '%' | '|' | '?' | '^') {
+                ("0".into(), j + 1, None)
+            } else if n == '=' {
+                ("60".into(), j + 1, None)
+            } else if matches!(n, ',' | '/' | '\\' | '!' | '@' | '.' | '(' | ')' | '<' | '>' | '[' | ']' | '~' | '*' | ':' | '0') {
+                (String::new(), j + 1, None)
+            } else {
+                // `$` before something that names no variable stays literal
+                ("$".into(), i + 1, None)
+            };
+            if arr.is_some() && c.get(end) == Some(&'{') {
+                // %+ and %- need Tie::Hash::NamedCapture, which Safe refuses to load
+                return Err("'require' trapped by operation mask at (eval 1) line 1.".into());
+            }
+            let (end, sub) = if val == "$" && end == i + 1 { (end, None) } else { scan_subscripts(&c, end)? };
+            let v = match (sub, arr) {
+                (None, _) => val,
+                (Some(idx), Some(a)) if !idx.starts_with('\u{0}') => match idx.trim().parse::<i64>() {
+                    Ok(k) => m.offset(k, a == '+'),
+                    Err(_) => String::new(),
+                },
+                (Some(_), _) => String::new(),
+            };
+            emit(&mut out, &v, &stack, &mut pending);
+            i = end;
+            continue;
+        }
+        if ch == '@' {
+            let n = c.get(i + 1).copied();
+            match n {
+                Some('-') | Some('+') => {
+                    let (end, sub) = scan_subscripts(&c, i + 2)?;
+                    let v = if sub.is_some() { String::new() } else { m.offsets(n == Some('+')) };
+                    emit(&mut out, &v, &stack, &mut pending);
+                    i = end;
+                    continue;
+                }
+                Some(x) if is_ident_start(x) || x.is_ascii_digit() || (x == ':' && c.get(i + 2) == Some(&':')) => {
+                    let e = if x.is_ascii_digit() { i + 1 + c[i + 1..].iter().take_while(|x| x.is_ascii_digit()).count() } else { scan_ident(&c, i + 1) };
+                    let (end, _) = scan_subscripts(&c, e)?;
+                    i = end;
+                    continue;
+                }
+                Some('{') => {
+                    let e = skip_brackets(&c, i + 1)?;
+                    let inner: String = c[i + 2..e - 1].iter().collect();
+                    // "@{[ ... ]}": only a literal list is supported
+                    let t = inner.trim();
+                    let v = t.strip_prefix('[').and_then(|t| t.strip_suffix(']')).map(|t| t.trim().trim_matches(['\'', '"']).to_string()).unwrap_or_default();
+                    emit(&mut out, &v, &stack, &mut pending);
+                    i = e;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        let mut buf = [0u8; 4];
+        emit(&mut out, ch.encode_utf8(&mut buf), &stack, &mut pending);
         i += 1;
     }
-    out
+    Ok(out)
 }
