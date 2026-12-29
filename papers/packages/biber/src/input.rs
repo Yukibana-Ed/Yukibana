@@ -19,6 +19,8 @@ pub struct FileCache {
     pub data: HashMap<String, BtEntry>,
     pub orig_key_order: Vec<String>,
     pub preamble: Vec<String>,
+    /// Tool mode: the file's @COMMENTs (`process_comment`ed).
+    pub comments: Vec<String>,
     pub counts: usize,
 }
 
@@ -280,6 +282,9 @@ impl Biber<'_> {
         if fcache.counts < 2 && !fcache.preamble.is_empty() {
             self.preamble.extend(fcache.preamble.iter().cloned());
         }
+        if self.cfg.flag("tool") && fcache.counts < 2 {
+            self.comments.extend(fcache.comments.iter().cloned());
+        }
         self.bibcache.insert(filename.to_string(), fcache);
         Ok(rkeys)
     }
@@ -312,7 +317,21 @@ impl Biber<'_> {
                     fc_.preamble.push(entry.value.clone().unwrap_or_default());
                     continue;
                 }
-                MetaType::Comment | MetaType::MacroDef | MetaType::Unknown => continue,
+                MetaType::Comment => {
+                    if self.cfg.flag("tool") && !self.cfg.flag("strip_comments") {
+                        fc_.comments.push(utils::process_comment(entry.value.as_deref().unwrap_or("")));
+                    }
+                    continue;
+                }
+                MetaType::MacroDef => {
+                    for f in &entry.fields {
+                        if let Some(v) = entry.get(f) {
+                            self.rstrings.insert(v.to_string(), f.clone());
+                        }
+                    }
+                    continue;
+                }
+                MetaType::Unknown => continue,
                 MetaType::Regular => {}
             }
             let key = match &entry.key {

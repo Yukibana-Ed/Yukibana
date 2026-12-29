@@ -68,6 +68,8 @@ pub struct Config {
     pub collate_options: BTreeMap<String, String>,
     pub dot_include: Vec<String>,
     pub configfile_datamodels: Vec<DataModelDef>,
+    /// Datafield sets from config files, resolved with the .bcf's.
+    pub configfile_dfs: Vec<(String, Vec<crate::bcf::DfsMember>)>,
 
     pub scopes: OptionScopes,
     blx_global: HashMap<String, BlxVal>,
@@ -224,10 +226,16 @@ impl Config {
         self.cmdline.insert(k.to_string());
     }
 
+    /// Record that a config file set an option (one that is not a plain
+    /// string, like `noinit`).
+    pub fn mark_configfile(&mut self, k: &str) {
+        self.configfile.insert(k.to_string());
+    }
+
     /// `setconfigfileoption`
     pub fn set_configfile(&mut self, k: &str, v: impl Into<String>) {
         let v = v.into();
-        if self.scopes.has(k, "GLOBAL") {
+        if self.scopes.optscope.contains_key(k) {
             self.blx_global.insert(k.to_string(), BlxVal::Str(v.clone()));
         }
         self.biber.insert(k.to_string(), v);

@@ -13,6 +13,12 @@ crate-type = ["cdylib", "rlib"]
 name = "biber-rs"
 path = "src/bin/biber-rs.rs"
 
+[features]
+# Tool mode (biber-tool.conf) and the DOT writer are always built natively;
+# in wasm32 only with these features.
+tool = []
+dot = []
+
 [dependencies]
 roxmltree = "0.20"
 unicode-normalization = "0.1"

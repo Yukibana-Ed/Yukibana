@@ -733,3 +733,16 @@ pub fn per_item_values<'a>(own: impl IntoIterator<Item = Option<&'a str>>, base:
         })
         .collect()
 }
+
+/// `process_comment`: re-instate the line breaks of JabRef's structured
+/// comments.
+pub fn process_comment(c: &str) -> String {
+    if !c.contains("jabref-meta:") {
+        return c.to_string();
+    }
+    static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let r = R.get_or_init(|| regex::Regex::new(r"([:;])\s(\d)").expect("static"));
+    let mut s = r.replace_all(c, "$1\n$2").into_owned();
+    s.push('\n');
+    s
+}

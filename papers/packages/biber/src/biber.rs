@@ -83,6 +83,10 @@ pub struct Biber<'a> {
     pub out_entries: HashMap<String, HashMap<String, String>>,
     pub out_aliases: HashMap<String, BTreeMap<String, String>>,
     pub out_missing: HashMap<String, BTreeMap<String, String>>,
+    /// Tool mode: the @COMMENTs of the data files, in order.
+    pub comments: Vec<String>,
+    /// Tool mode: macro text -> macro name (`%RSTRINGS`).
+    pub rstrings: HashMap<String, String>,
 }
 
 impl<'a> Biber<'a> {
@@ -116,6 +120,8 @@ impl<'a> Biber<'a> {
             out_entries: HashMap::default(),
             out_aliases: HashMap::default(),
             out_missing: HashMap::default(),
+            comments: Vec::new(),
+            rstrings: HashMap::default(),
         }
     }
 
@@ -241,7 +247,8 @@ impl<'a> Biber<'a> {
             }
         }
         // datafield sets
-        for (name, members) in &cf.datafieldsets {
+        let dfss: Vec<(String, Vec<bcf::DfsMember>)> = self.cfg.configfile_dfs.iter().chain(cf.datafieldsets.iter()).cloned().collect();
+        for (name, members) in &dfss {
             let mut fs = Vec::new();
             for m in members {
                 match m {
@@ -254,6 +261,7 @@ impl<'a> Biber<'a> {
             }
             self.dfs.insert(lc(name), fs);
         }
+        self.setup_bibtex_output();
         Ok(())
     }
 
@@ -453,6 +461,9 @@ impl<'a> Biber<'a> {
 
     /// `process_setup`.
     pub fn process_setup(&mut self) {
+        if self.cfg.gets("output_format") == "bibtex" {
+            self.sections.retain(|s| s.number == crate::tool::TOOL_SECTION);
+        }
         let nums: Vec<String> = self.sections.iter().map(|s| s.number.clone()).collect();
         for n in nums {
             if !self.datalists.iter().any(|d| d.section == n && d.ltype == "entry") {
@@ -531,7 +542,7 @@ impl<'a> Biber<'a> {
     }
 
     /// `fetch_data`.
-    fn fetch_data(&mut self) -> Result<(), Fatal> {
+    pub(crate) fn fetch_data(&mut self) -> Result<(), Fatal> {
         let secnum = self.cur_secnum();
         let citekeys = self.section().get_static_citekeys();
         if self.cfg.flag("clrmacros") {
@@ -767,7 +778,7 @@ impl<'a> Biber<'a> {
         }
     }
 
-    fn resolve_alias_refs(&mut self) {
+    pub(crate) fn resolve_alias_refs(&mut self) {
         if self.cfg.flag("tool") && !(self.cfg.flag("output_resolve_crossrefs") || self.cfg.flag("output_resolve_xdata")) {
             return;
         }
@@ -818,7 +829,7 @@ impl<'a> Biber<'a> {
         }
     }
 
-    fn preprocess_sets(&mut self) {
+    pub(crate) fn preprocess_sets(&mut self) {
         if self.cfg.flag("tool") && !self.cfg.flag("output_resolve_sets") {
             return;
         }

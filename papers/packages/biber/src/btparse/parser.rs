@@ -55,6 +55,16 @@ impl Macros {
         }
     }
 
+    /// `bt_macro_text` without reporting: the text of a defined macro.
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.map.get(&bt_casefold(name)).and_then(|t| t.as_deref())
+    }
+
+    /// `bt_macro_length`: the length of a macro's text (0 when undefined).
+    pub fn length(&self, name: &str) -> usize {
+        self.get(name).map_or(0, str::len)
+    }
+
     /// Whether a macro is defined.
     pub fn is_defined(&self, name: &str) -> bool {
         self.map.contains_key(&bt_casefold(name))

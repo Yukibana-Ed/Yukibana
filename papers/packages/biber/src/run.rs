@@ -6,19 +6,27 @@ use crate::biber::{Biber, FileSource, ParseStore, RunOutput};
 /// The input of a run.
 pub struct RunInput<'a> {
     /// The control file's name as given on the command line (`main.bcf`).
+    /// In tool mode (option `tool`), the data source's name instead.
     pub bcf_name: &'a str,
-    /// The control file's bytes.
+    /// The control file's bytes (unused in tool mode).
     pub bcf: &'a [u8],
     /// Biber options as (name, value), names with `_` (`sortlocale`,
     /// `output_encoding`), as from the command line. Flags have value "1".
+    /// `collate_options` may repeat, each value `key=value`; `dot_include`
+    /// is a comma-separated list.
     pub options: &'a [(String, String)],
 }
 
 /// Run biber.
 ///
-/// Returns the .bbl bytes (empty after a fatal error, like biber), the
+/// Returns the main output's bytes in `bbl` (the .bbl, or the .bib, .dot or
+/// .bltxml of `output_format`; empty after a fatal error, like biber), the
 /// .blg text and the exit status (0, or 2 after an error). `store` caches
 /// .bib parses between runs; a cached result is identical to a cold one.
+///
+/// Config files: `configfile` is read through `files` unless `noconf` is
+/// given; without it, `biber.conf` or `.biber.conf` is used when `files`
+/// has one. Tool mode also reads biber's own `biber-tool.conf` first.
 pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseStore>) -> RunOutput {
     let mut b = Biber::new(files);
     b.parse_store = store;
@@ -27,22 +35,97 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
         Some(p) => input.bcf_name[..p].to_string(),
         None => String::new(),
     };
-    for (k, v) in input.options {
-        b.cfg.set_cmdline(k, v.clone());
+    let has = |k: &str| input.options.iter().any(|(o, _)| o == k);
+    let opt = |k: &str| input.options.iter().rev().find(|(o, _)| o == k).map(|(_, v)| v.as_str());
+    let tool = opt("tool").is_some_and(|v| v != "0" && !v.is_empty());
+    if tool {
+        #[cfg(any(feature = "tool", not(target_arch = "wasm32")))]
+        if let Err(e) = b.cfg.apply_configfile(crate::conffile::BIBER_TOOL_CONF) {
+            b.error_nodie(&format!("Failed to read biber config file 'biber-tool.conf'\n {}", e));
+        }
+        #[cfg(not(any(feature = "tool", not(target_arch = "wasm32"))))]
+        {
+            b.error_nodie("Tool mode is not built into this biber (feature 'tool')");
+            return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2 };
+        }
     }
+    if !has("noconf") {
+        let conf = match opt("configfile") {
+            Some(c) => match files.read(c) {
+                Some(bytes) => Some((c.to_string(), bytes)),
+                None => {
+                    let msg = format!("ERROR - Cannot find config file '{}'\n", c);
+                    return RunOutput { bbl: Vec::new(), blg: msg, exit: 2 };
+                }
+            },
+            None => ["biber.conf", ".biber.conf"].iter().find_map(|n| files.read(n).map(|b| (n.to_string(), b))),
+        };
+        if let Some((name, bytes)) = conf {
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            if let Err(e) = b.cfg.apply_configfile(&text) {
+                b.error_nodie(&format!("Failed to read biber config file '{}'\n {}", name, e));
+                return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2 };
+            }
+        }
+    }
+    b.cfg.apply_blx_defaults();
+    let mut dot_include: Option<Vec<String>> = None;
+    for (k, v) in input.options {
+        match k.as_str() {
+            "collate_options" => {
+                if let Some((ck, cv)) = v.split_once('=') {
+                    b.cfg.collate_options.insert(ck.to_string(), cv.to_string());
+                }
+                b.cfg.mark_configfile("collate_options");
+            }
+            "dot_include" => dot_include.get_or_insert_with(Vec::new).extend(v.split(',').filter(|s| !s.is_empty()).map(|s| s.to_lowercase())),
+            _ => b.cfg.set_cmdline(k, v.clone()),
+        }
+    }
+    if let Some(d) = dot_include {
+        b.cfg.dot_include = d;
+    }
+    if !b.cfg.is_explicit("output_format") {
+        b.cfg.set("output_format", if tool { "bibtex" } else { "bbl" });
+    }
+    let fieldcase = b.cfg.gets("output_fieldcase").to_lowercase();
+    b.cfg.set("output_fieldcase", fieldcase);
     b.pinned = pinned_version(input.options);
     if let Some(v) = b.pinned {
         b.version = v;
     }
     b.info(&format!("This is Biber {} (biber-rs)", b.version.as_str()));
-    let r = b.parse_ctrlfile(input.bcf).and_then(|_| b.prepare());
+    let r = if tool {
+        b.tool_mode_setup(input.bcf_name);
+        b.prepare_tool()
+    } else {
+        b.parse_ctrlfile(input.bcf).and_then(|_| b.prepare())
+    };
     match r {
         Ok(()) => {
-            let text = b.bbl_text();
-            let bbl = encode_output(&b, &text);
+            let format = b.cfg.gets("output_format").to_string();
+            let bytes = match format.as_str() {
+                "bibtex" => {
+                    let text = b.bibtex_text();
+                    encode_output(&b, &text)
+                }
+                #[cfg(any(feature = "dot", not(target_arch = "wasm32")))]
+                "dot" => {
+                    let text = b.dot_text();
+                    encode_output(&b, &text)
+                }
+                "biblatexml" => {
+                    let text = b.biblatexml_text();
+                    encode_output(&b, &text)
+                }
+                _ => {
+                    let text = b.bbl_text();
+                    encode_output(&b, &text)
+                }
+            };
             b.display_end();
             let exit = if b.errors > 0 { 2 } else { 0 };
-            RunOutput { bbl, blg: b.blg, exit }
+            RunOutput { bbl: bytes, blg: b.blg, exit }
         }
         Err(_) => {
             // "No data sources defined!" exits 0 without output
@@ -61,7 +144,9 @@ fn pinned_version(options: &[(String, String)]) -> Option<crate::version::BiberV
     opt("texlive_year").and_then(|y| y.parse().ok()).and_then(BiberVersion::for_texlive_year).or_else(|| opt("biber_version").and_then(BiberVersion::parse))
 }
 
-fn encode_output(b: &Biber, text: &str) -> Vec<u8> {
+/// The output text, NFC and in the output encoding (unencodable
+/// characters as `\x{…}`, as Encode's FB_PERLQQ writes them).
+pub fn encode_output(b: &Biber, text: &str) -> Vec<u8> {
     let oe = b.cfg.gets("output_encoding");
     let nfc = crate::unicode::nfc(text);
     if oe == "UTF-8" {
