@@ -6,7 +6,7 @@ same `.bbl` as biber, natively and in WebAssembly. See `ARCHITECTURE.md`.
 ```
 cargo build --release                       # target/release/biber-rs
 target/release/biber-rs [options] main.bcf  # biber's command line; writes main.bbl and main.blg
-cargo test --release
+cargo test --profile test-opt
 cargo build --release --lib --target wasm32-unknown-unknown   # target/wasm32-unknown-unknown/release/biber.wasm
 scripts/dev-compare.sh [case-regex]         # compare with biber 2.24 on the dev cases
 ```

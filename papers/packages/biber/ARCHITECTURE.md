@@ -93,7 +93,7 @@ sorted multiset. Never read `/root/biber-hidden/`: it is the held-out set.
 Other checks:
 
 ```
-cargo test --release                                   # unit tests (collation against Perl, recode, dates)
+cargo test --profile test-opt                                # unit tests (collation against Perl, recode, dates)
                                                        # + tests/labels/: .bcf/.bib with biber 2.24's .bbl and warnings
                                                        #   (labels, uniqueness, CJK collation, translit)
                                                        # + tests/control/: broken .bcf files (edits of base.bcf), .bbl deleted or not

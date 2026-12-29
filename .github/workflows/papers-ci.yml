@@ -210,7 +210,7 @@ jobs:
 
       - name: Tests
         working-directory: papers/packages/biber
-        run: cargo test --locked --release
+        run: cargo test --locked --profile test-opt
 
       - name: Build the WebAssembly module
         working-directory: papers/packages/biber

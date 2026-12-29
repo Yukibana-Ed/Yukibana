@@ -34,5 +34,13 @@ lto = true
 codegen-units = 1
 panic = "abort"
 
+# Optimised tests: release code with unwinding, as the test harness needs it (the release profile aborts, which
+# clashes with the harness's unwinding lib build in the same output directory).
+[profile.test-opt]
+inherits = "release"
+panic = "unwind"
+lto = false
+codegen-units = 16
+
 [profile.dev]
 opt-level = 1
