@@ -82,6 +82,15 @@ export interface LatexResult {
     readonly biberUnsupported: string | null;
     /** Which pass of the current sources this is, from 1. */
     readonly pass: number;
+    /** The pass is still running, and `pdf` is its pages so far, ended where the pass stands as `Run.preview` ends
+     *  them: the first `pages` pages of the pass's own PDF to come (see `Latex.watch`). The pages after them are not
+     *  in it. False for a pass that finished. */
+    readonly partial: boolean;
+    /** The pages in `pdf`. */
+    readonly pages: number;
+    /** The engine did not run for this pass: every file the latest pass that finished had read was as it was, so this
+     *  pass would have been that one again, byte for byte (`Run.repeats`), and its outputs are that pass's. */
+    readonly repeated: boolean;
     /** No further pass would change anything: this is the document. */
     readonly settled: boolean;
     /** Milliseconds of work since the sources were set. */
@@ -180,6 +189,15 @@ export class Latex {
     /** Where in the tree each data source name was found, or null. */
     readonly #inTree = new Map<string, string | null>();
     #pass = 0;
+    /** The page the reader looks at (see `watch`), and, for the current pass, the pages it took over from the snapshot
+     *  it went on from and whether it is to give its pages so far once that page is out. */
+    #view: number | null = null;
+    #resumed = 0;
+    #early = false;
+    /** The latest pass that finished, and whether the current pass would be that pass again (`Run.repeats`), so that
+     *  it need not run: its outputs are that pass's. */
+    #last: Run | null = null;
+    #repeat = false;
     #working = false;
     #ms = 0;
     #result: LatexResult | null = null;
@@ -262,6 +280,7 @@ export class Latex {
                       })
                     : null;
             this.#root = root;
+            this.#last = null;
             // The cache is good for every document.
             this.#generated = new Map([...this.#generated].filter(([rel]) => rel.startsWith(`${CACHE_DIR}/`)));
             this.#over = new Map();
@@ -280,19 +299,58 @@ export class Latex {
         this.#ms = 0;
         this.#biberMs = 0;
         this.#working = true;
-        this.#session?.edit(this.#project());
+        this.#next();
     }
 
-    /** Works until the clock passes `deadline` or nothing is left to do. Returns true when a pass finished, so that
-     *  `result` is new. */
+    /** The page the reader looks at, from 1; null (the default) for none. While it is not null, a pass that goes on
+     *  from a snapshot with fewer pages than `page`, or with `page` pages or more and so not before the first page that
+     *  may differ, gives its pages so far as a result of its own (`partial`) once it has shipped out that page (`page`,
+     *  or the first page it makes itself), before it ends: a reader sees the page that changed without waiting for the
+     *  rest of the document. Takes effect from the next pass. For pdfLaTeX and LuaLaTeX; XeLaTeX passes give none. */
+    watch(page: number | null): void {
+        this.#view = page;
+    }
+
+    /** Sets up the next pass on the current project: none to run when the latest pass that finished would be run again
+     *  exactly; else a run from the furthest snapshot that fits. */
+    #next(): void {
+        const session = this.#session;
+        if (session === null) return;
+        const project = this.#project();
+        this.#repeat = this.#last !== null && this.#last.repeats(project);
+        this.#early = false;
+        if (this.#repeat) return;
+        this.#resumed = session.edit(project).pages;
+        this.#early = this.#view !== null && this.#xdvipdfmx === null;
+    }
+
+    /** Works until the clock passes `deadline` or nothing is left to do. Returns true when a pass finished, or gave
+     *  its pages so far (`watch`), so that `result` is new. */
     work(deadline: number): boolean {
         const session = this.#session;
         if (session === null || !this.#working) return false;
         const t0 = this.#now();
         try {
-            if (session.advance({ deadline }) !== 'done') return false;
+            let run: Run;
+            const repeated = this.#repeat;
+            if (repeated) {
+                // Every file the latest pass read is as it was: this pass would be that pass again, byte for byte.
+                run = this.#last ?? session.run;
+                this.#repeat = false;
+            } else {
+                const view = this.#view;
+                const until = this.#early && view !== null ? Math.max(view, this.#resumed + 1) : undefined;
+                const stop = session.advance(until === undefined ? { deadline } : { deadline, untilPage: until });
+                if (stop === 'held') {
+                    this.#early = false;
+                    if (this.#partial(session.run, t0)) return true;
+                    return false;
+                }
+                if (stop !== 'done') return false;
+                run = session.run;
+            }
             this.#pass++;
-            const run = session.run;
+            this.#last = run;
             const out = run.outputs();
             const base = `${run.job.cwd}/${this.#name()}`;
             const next = this.#collect(out);
@@ -315,14 +373,44 @@ export class Latex {
                 biberMs: this.#biberMs,
                 biberUnsupported: this.#biberUnsupported,
                 pass: this.#pass,
+                partial: false,
+                pages: run.pages.length,
+                repeated,
                 settled: !again,
                 ms: this.#ms + (this.#now() - t0),
             };
-            if (again) session.edit(this.#project());
+            if (again) this.#next();
             return true;
         } finally {
             this.#ms += this.#now() - t0;
         }
+    }
+
+    /** Makes `result` the pages so far of `run`, which paused once a page was out (`watch`), ended where it stands.
+     *  Returns false, with `result` as it was, when the engine cannot end a run early. */
+    #partial(run: Run, t0: number): boolean {
+        if (this.#session?.machine.exports.inc_finish === undefined) return false;
+        const out = run.preview();
+        const base = `${run.job.cwd}/${this.#name()}`;
+        const pdf = out.get(`${base}.pdf`)?.slice() ?? null;
+        this.#result = {
+            ok: pdf !== null,
+            pdf,
+            synctex: out.get(`${base}.synctex`)?.slice() ?? null,
+            log: decoder.decode(out.get(`${base}.log`)),
+            terminal: decoder.decode(out.get('<stdout>')) + decoder.decode(out.get('<stderr>')),
+            bibtexLog: this.#bibtexLog,
+            biberLog: this.#biberLog,
+            biberMs: this.#biberMs,
+            biberUnsupported: this.#biberUnsupported,
+            pass: this.#pass + 1,
+            partial: true,
+            pages: run.pages.length,
+            repeated: false,
+            settled: false,
+            ms: this.#ms + (this.#now() - t0),
+        };
+        return true;
     }
 
     /** For XeLaTeX, the PDF that xdvipdfmx makes of the XDV file of a pass, with XeTeX's own command for it, whose
