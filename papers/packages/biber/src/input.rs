@@ -167,6 +167,11 @@ pub fn hack_month(m: &str) -> String {
     m.to_string()
 }
 
+/// Where biber's Perl modules are when a message quotes a Perl source
+/// location (`die` text): the TeX Live 2026 biber's PAR cache as the oracle
+/// unpacks it for root. Real installations differ (a per-user cache dir).
+pub const PERL_LIB: &str = "/opt/biber/2026/par-cache/inc/lib";
+
 impl Biber<'_> {
     /// `extract_entries`: read a data source for the current section and
     /// create entries for the wanted keys. Returns the keys not found.
@@ -194,12 +199,12 @@ impl Biber<'_> {
             Some(enc) => match crate::encoding::decode(enc, &bytes) {
                 Ok(t) => t,
                 Err(m) => {
-                    self.error(&format!("Data file '{}' cannot be read in encoding '{}': {} at /biber-rs/inc/lib/Encode.pm line 212.\n", filename, cenc, m))?;
+                    self.error(&format!("Data file '{}' cannot be read in encoding '{}': {} at {}/Biber/Utils.pm line 189.\n", filename, cenc, m, PERL_LIB))?;
                     return Ok(rkeys);
                 }
             },
             None => {
-                self.error(&format!("Data file '{}' cannot be read in encoding '{}': Unknown encoding '{}' at /biber-rs/inc/lib/Biber/Utils.pm line 189.\n", filename, cenc, cenc))?;
+                self.error(&format!("Data file '{}' cannot be read in encoding '{}': Unknown encoding '{}' at {}/Biber/Utils.pm line 189.\n", filename, cenc, cenc, PERL_LIB))?;
                 return Ok(rkeys);
             }
         };

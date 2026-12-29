@@ -119,11 +119,9 @@ fn reverse(i: usize) -> &'static HashMap<u32, u8> {
 pub fn decode(enc: Encoding, bytes: &[u8]) -> Result<String, String> {
     match enc {
         Encoding::Utf8 | Encoding::Utf8Lax => match std::str::from_utf8(bytes) {
-            Ok(s) => Ok(s.to_string()),
-            Err(e) => {
-                let b = bytes[e.valid_up_to()];
-                Err(format!("{} \"\\x{:02X}\" does not map to Unicode", enc.err_name(), b))
-            }
+            // strict UTF-8 also rejects noncharacters, which Rust accepts
+            Ok(s) if enc == Encoding::Utf8Lax || !s.chars().any(is_nonchar) => Ok(s.to_string()),
+            _ => decode_utf8_perl(bytes, enc),
         },
         Encoding::Ascii => {
             let mut s = String::with_capacity(bytes.len());
@@ -170,6 +168,116 @@ pub fn decode_utf8_strict(bytes: &[u8]) -> Result<String, String> {
         None => Ok(text.to_string()),
         Some(b) => Err(format!("Can't decode ill-formed UTF-8 octet sequence <{}>", b.iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" "))),
     }
+}
+
+/// A Unicode noncharacter (U+FDD0..U+FDEF, U+xxFFFE, U+xxFFFF).
+fn is_nonchar(c: char) -> bool {
+    let u = c as u32;
+    (0xFDD0..=0xFDEF).contains(&u) || u & 0xFFFE == 0xFFFE
+}
+
+/// `UTF8SKIP`: the length Perl gives a sequence from its first byte.
+fn utf8_skip(b: u8) -> usize {
+    match b {
+        0x00..=0xBF => 1,
+        0xC0..=0xDF => 2,
+        0xE0..=0xEF => 3,
+        0xF0..=0xF7 => 4,
+        0xF8..=0xFB => 5,
+        0xFC..=0xFD => 6,
+        0xFE => 7,
+        0xFF => 13,
+    }
+}
+
+/// `UVCHR_SKIP`: the shortest (Perl extended) UTF-8 length of `uv`.
+fn uvchr_skip(uv: u64) -> usize {
+    match uv {
+        0..=0x7F => 1,
+        0x80..=0x7FF => 2,
+        0x800..=0xFFFF => 3,
+        0x1_0000..=0x1F_FFFF => 4,
+        0x20_0000..=0x3FF_FFFF => 5,
+        0x400_0000..=0x7FFF_FFFF => 6,
+        0x8000_0000..=0xF_FFFF_FFFF => 7,
+        _ => 13,
+    }
+}
+
+/// Encode's `convert_utf8_multi_seq`: the code point of the `len` bytes at
+/// the start of `s` (0 when malformed or overlong) and how many bytes it
+/// looked at (up to the first byte that is not a continuation).
+fn convert_utf8_multi_seq(s: &[u8], len: usize) -> (u64, usize) {
+    let skip = utf8_skip(s[0]);
+    let mask: u64 = if skip >= 7 { 0 } else { 0x1F >> (skip - 2) };
+    let mut uv = s[0] as u64 & mask;
+    let mut overflowed = false;
+    for (i, &b) in s.iter().enumerate().take(len).skip(1) {
+        if b & 0xC0 != 0x80 {
+            return (0, i);
+        }
+        if uv & (0x3F << 58) != 0 {
+            overflowed = true;
+        }
+        uv = (uv << 6) | (b as u64 & 0x3F);
+    }
+    if overflowed || len > uvchr_skip(uv) {
+        return (0, len);
+    }
+    (uv, len)
+}
+
+/// Encode's `process_utf8` with `FB_CROAK`, for input that is not valid
+/// UTF-8 as Rust sees it. The error names every byte of the first malformed
+/// sequence. Lax `utf8` accepts surrogates and code points beyond U+10FFFF
+/// (strict `UTF-8` also rejects noncharacters); a String cannot hold those,
+/// so each of their bytes becomes NUL, which btparse treats like the invalid
+/// bytes Perl would write to its temporary file: a U+FFFD and a warning.
+fn decode_utf8_perl(bytes: &[u8], enc: Encoding) -> Result<String, String> {
+    let strict = enc == Encoding::Utf8;
+    let mut out = String::with_capacity(bytes.len());
+    let mut s = 0;
+    let e = bytes.len();
+    while s < e {
+        let b = bytes[s];
+        if b < 0x80 {
+            out.push(b as char);
+            s += 1;
+            continue;
+        }
+        let mut ulen = 1;
+        let mut ok = None;
+        if b & 0xC0 != 0x80 {
+            let skip = utf8_skip(b);
+            if s + skip > e {
+                if e - s >= 2 {
+                    ulen = convert_utf8_multi_seq(&bytes[s..], e - s).1;
+                }
+            } else {
+                let (uv, l) = convert_utf8_multi_seq(&bytes[s..], skip);
+                ulen = l;
+                let surrogate = (0xD800..=0xDFFF).contains(&uv);
+                let nonchar = char::from_u32(uv as u32).is_some_and(is_nonchar);
+                if uv != 0 && !(strict && (uv > 0x10FFFF || surrogate || nonchar)) {
+                    ok = Some((uv, skip));
+                }
+            }
+        }
+        match ok {
+            Some((uv, skip)) => {
+                match char::from_u32(uv as u32).filter(|_| uv <= 0x10FFFF) {
+                    Some(c) => out.push(c),
+                    None => out.extend(std::iter::repeat_n('\0', skip)),
+                }
+                s += skip;
+            }
+            None => {
+                let esc: String = bytes[s..s + ulen].iter().map(|b| format!("\\x{:02X}", b)).collect();
+                return Err(format!("{} \"{}\" does not map to Unicode", enc.err_name(), esc));
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// Can every character of `s` be encoded?

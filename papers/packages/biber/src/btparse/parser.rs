@@ -882,9 +882,8 @@ impl<'a> Parser<'a> {
                 if self.tok == Tok::Name || self.tok == Tok::Number {
                     entry.key = Some(self.token_text(false));
                     self.lex();
-                    if self.tok == Tok::EntryClose {
-                        return;
-                    }
+                    // an entry with a key but no fields (@misc{key}) is a
+                    // syntax error in biber 2.24's btparse
                     if self.tok != Tok::Comma {
                         self.expected(&[Tok::Comma], None);
                         self.resync(tokset(Tok::EntryClose));
@@ -949,26 +948,6 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn skip_bare_comment(&mut self) {
-        self.pos = self.tok_pos;
-        self.line = self.tok_start_line;
-        loop {
-            let c = self.cur();
-            if c < 0 || c == b'@' as i32 {
-                break;
-            }
-            if c == b'\n' as i32 {
-                self.pos += 1;
-                self.line += 1;
-            } else {
-                self.take_char(false);
-            }
-        }
-        self.initialize_lexer_state();
-        self.text.clear();
-        self.have_tok = false;
-    }
-
     /// parse_one: Ok(Some) entry, Ok(None) EOF, Err(true) failed, Err(false) skipped
     fn parse_one(&mut self) -> Result<Option<EntryAst>, bool> {
         self.bail = false;
@@ -993,14 +972,8 @@ impl<'a> Parser<'a> {
         }
         let mut entry = EntryAst { metatype: self.metatype, etype: self.token_text(false), line: self.tok_line, key: None, fields: Vec::new(), value: Vec::new() };
         self.lex();
-        if entry.metatype == MetaType::Comment
-            && self.tok != Tok::String
-            && self.tok != Tok::Quote
-            && !(self.tok_pos < self.buf.len() && b"{(\"".contains(&self.buf[self.tok_pos]))
-        {
-            self.skip_bare_comment();
-            return Err(false);
-        }
+        // biber 2.24's btparse has no bare @comment (text after "@comment"
+        // that is not delimited is a syntax error, unlike in BibTeX)
         self.body(&mut entry);
         Ok(Some(entry))
     }
