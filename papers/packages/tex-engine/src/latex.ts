@@ -1,6 +1,6 @@
 /** A LaTeX document kept built while its sources are edited: passes of pdfLaTeX, LuaLaTeX or XeLaTeX that go on from
  *  snapshots, BibTeX when the document asks for it, and passes again until nothing a pass reads has changed. */
-import { Biber, biblatexVersion, controlFacts, controlKey, texLiveYear, unsupported, type ControlFacts } from '@yukibana/papers-biber';
+import { Biber, biblatexVersion, controlFacts, controlKey, texLiveYear, unsupported, type BiberRun, type ControlFacts } from '@yukibana/papers-biber';
 import { absolute, type Project, type Tree } from './files.ts';
 import { Machine } from './memory.ts';
 import { Run, type JobSettings } from './run.ts';
@@ -160,6 +160,9 @@ export class Latex {
     #generated = new Map<string, Uint8Array>();
     /** For each generated file that was written over a source of the same path: that source, as it was then. */
     #over = new Map<string, Uint8Array>();
+    /** For each source that a program deleted (biber, the .bbl of a malformed control file) and nothing wrote since:
+     *  that source, as it was then. Passes do not read it until it changes. */
+    #removed = new Map<string, Uint8Array>();
     /** The latest BibTeX run. */
     #bibtex: Run | null = null;
     #bibtexLog: string | null = null;
@@ -262,6 +265,7 @@ export class Latex {
             // The cache is good for every document.
             this.#generated = new Map([...this.#generated].filter(([rel]) => rel.startsWith(`${CACHE_DIR}/`)));
             this.#over = new Map();
+            this.#removed = new Map();
             this.#bibtex = null;
             this.#bibtexLog = null;
             this.#biber?.close();
@@ -360,6 +364,7 @@ export class Latex {
             const source = this.#sources.get(rel);
             if (source === undefined || sameBytes(this.#over.get(rel), source)) project.set(rel, bytes);
         }
+        for (const [rel, source] of this.#removed) if (!generated.has(rel) && sameBytes(this.#sources.get(rel), source)) project.delete(rel);
         return project;
     }
 
@@ -369,6 +374,7 @@ export class Latex {
 
     /** Notes that the generated file `rel` was written now, over the source of that path if there is one. */
     #wrote(rel: string): void {
+        this.#removed.delete(rel);
         const source = this.#sources.get(rel);
         if (source === undefined) this.#over.delete(rel);
         else this.#over.set(rel, source);
@@ -441,7 +447,8 @@ export class Latex {
     /** Runs biber, for the control file `bcf` that the pass wrote (in the directory `dir` of the project, '' or ending
      *  in `/`), when what biber reads changed since it last ran: the control file, but for what `controlKey` leaves out,
      *  or one of its data sources (found in the project, from `dir`, else in the tree). Then settles which .bbl the next
-     *  pass reads, as for BibTeX. Returns whether that .bbl changed. Nothing runs, and `biberUnsupported` says why, when
+     *  pass reads, as for BibTeX, but none at all when biber deleted it (a control file the pass stopped writing), and
+     *  the one before when biber left it alone. Returns whether that .bbl changed. Nothing runs, and `biberUnsupported` says why, when
      *  the control file is one this biber cannot make the bibliography of. */
     #biblatex(generated: Map<string, Uint8Array>, dir: string, bcf: Uint8Array): boolean {
         const module = this.#settings.biber;
@@ -464,7 +471,7 @@ export class Latex {
         const t0 = this.#now();
         const name = this.#name();
         const bbl = `${dir}${name}.bbl`;
-        let made: Uint8Array;
+        let made: BiberRun;
         try {
             const biber = (this.#biber ??= new Biber(module));
             for (const [n, bytes] of files) {
@@ -479,9 +486,8 @@ export class Latex {
             }
             biber.setOption('texlive_year', year);
             biber.setFile(`${name}.bcf`, bcf);
-            const run = biber.run(`${name}.bcf`);
-            this.#biberLog = run.blg;
-            made = run.bbl;
+            made = biber.run(`${name}.bcf`);
+            this.#biberLog = made.blg;
         } catch (e) {
             // The module stopped: a later run starts another session.
             this.#biber = null;
@@ -495,11 +501,17 @@ export class Latex {
         this.#biberRead = { key, year, files };
         const before = project.get(bbl);
         const missing = [...files.values()].some(b => b === null);
-        if (made.length === 0 || (this.#sources.has(bbl) && missing)) {
+        if (made.output === 'deleted') {
+            generated.delete(bbl);
+            const source = this.#sources.get(bbl);
+            if (source !== undefined) this.#removed.set(bbl, source);
+        } else if (made.output === 'kept') {
+            // biber stopped before it opened the .bbl: the one before stays.
+        } else if (made.bbl.length === 0 || (this.#sources.has(bbl) && missing)) {
             generated.delete(bbl);
         } else {
             const old = generated.get(bbl);
-            generated.set(bbl, sameBytes(old, made) ? (old ?? made) : made);
+            generated.set(bbl, sameBytes(old, made.bbl) ? (old ?? made.bbl) : made.bbl);
             this.#wrote(bbl);
         }
         const after = this.#merge(generated).get(bbl);

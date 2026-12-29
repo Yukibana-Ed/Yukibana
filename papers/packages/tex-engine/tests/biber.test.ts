@@ -163,6 +163,16 @@ describe.runIf(engine !== null && biber !== null && HAVE_TL)('a biblatex documen
         expect(again.result.biberMs).toBe(0);
     });
 
+    it('reads no .bbl after a pass that stopped while it wrote the control file, as biber deletes it', () => {
+        const l = latex();
+        const tex = thesis('numeric', 'refs.bib', ['knuth', 'lamport', 'goossens'], 6).replace('\\printbibliography', '\\input{missing-file}\n\\printbibliography');
+        // The project brings a .bbl made before; a run of biber on the broken control file deletes it.
+        const stale = '% stale\n';
+        const r = settle(l, project({ 'main.tex': tex, 'refs.bib': SMALL_BIB, 'main.bbl': stale })).result;
+        expect(r.biberLog).toContain('ERROR - main.bcf is malformed, last biblatex run probably failed. Deleted main.bbl');
+        expect(r.log).toContain('No file main.bbl.');
+    });
+
     for (const c of cases()) {
         it(`is, after each kind of edit, what a build from nothing makes (${c.name})`, () => {
             const l = latex();
