@@ -52,8 +52,10 @@ describe('what the incremental engine builds', () => {
         const sty = join(toolchain.root, 'texmf-dist', 'tex', 'latex', 'biblatex');
         mkdirSync(sty, { recursive: true });
         expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(false);
-        writeFileSync(join(sty, 'biblatex.sty'), '\\def\\abx@date{2025/07/10}\n\\def\\abx@version{3.21}\n');
+        writeFileSync(join(sty, 'biblatex.sty'), '\\def\\abx@date{2019/12/01}\n\\def\\abx@version{3.14}\n');
         expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(false);
+        writeFileSync(join(sty, 'biblatex.sty'), '\\def\\abx@date{2025/07/10}\n\\def\\abx@version{3.21}\n');
+        expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(true);
         writeFileSync(join(sty, 'biblatex.sty'), '\\def\\abx@date{2026/11/29}\n\\def\\abx@version{3.23}\n');
         expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, true)).toBe(true);
         expect(incrementalFits({ ...document, bibliography: 'biber' }, toolchain, false, false)).toBe(false);

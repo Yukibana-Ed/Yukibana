@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -22,10 +22,25 @@ const TIME = 1_767_225_600;
 
 const encoder = new TextEncoder();
 
-function latex(budget?: number): Latex {
+/** TeX Live 2025's biblatex (3.21): `BIBLATEX_2025`, else the oracle's copy; the test of an installation of another
+ *  year, made by putting it over TeX Live 2026's, is skipped when it is not there. */
+const BIBLATEX_2025 = process.env['BIBLATEX_2025'] ?? '/opt/biber/2025/biblatex';
+const HAVE_2025 = existsSync(join(BIBLATEX_2025, 'biblatex.sty'));
+
+/** The files of the directory `dir`, by their paths under `at`. */
+function filesUnder(dir: string, at: string): [string, Uint8Array][] {
+    return readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(e => e.isFile())
+        .map(e => {
+            const path = join(e.parentPath, e.name);
+            return [`${at}${path.slice(dir.length)}`, new Uint8Array(readFileSync(path))];
+        });
+}
+
+function latex(budget?: number, over: readonly [string, Uint8Array][] = [], texliveYear?: string): Latex {
     if (engine === null || biber === null) throw new Error('no engine');
     const mount = { at: AT, dir: TL };
-    const place = new Map([[PROGRAM, new Uint8Array(0)]]);
+    const place = new Map([[PROGRAM, new Uint8Array(0)], ...over]);
     const { format } = keptFormat(
         engine,
         new Uint8Array(readFileSync(engine === null ? '' : enginePath())),
@@ -44,6 +59,7 @@ function latex(budget?: number): Latex {
         time: TIME,
         zone: 0,
         ...(budget === undefined ? {} : { budget }),
+        ...(texliveYear === undefined ? {} : { texliveYear }),
     });
 }
 
@@ -177,6 +193,25 @@ describe.runIf(engine !== null && biber !== null && HAVE_TL)('a biblatex documen
             if (BENCH) process.stderr.write(`${times.join('\n')}\n`);
         });
     }
+});
+
+describe.runIf(engine !== null && biber !== null && HAVE_TL && HAVE_2025)('a biblatex document of an older TeX Live', { timeout: 10 * ENGINE_TIMEOUT }, () => {
+    const biblatex2025 = (): [string, Uint8Array][] => filesUnder(BIBLATEX_2025, `${AT}/texmf-dist/tex/latex/biblatex`);
+    const sources = (): Project => project({ 'main.tex': thesis('authoryear', 'refs.bib', ['knuth', 'lamport', 'goossens'], 6), 'refs.bib': SMALL_BIB });
+
+    it("gets the bibliography of its installation's year's biber", () => {
+        const built = settle(latex(undefined, biblatex2025()), sources());
+        expect(built.result.ok).toBe(true);
+        expect(built.result.biberUnsupported).toBeNull();
+        expect(built.result.biberLog).toContain('This is Biber 2.21 (biber-rs)');
+    });
+
+    it('gets the biber of the year it is told', () => {
+        const built = settle(latex(undefined, biblatex2025(), '2026'), sources());
+        expect(built.result.biberLog).toContain('This is Biber 2.24 (biber-rs)');
+        const none = settle(latex(undefined, biblatex2025(), '2019'), sources());
+        expect(none.result.biberUnsupported).toBe('TeX Live 2019');
+    });
 });
 
 function ms(n: number): string {

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { parseLog, realFileInside, type Diagnostic } from '@yukibana/papers-compiler';
 import type { ProjectDocument } from '@yukibana/papers-project';
-import { BIBER_YEARS, texLiveYear } from '@yukibana/papers-biber';
+import { BIBER_YEARS, biblatexVersion, texLiveYear } from '@yukibana/papers-biber';
 import { Latex } from '@yukibana/papers-tex-engine';
 import { DiskTree, keptFormat } from '@yukibana/papers-tex-engine/node';
 import type { Toolchain } from './toolchain.ts';
@@ -47,7 +47,7 @@ const KEEP = 2;
  *  null when it has none. */
 export function installedBiblatex(root: string): string | null {
     try {
-        return /\\def\\abx@version\{([^}]*)\}/.exec(readFileSync(join(root, 'texmf-dist', 'tex', 'latex', 'biblatex', 'biblatex.sty'), 'latin1'))?.[1] ?? null;
+        return biblatexVersion(readFileSync(join(root, 'texmf-dist', 'tex', 'latex', 'biblatex', 'biblatex.sty'), 'latin1'));
     } catch {
         return null;
     }

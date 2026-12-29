@@ -42,6 +42,12 @@ export function texLiveYear(biblatex: string): string | null {
     return BIBLATEX_YEARS[biblatex] ?? null;
 }
 
+/** The version of biblatex that the text of a `biblatex.sty` is (its `\abx@version`, as `3.23`); null when it says
+ *  none. */
+export function biblatexVersion(sty: string): string | null {
+    return /\\def\\abx@version\{([^}]*)\}/.exec(sty)?.[1] ?? null;
+}
+
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
 /** XML character data with its entity and character references replaced. */

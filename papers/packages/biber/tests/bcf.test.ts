@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { controlFacts, controlKey, texLiveYear, unsupported } from '../ts/index.ts';
+import { biblatexVersion, controlFacts, controlKey, texLiveYear, unsupported } from '../ts/index.ts';
 import { biber, fixture } from './support.ts';
 
 const bcf = fixture('repeat/main.bcf');
@@ -34,12 +34,17 @@ describe('the facts of a control file', () => {
     });
 
     it('name what this biber cannot make', () => {
-        expect(unsupported(controlFacts(text.replace('bltxversion="3.23"', 'bltxversion="3.21"')))).toBe('biblatex 3.21');
+        expect(unsupported(controlFacts(text.replace('bltxversion="3.23"', 'bltxversion="3.21"')))).toBeNull();
+        expect(unsupported(controlFacts(text.replace('bltxversion="3.23"', 'bltxversion="3.18"')))).toBe('biblatex 3.18');
+        expect(unsupported(controlFacts(text.replace('bltxversion="3.23"', 'bltxversion="3.18"')), '2024')).toBeNull();
+        expect(unsupported(controlFacts(text), '2019')).toBe('TeX Live 2019');
         expect(unsupported(controlFacts(text.replace('datatype="bibtex" glob', 'datatype="biblatexml" glob')))).toBe('a biblatexml data source');
         expect(unsupported(controlFacts(text.replace('glob="false"', 'glob="true"')))).toBe('the data source pattern refs.bib');
         expect(unsupported(controlFacts('not xml'))).toBe('a control file without a biblatex version');
         expect(texLiveYear('3.19')).toBe('2023');
         expect(texLiveYear('9.9')).toBeNull();
+        expect(biblatexVersion('\\def\\abx@version{3.20}\n\\def\\abx@date{2024/03/21}')).toBe('3.20');
+        expect(biblatexVersion('no version')).toBeNull();
     });
 
     it('unescape the names of data sources', () => {

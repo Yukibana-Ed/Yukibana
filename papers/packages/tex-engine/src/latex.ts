@@ -1,6 +1,6 @@
 /** A LaTeX document kept built while its sources are edited: passes of pdfLaTeX, LuaLaTeX or XeLaTeX that go on from
  *  snapshots, BibTeX when the document asks for it, and passes again until nothing a pass reads has changed. */
-import { Biber, controlFacts, controlKey, unsupported } from '@yukibana/papers-biber';
+import { Biber, biblatexVersion, controlFacts, controlKey, texLiveYear, unsupported, type ControlFacts } from '@yukibana/papers-biber';
 import { absolute, type Project, type Tree } from './files.ts';
 import { Machine } from './memory.ts';
 import { Run, type JobSettings } from './run.ts';
@@ -24,6 +24,11 @@ export interface LatexSettings {
      *  source the project does not have, as kpathsea finds .bib files (biblatex-examples.bib). Default: the
      *  installation's `texmf-dist/bibtex/bib`, two directories above `program`. */
     readonly bibDirectories?: readonly string[];
+    /** The TeX Live year of the installation in `tree` (`2024`): biblatex documents get the bibliography that year's
+     *  biber makes, which refuses a control file of another format as that biber does. Default: the year of the
+     *  installation's biblatex (its `texmf-dist/tex/latex/biblatex/biblatex.sty`, two directories above `program`),
+     *  else the year of the biblatex that wrote the control file. */
+    readonly texliveYear?: string;
     /** For XeLaTeX, which writes XDV: xdvipdfmx of the xetex-wasm package, compiled, which makes the PDF of it, as the
      *  `xelatex` command has it made. Required for XeLaTeX. */
     readonly xdvipdfmx?: WebAssembly.Module;
@@ -95,6 +100,7 @@ const CACHE = `${ROOT}/${CACHE_DIR}`;
 const FINAL = /\.(pdf|xdv|log|synctex|blg)$/;
 
 const decoder = new TextDecoder();
+const latin1 = new TextDecoder('latin1');
 
 function sameBytes(a: Uint8Array | undefined, b: Uint8Array): boolean {
     if (a === undefined || a.length !== b.length) return false;
@@ -157,10 +163,12 @@ export class Latex {
     /** The latest BibTeX run. */
     #bibtex: Run | null = null;
     #bibtexLog: string | null = null;
-    /** biber's session for the document, and what its last run read: the control file's key (`controlKey`) and each
-     *  data source's bytes, by the name the control file gives it (null: not found). */
+    /** biber's session for the document, and what its last run read: the control file's key (`controlKey`), the TeX
+     *  Live year it ran as and each data source's bytes, by the name the control file gives it (null: not found). */
     #biber: Biber | null = null;
-    #biberRead: { readonly key: string; readonly files: ReadonlyMap<string, Uint8Array | null> } | null = null;
+    #biberRead: { readonly key: string; readonly year: string; readonly files: ReadonlyMap<string, Uint8Array | null> } | null = null;
+    /** The TeX Live year of the installation's biblatex, once looked for (null: it has none of a known year). */
+    #installationYear: string | null | undefined;
     /** The files given to the session, by name. */
     #biberGiven = new Map<string, Uint8Array>();
     #biberLog: string | null = null;
@@ -443,14 +451,16 @@ export class Latex {
         }
         const text = decoder.decode(bcf);
         const facts = controlFacts(text);
-        this.#biberUnsupported = unsupported(facts);
-        if (this.#biberUnsupported !== null) return false;
+        const year = this.#texliveYear(facts);
+        this.#biberUnsupported = unsupported(facts, year);
+        if (this.#biberUnsupported !== null || year === null) return false;
         const project = this.#merge(generated);
         const files = new Map<string, Uint8Array | null>();
         for (const { name } of facts.sources) if (!files.has(name)) files.set(name, this.#dataSource(project, dir, name));
         const key = controlKey(text);
         const read = this.#biberRead;
-        if (read !== null && read.key === key && read.files.size === files.size && [...files].every(([n, b]) => sameOrBoth(read.files.get(n), b))) return false;
+        if (read !== null && read.key === key && read.year === year && read.files.size === files.size && [...files].every(([n, b]) => sameOrBoth(read.files.get(n), b)))
+            return false;
         const t0 = this.#now();
         const name = this.#name();
         const bbl = `${dir}${name}.bbl`;
@@ -467,6 +477,7 @@ export class Latex {
                     this.#biberGiven.set(n, bytes);
                 }
             }
+            biber.setOption('texlive_year', year);
             biber.setFile(`${name}.bcf`, bcf);
             const run = biber.run(`${name}.bcf`);
             this.#biberLog = run.blg;
@@ -481,7 +492,7 @@ export class Latex {
             return false;
         }
         this.#biberMs += this.#now() - t0;
-        this.#biberRead = { key, files };
+        this.#biberRead = { key, year, files };
         const before = project.get(bbl);
         const missing = [...files.values()].some(b => b === null);
         if (made.length === 0 || (this.#sources.has(bbl) && missing)) {
@@ -493,6 +504,20 @@ export class Latex {
         }
         const after = this.#merge(generated).get(bbl);
         return !(before === after || (before !== undefined && after !== undefined && sameBytes(before, after)));
+    }
+
+    /** The TeX Live year whose biber makes the bibliography of a control file with the facts `facts`: `texliveYear`,
+     *  else the year of the installation's biblatex, else that of the biblatex that wrote the file; null when none is
+     *  known. */
+    #texliveYear(facts: ControlFacts): string | null {
+        if (this.#settings.texliveYear !== undefined) return this.#settings.texliveYear;
+        if (this.#installationYear === undefined) {
+            const installation = this.#settings.program.split('/').slice(0, -3).join('/');
+            const sty = this.#settings.tree.read(`${installation}/texmf-dist/tex/latex/biblatex/biblatex.sty`);
+            const version = sty === null ? null : biblatexVersion(latin1.decode(sty));
+            this.#installationYear = version === null ? null : texLiveYear(version);
+        }
+        return this.#installationYear ?? (facts.biblatex === null ? null : texLiveYear(facts.biblatex));
     }
 
     /** The bytes of the data source `name` of a control file in the project's directory `dir`: the project's file of
