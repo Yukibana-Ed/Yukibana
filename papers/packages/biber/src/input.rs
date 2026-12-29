@@ -1258,7 +1258,8 @@ impl Biber<'_> {
         let mut opts: BTreeMap<String, String> = BTreeMap::new();
         for np in split_csv(namestr) {
             let split = if self.version.behaviour().xname_split_last { split_xname_part_last } else { split_xname_part };
-            let Some((npn, npv)) = split(&np, &xnamesep) else { continue };
+            // a part without the separator: Perl's $npn is undef there, '' after lc
+            let (npn, npv) = split(&np, &xnamesep).unwrap_or_default();
             let npn = lc(&npn);
             if let Some(so) = self.cfg.scopes.scopeopt.get("NAME").and_then(|m| m.get(&npn)).cloned() {
                 for (o, v) in self.expand_option_input(&npn, &npv, so.backendin.as_deref()) {
