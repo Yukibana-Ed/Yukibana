@@ -327,7 +327,10 @@ fn tex_char_legacy(orig: &str, digits: &str, base: u32) -> String {
 /// 'full'): LaTeX character macros to Unicode, result in NFD.
 pub fn latex_decode(text: &str, set: &str, rc: Recode) -> String {
     let i_acute = |t: &str| if rc.i_acute { t.replace("\u{131}\u{301}", "\u{ed}") } else { t.to_string() };
-    if !text.contains('\\') {
+    // Without a macro nothing is decoded, but the brace markers the decoding
+    // uses internally (U+001F/U+001E, U+000F/U+000E) become braces even when
+    // the data has them raw
+    if !text.contains(['\\', '\u{1f}', '\u{1e}', '\u{f}', '\u{e}']) {
         return nfd(&i_acute(text));
     }
     // \hbox {x} -> \hbox{x}
