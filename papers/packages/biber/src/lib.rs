@@ -9,3 +9,4 @@ pub mod recode;
 pub mod regex;
 pub mod unicode;
 pub mod utils;
+pub mod collate;
