@@ -1,0 +1,3 @@
+ERROR - Name "Smith, {J, K}, Jr" has too many commas, skipping entry 'n3'
+ERROR - Name "Smith,, John" is malformed (consecutive commas): skipping entry 'n1'
+WARN - BibTeX subsystem: warning: too many commas in name (removing extras)

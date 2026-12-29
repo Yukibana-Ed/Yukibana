@@ -1,0 +1,11 @@
+WARN - BibTeX subsystem: <TMP>, line 2, warning: 8 characters of junk seen at toplevel
+WARN - BibTeX subsystem: <TMP>, line 2, warning: undefined macro "undefmac"
+WARN - BibTeX subsystem: <TMP>, line 5, warning: 8 characters of junk seen at toplevel
+WARN - BibTeX subsystem: <TMP>, line 5, warning: undefined macro "foo"
+WARN - BibTeX subsystem: <TMP>, line 7, warning: undefined macro "bar"
+WARN - BibTeX subsystem: <TMP>, line 9, warning: undefined macro "bar"
+WARN - BibTeX subsystem: <TMP>, line 9, warning: undefined macro "bar"
+WARN - BibTeX subsystem: substring 2, warning: empty substring
+WARN - BibTeX subsystem: warning: comma(s) at end of name (removing)
+WARN - BibTeX subsystem: warning: comma(s) at end of name (removing)
+WARN - Name in key 's1' is empty (probably consecutive 'and'): skipping entry 's1'

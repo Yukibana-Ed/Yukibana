@@ -3,7 +3,12 @@
 //! `refs.bib`), and what that year's biber wrote for it, `expected.bbl` and
 //! `expected.warn` (its WARN/ERROR lines, sorted). Each is run with the year
 //! pinned, as Papers does. `tests/years/mismatch/` is the 2020 `.bcf` given
-//! to TeX Live 2025's biber, which refuses it. `regen.sh` remakes them all.
+//! to TeX Live 2025's biber, which refuses it. `tests/years/cases/<case>/`
+//! are documents for what older bibers do differently (extratitleyear from
+//! a name labeltitle, page range counts, Text::BibTeX 0.x messages, name
+//! checks, the decoded buffer's layout), with `<year>/` as above; there the
+//! temporary copy of the .bib that biber before 2.24 names is `<TMP>`.
+//! `regen.sh` remakes them all.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -11,11 +16,12 @@ use std::path::Path;
 use biber::run::{run, RunInput};
 
 fn warn_lines(blg: &str) -> Vec<String> {
+    let tmp = regex::Regex::new(r"[^ ]*biber_tmp_[^/ ]+/[0-9a-f]+_[0-9]+\.utf8").expect("static");
     let mut v: Vec<String> = blg
         .lines()
         .filter_map(|l| {
             let m = l.split_once("> ").map_or(l, |(_, r)| r);
-            (m.starts_with("WARN - ") || m.starts_with("ERROR - ")).then(|| m.to_string())
+            (m.starts_with("WARN - ") || m.starts_with("ERROR - ")).then(|| tmp.replace_all(m, "<TMP>").into_owned())
         })
         .collect();
     v.sort();
@@ -64,6 +70,24 @@ fn years_regression_set() {
     let mismatch = root.join("mismatch");
     if let Err(e) = check(&root, &root.join("2020/main.bcf"), &mismatch, "2025") {
         failures.push(format!("mismatch: {e}"));
+    }
+    assert!(failures.is_empty(), "{} cases fail:\n{}", failures.len(), failures.join("\n"));
+}
+
+#[test]
+fn years_cases() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/years/cases");
+    let mut failures = Vec::new();
+    let mut cases: Vec<_> = std::fs::read_dir(&root).expect("cases").filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.is_dir()).collect();
+    cases.sort();
+    assert!(!cases.is_empty());
+    for case in &cases {
+        for year in ["2020", "2021", "2022", "2023", "2024", "2025"] {
+            let dir = case.join(year);
+            if let Err(e) = check(case, &dir.join("main.bcf"), &dir, year) {
+                failures.push(format!("{} {year}: {e}", case.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
+            }
+        }
     }
     assert!(failures.is_empty(), "{} cases fail:\n{}", failures.len(), failures.join("\n"));
 }
