@@ -1176,11 +1176,72 @@ impl Biber<'_> {
         name
     }
 
-    /// `parsename_x` (extended name format) is not yet ported: such names
-    /// are skipped with a warning.
-    fn parsename_x(&mut self, name: &str, _field: &str, key: &str) -> Option<Name> {
-        self.warn(&format!("biber-rs: extended name format not supported yet for '{}' in entry '{}'", name, key), None);
-        None
+    /// `parsename_x`: a name in the extended format
+    /// (`family=Smith, given=John, useprefix=true`): name parts, `-i`
+    /// initials, `id` (hash id) and per-name options. Unknown keys warn and
+    /// are ignored.
+    fn parsename_x(&mut self, namestr: &str, field: &str, key: &str) -> Option<Name> {
+        let xnamesep = self.cfg.gets("xnamesep").to_string();
+        let nps = self.dm.get_constant_value("nameparts");
+        let mut namec: BTreeMap<String, String> = BTreeMap::new();
+        let mut inits: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut hashid: Option<String> = None;
+        let mut opts: BTreeMap<String, String> = BTreeMap::new();
+        for np in split_csv(namestr) {
+            let Some((npn, npv)) = split_xname_part(&np, &xnamesep) else { continue };
+            let npn = lc(&npn);
+            if let Some(so) = self.cfg.scopes.scopeopt.get("NAME").and_then(|m| m.get(&npn)).cloned() {
+                for (o, v) in self.expand_option_input(&npn, &npv, so.backendin.as_deref()) {
+                    opts.insert(o, v);
+                }
+                continue;
+            }
+            let base = npn.strip_suffix("-i").unwrap_or(&npn);
+            if !nps.iter().any(|p| p == base) && npn != "id" {
+                self.warn(&format!("Invalid namepart option '{}' found in extended name format name '{}' in entry '{}', ignoring", npn, field, key), None);
+                continue;
+            }
+            if let Some(b) = npn.strip_suffix("-i") {
+                inits.insert(b.to_string(), split_initials_x(&npv));
+            } else if npn == "id" {
+                hashid = Some(npv);
+            } else if utils::has_outer(&npv) {
+                namec.insert(npn, npv);
+            } else {
+                let parts: Vec<String> = npv.split_whitespace().map(str::to_string).collect();
+                namec.insert(npn, utils::join_name_parts(&parts));
+            }
+        }
+        let mut name = Name { id: self.new_id(), ..Default::default() };
+        for np in &nps {
+            match namec.get(np) {
+                Some(v) => {
+                    let (stripped, sv) = utils::remove_outer(v);
+                    let mut part = sv.clone();
+                    if stripped {
+                        part = sv.split_whitespace().collect::<Vec<_>>().join("_");
+                    }
+                    let part = utils::strip_noinit(&part, &self.cfg.noinit_re.iter().map(|r| (**r).clone()).collect::<Vec<_>>());
+                    let ini = inits.get(np).cloned().unwrap_or_else(|| {
+                        let src: Vec<String> = part.split(|c: char| c.is_whitespace() || c == '~').filter(|x| !x.is_empty()).map(str::to_string).collect();
+                        utils::gen_initials(&src)
+                    });
+                    if !sv.is_empty() && sv != "0" {
+                        self.section_mut().set_np_length(np, sv.chars().count());
+                    }
+                    self.section_mut().set_np_length(&format!("{}-i", np), ini.join("").chars().count());
+                    name.parts.insert(np.clone(), NamePart { string: Some(sv), initial: Some(ini) });
+                    name.strip.insert(np.clone(), stripped);
+                }
+                None => {
+                    name.parts.insert(np.clone(), NamePart { string: None, initial: None });
+                }
+            }
+        }
+        name.hashid = hashid;
+        name.options = opts;
+        name.rawstring = nps.iter().map(|p| name.namepart(p).to_string()).collect::<Vec<_>>().join("");
+        Some(name)
     }
 
     fn handle_datetime(&mut self, be: &mut Entry, e: &BtEntry, field: &str, key: &str, ds: &str) {
@@ -1533,5 +1594,74 @@ pub fn split_lines_r(s: &str) -> Vec<&str> {
         }
     }
     out.push(&s[start..]);
+    out
+}
+
+/// Text::CSV (`allow_whitespace`) fields of a comma-separated line:
+/// whitespace around fields is dropped and `"..."` fields are unquoted
+/// (`""` is a quote).
+pub fn split_csv(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut inq = false;
+    let mut quoted = false;
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if inq {
+            if c == '"' {
+                if chars.peek() == Some(&'"') {
+                    cur.push('"');
+                    chars.next();
+                } else {
+                    inq = false;
+                }
+            } else {
+                cur.push(c);
+            }
+        } else if c == '"' && cur.trim().is_empty() {
+            cur.clear();
+            inq = true;
+            quoted = true;
+        } else if c == ',' {
+            out.push(if quoted { std::mem::take(&mut cur) } else { std::mem::take(&mut cur).trim_matches(|c: char| c == ' ' || c == '\t').to_string() });
+            quoted = false;
+        } else {
+            cur.push(c);
+        }
+    }
+    out.push(if quoted { cur } else { cur.trim_matches(|c: char| c == ' ' || c == '\t').to_string() });
+    out
+}
+
+/// `m/^\s*(.+?)\s*\Q$xnamesep\E\s*(.+?)\s*$/`: a name part and its value.
+fn split_xname_part(np: &str, sep: &str) -> Option<(String, String)> {
+    let t = np.trim_matches(is_space);
+    let first = t.chars().next()?.len_utf8();
+    let p = t[first..].find(sep)? + first;
+    let (a, b) = (t[..p].trim_end_matches(is_space), t[p + sep.len()..].trim_start_matches(is_space));
+    if a.is_empty() || b.is_empty() {
+        return None;
+    }
+    Some((a.to_string(), b.to_string()))
+}
+
+/// `_split_initials`: grapheme clusters, with `{...}` groups kept whole.
+fn split_initials_x(npv: &str) -> Vec<String> {
+    use unicode_segmentation::UnicodeSegmentation;
+    let mut out = Vec::new();
+    let mut ci = false;
+    let mut acc = String::new();
+    for c in npv.graphemes(true) {
+        if c == "{" {
+            ci = true;
+        } else if c == "}" {
+            ci = false;
+            out.push(std::mem::take(&mut acc));
+        } else if ci {
+            acc.push_str(c);
+        } else {
+            out.push(c.to_string());
+        }
+    }
     out
 }
