@@ -458,9 +458,9 @@ impl Biber<'_> {
         }
         let mut s = String::new();
         let sec = self.section();
-        for n in names.first_n(visible) {
-            let nuseprefix = n.opt("useprefix").map(str::to_string).unwrap_or_else(|| useprefix.clone());
-            let nsnk = n.opt("sortingnamekeytemplatename").map(str::to_string).unwrap_or_else(|| snkname.clone());
+        let nuseprefixes = self.per_name(names.first_n(visible), "useprefix", &useprefix, false);
+        let nsnks = self.per_name(names.first_n(visible), "sortingnamekeytemplatename", &snkname, false);
+        for ((n, nuseprefix), nsnk) in names.first_n(visible).iter().zip(nuseprefixes).zip(nsnks) {
             let Some(snk) = self.cfg.sortingnamekeytemplate.get(&nsnk) else { continue };
             for kp in &snk.template {
                 let mut kps = String::new();

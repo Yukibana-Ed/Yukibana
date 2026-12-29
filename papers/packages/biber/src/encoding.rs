@@ -150,6 +150,28 @@ pub fn decode(enc: Encoding, bytes: &[u8]) -> Result<String, String> {
     }
 }
 
+/// Decode `bytes` as PerlIO::utf8_strict does (File::Slurper's layer for
+/// UTF-8 before biber 2.24). Returns the text, or the layer's message for
+/// the first problem: an ill-formed sequence (its maximal subpart, as
+/// `<E2 82>`) or a noncharacter (U+FDD0..U+FDEF, U+xFFFE, U+xFFFF).
+pub fn decode_utf8_strict(bytes: &[u8]) -> Result<String, String> {
+    let (text, bad) = match std::str::from_utf8(bytes) {
+        Ok(s) => (s, None),
+        Err(e) => {
+            let v = e.valid_up_to();
+            let n = e.error_len().unwrap_or(bytes.len() - v);
+            (std::str::from_utf8(&bytes[..v]).unwrap_or(""), Some(&bytes[v..v + n]))
+        }
+    };
+    if let Some(c) = text.chars().find(|&c| matches!(c as u32, 0xFDD0..=0xFDEF) || (c as u32) & 0xFFFE == 0xFFFE) {
+        return Err(format!("Can't interchange noncharacter code point U+{:04X}", c as u32));
+    }
+    match bad {
+        None => Ok(text.to_string()),
+        Some(b) => Err(format!("Can't decode ill-formed UTF-8 octet sequence <{}>", b.iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" "))),
+    }
+}
+
 /// Can every character of `s` be encoded?
 pub fn can_encode(enc: Encoding, s: &str) -> bool {
     match enc {

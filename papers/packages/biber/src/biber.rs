@@ -53,6 +53,9 @@ pub struct Biber<'a> {
     pub cfg: Config,
     pub dm: DataModel,
     pub version: BiberVersion,
+    /// The release pinned by the options (`--texlive-year`,
+    /// `--biber-version`), if any: see [`BiberVersion::select`].
+    pub pinned: Option<BiberVersion>,
     /// Datafield sets, resolved against the data model (`%DATAFIELD_SETS`).
     pub dfs: HashMap<String, Vec<String>>,
     pub sections: Vec<Section>,
@@ -89,6 +92,7 @@ impl<'a> Biber<'a> {
             cfg: Config::with_defaults(),
             dm: DataModel::default(),
             version: BiberVersion::V2_24,
+            pinned: None,
             dfs: HashMap::default(),
             sections: Vec::new(),
             datalists: Vec::new(),
@@ -205,9 +209,7 @@ impl<'a> Biber<'a> {
                 return Err(Fatal);
             }
         };
-        if !self.cfg.is_cmdline("biber_version") {
-            self.version = BiberVersion::from_bcf(&cf.version, &cf.bltxversion);
-        }
+        self.version = BiberVersion::select(self.pinned, &cf.version, &cf.bltxversion);
         if cf.version != self.version.bcf_version() {
             let msg = format!(
                 "Error: Found biblatex control file version {}, expected version {}.\nThis means that your biber ({}) and biblatex ({}) versions are incompatible.\nSee compat matrix in biblatex or biber PDF documentation.",
@@ -364,10 +366,10 @@ impl<'a> Biber<'a> {
                     && d.labelalphanametemplatename == l.labelalphanametemplatename
                     && d.namehashtemplatename == l.namehashtemplatename
             });
-            if dup {
+            if dup && !self.version.behaviour().duplicate_datalists {
                 continue;
             }
-            if !self.cfg.sortingtemplate.contains_key(&l.sortingtemplatename) {
+            if self.version.behaviour().warn_undefined_sorting_template && !self.cfg.sortingtemplate.contains_key(&l.sortingtemplatename) {
                 self.warn(&format!("Datalist '{}' uses the sorting template '{}', which is not defined - using the global sorting template instead", name, l.sortingtemplatename), None);
             }
             let dname = if name.is_empty() {
@@ -443,7 +445,7 @@ impl<'a> Biber<'a> {
 
     fn sortinit_locale(&self, stn: &str) -> String {
         let sl = self.cfg.gets("sortlocale");
-        if !sl.is_empty() && sl != "0" {
+        if self.version.behaviour().sortinit_uses_sortlocale && !sl.is_empty() && sl != "0" {
             return sl.to_string();
         }
         self.cfg.sortingtemplate.get(stn).map(|t| t.locale.clone()).unwrap_or_default()

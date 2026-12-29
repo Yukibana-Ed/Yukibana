@@ -53,6 +53,17 @@ impl Biber<'_> {
         self.cfg.blx_flag(Some(&s), opt, Some(bee), Some(key))
     }
 
+    /// A work uniqueness option (singletitle, uniquetitle, uniquebaretitle,
+    /// uniquework, uniqueprimaryauthor) at entry scope. Before 2.24 biber
+    /// asked for these without a section, which never finds per-entry
+    /// options (`work_uniqueness_global_options`).
+    pub fn bf_work(&self, opt: &str, bee: &str, key: &str) -> bool {
+        if self.version.behaviour().work_uniqueness_global_options {
+            return self.cfg.blx_flag(None, opt, Some(bee), Some(key));
+        }
+        self.bf(opt, bee, key)
+    }
+
     /// An integer biblatex option at entry scope.
     pub fn bi(&self, opt: &str, bee: &str, key: &str) -> i64 {
         let s = self.cur_secnum();
@@ -334,17 +345,27 @@ impl Biber<'_> {
         let secnum = self.cur_secnum();
         let untname = self.cfg.get_blx(Some(&secnum), "uniquenametemplatename", None, Some(k)).and_then(|v| v.as_str()).map(str::to_string).unwrap_or_else(|| dl.uniquenametemplatename.clone());
         let mut out = Vec::new();
+        // Before 2.24 (`per_name_options_persist`) these three are single
+        // variables of the whole loop, which list and name settings overwrite.
+        let persist = self.version.behaviour().per_name_options_persist;
+        let (mut untname, mut ul, mut un) = (untname, ul, un);
         for pn in &self.dm.helpers.namelistsall {
             let Some(nl) = be.get_names(pn) else { continue };
             let nluntname = nl.opt("uniquenametemplatename").map(str::to_string).unwrap_or_else(|| untname.clone());
             let nlul = nl.opt("uniquelist").map(str::to_string).unwrap_or_else(|| ul.clone());
             let nlun = nl.opt("uniquename").map(str::to_string).unwrap_or_else(|| un.clone());
+            if persist {
+                (untname, ul, un) = (nluntname.clone(), nlul.clone(), nlun.clone());
+            }
             for n in &nl.names {
-                let nuntname = n.opt("uniquenametemplatename").map(str::to_string).unwrap_or_else(|| nluntname.clone());
+                let nuntname = n.opt("uniquenametemplatename").map(str::to_string).unwrap_or_else(|| if persist { untname.clone() } else { nluntname.clone() });
+                let nameun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| if persist { un.clone() } else { nlun.clone() });
+                if persist {
+                    (untname, un) = (nuntname.clone(), nameun.clone());
+                }
                 let Some(tmpl) = self.cfg.uniquenametemplate.get(&nuntname) else {
                     return Err(Fatal);
                 };
-                let nameun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| nlun.clone());
                 let useok = |npn: &str| -> bool {
                     let m = format!("use{}", npn);
                     let mut ok = self.bf(&m, &bee, k);
@@ -473,6 +494,35 @@ impl Biber<'_> {
         un
     }
 
+    /// The uniquename value of each name of a labelname list for the two
+    /// name loops of `create_uniquename_info` and `generate_uniquename`, and
+    /// the position at which the first loop gives up on the entry.
+    ///
+    /// 2.24: each name's own value or the list's, the same in both loops,
+    /// never giving up (a "false" name is skipped). Before 2.24
+    /// (`per_name_options_persist`) a name's value stays for the names after
+    /// it, a "false" ends the entry (`next MAIN`), and the second loop uses
+    /// the value left after the first for every name.
+    fn labelname_uns(&self, un: &str, nl: &Names) -> NameUns {
+        let mut first = Vec::with_capacity(nl.names.len());
+        if !self.version.behaviour().per_name_options_persist {
+            first.extend(nl.names.iter().map(|n| n.opt("uniquename").unwrap_or(un).to_string()));
+            return NameUns { second: first.clone(), first, stop: None };
+        }
+        let mut cur = un.to_string();
+        let mut stop = None;
+        for (i, n) in nl.names.iter().enumerate() {
+            if let Some(v) = n.opt("uniquename") {
+                cur = v.to_string();
+            }
+            first.push(cur.clone());
+            if cur == "false" && stop.is_none() {
+                stop = Some(i);
+            }
+        }
+        NameUns { second: vec![cur; nl.names.len()], first, stop }
+    }
+
     fn effective_ul(&self, be: &Entry, nl: &Names, k: &str) -> String {
         let mut ul = self.bo("uniquelist", be.entrytype(), k);
         if let Some(v) = nl.opt("uniquelist").filter(|v| truthy(v)) {
@@ -497,8 +547,11 @@ impl Biber<'_> {
             let mut truncnames = crate::fxhash::HashSet::default();
             let mut basenames = Vec::new();
             let mut allnames = Vec::new();
-            for n in &nl.names {
-                let nun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| un.clone());
+            let uns = self.labelname_uns(&un, nl);
+            if uns.stop.is_some() {
+                continue;
+            }
+            for (n, nun) in nl.names.iter().zip(&uns.first) {
                 if nun == "false" {
                     continue;
                 }
@@ -518,7 +571,12 @@ impl Biber<'_> {
             }
             let mut min_basename = String::new();
             let mut min_namestring = String::new();
-            if !basenames.is_empty() {
+            let min = if self.version.behaviour().per_name_options_persist {
+                uns.second.last().is_some_and(|u| matches!(u.as_str(), "mininit" | "minfull" | "minyearinit" | "minyearfull"))
+            } else {
+                !basenames.is_empty()
+            };
+            if min {
                 min_basename = basenames.join(SEP);
                 min_namestring = allnames.join(SEP);
                 if (basenames.len() as i64) < num_names || morenames {
@@ -527,9 +585,8 @@ impl Biber<'_> {
                 }
             }
             let eul = self.effective_ul(be, nl, k);
-            for n in &nl.names {
+            for (n, nun) in nl.names.iter().zip(&uns.second) {
                 let nid = n.id;
-                let nun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| un.clone());
                 if nun == "false" {
                     continue;
                 }
@@ -574,8 +631,11 @@ impl Biber<'_> {
             let num_names = nl.count() as i64;
             let morenames = nl.morenames;
             let mut truncnames = crate::fxhash::HashSet::default();
-            for n in &nl.names {
-                let nun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| un.clone());
+            let uns = self.labelname_uns(&un, nl);
+            for (i, (n, nun)) in nl.names.iter().zip(&uns.first).enumerate() {
+                if uns.stop == Some(i) {
+                    break;
+                }
                 if nun == "false" {
                     continue;
                 }
@@ -586,10 +646,12 @@ impl Biber<'_> {
                     dl.reset_uniquename(nlid, n.id);
                 }
             }
+            if uns.stop.is_some() {
+                continue;
+            }
             let eul = self.effective_ul(be, nl, k);
-            for n in &nl.names {
+            for (n, nun) in nl.names.iter().zip(&uns.second) {
                 let nid = n.id;
-                let nun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| un.clone());
                 if nun == "false" {
                     continue;
                 }
@@ -767,6 +829,15 @@ impl Biber<'_> {
         }
     }
 
+    /// Each name's value of a per-name option, falling back to `base`
+    /// (see [`crate::utils::per_item_values`]). With `skip_hashid`, names
+    /// with a hash id do not read their options (the name hashes skip them
+    /// first).
+    pub fn per_name(&self, names: &[crate::entry::Name], opt: &str, base: &str, skip_hashid: bool) -> Vec<String> {
+        let persist = self.version.behaviour().per_name_options_persist;
+        crate::utils::per_item_values(names.iter().map(|n| if skip_hashid && n.hashid.as_deref().is_some_and(truthy) { None } else { n.opt(opt) }), base, persist)
+    }
+
     fn nht_name(&self, k: &str, names: &Names, dl: &DataList) -> String {
         let s = self.cur_secnum();
         let mut n = self.cfg.get_blx(Some(&s), "namehashtemplatename", None, Some(k)).and_then(|v| v.as_str()).map(str::to_string).unwrap_or_else(|| dl.namehashtemplatename.clone());
@@ -796,13 +867,13 @@ impl Biber<'_> {
         let visible = d.map(|d| if bib { d.visbib } else { d.viscite }).unwrap_or(0);
         let nps = self.dm.get_constant_value("nameparts");
         let nhtname = self.nht_name(k, names, dl);
+        let nns = self.per_name(names.first_n(visible), "namehashtemplatename", &nhtname, true);
         let mut hk = String::new();
-        for n in names.first_n(visible) {
+        for (n, nn) in names.first_n(visible).iter().zip(nns) {
             if let Some(h) = n.hashid.as_deref().filter(|h| truthy(h)) {
                 hk.push_str(h);
                 continue;
             }
-            let nn = n.opt("namehashtemplatename").map(str::to_string).unwrap_or_else(|| nhtname.clone());
             let nht = self.cfg.namehashtemplate.get(&nn).ok_or_else(|| format!("No namehash template called '{}'", nn))?;
             for nt in &nps {
                 hk.push_str(&n.hash_namepart(nt, nht));
@@ -818,13 +889,13 @@ impl Biber<'_> {
     pub fn getfullhash(&self, k: &str, names: &Names, dl: &DataList) -> Result<String, String> {
         let nps = self.dm.get_constant_value("nameparts");
         let nhtname = self.nht_name(k, names, dl);
+        let nns = self.per_name(&names.names, "namehashtemplatename", &nhtname, true);
         let mut hk = String::new();
-        for n in &names.names {
+        for (n, nn) in names.names.iter().zip(nns) {
             if let Some(h) = n.hashid.as_deref().filter(|h| truthy(h)) {
                 hk.push_str(h);
                 continue;
             }
-            let nn = n.opt("namehashtemplatename").map(str::to_string).unwrap_or_else(|| nhtname.clone());
             let nht = self.cfg.namehashtemplate.get(&nn).ok_or_else(|| format!("No namehash template called '{}'", nn))?;
             for nt in &nps {
                 hk.push_str(&self.strip_nonamestring(&n.hash_namepart(nt, nht), &names.ntype));
@@ -865,8 +936,8 @@ impl Biber<'_> {
             untname = v.to_string();
         }
         let mut hk = String::new();
-        for n in names.first_n(visible) {
-            let nun = n.opt("uniquenametemplatename").map(str::to_string).unwrap_or_else(|| untname.clone());
+        let nuns = self.per_name(names.first_n(visible), "uniquenametemplatename", &untname, false);
+        for (n, nun) in names.first_n(visible).iter().zip(nuns) {
             for np in self.cfg.uniquenametemplate.get(&nun).map(Vec::as_slice).unwrap_or(&[]) {
                 if np.disambiguation.as_deref() == Some("none") {
                     continue;
@@ -1029,31 +1100,36 @@ impl Biber<'_> {
         // work uniqueness
         let ignore = self.cfg.state.uniqignore.get(k).cloned().unwrap_or_default();
         let ig = |kind: &str, f: &Option<String>| f.as_ref().is_some_and(|f| ignore.get(kind).is_some_and(|l| l.iter().any(|x| fc(x) == fc(f))));
-        if !self.cfg.blx_flag(Some(&secnum), "skipbib", None, Some(k)) {
+        let skip = if self.version.behaviour().work_uniqueness_global_options {
+            be.get_list("options").is_some_and(|o| o.iter().any(|x| x == "skipbib"))
+        } else {
+            self.cfg.blx_flag(Some(&secnum), "skipbib", None, Some(k))
+        };
+        if !skip {
             let lni = &be.labelname_info;
             let lti = &be.labeltitle_info;
-            if let Some(ln) = lni.as_ref().filter(|_| self.bf("singletitle", &bee, k)).and_then(|f| be.get_names(f)) {
+            if let Some(ln) = lni.as_ref().filter(|_| self.bf_work("singletitle", &bee, k)).and_then(|f| be.get_names(f)) {
                 let id = self.getfullhash(k, ln, dl)?;
                 if !(ig("singletitle", lni) && ig("singletitle", lti)) {
                     *dl.state.seenname.entry(id.clone()).or_insert(0) += 1;
                 }
                 dl.set_entryfield(k, "seenname", id);
             }
-            if lti.is_some() && self.bf("uniquetitle", &bee, k) {
+            if lti.is_some() && self.bf_work("uniquetitle", &bee, k) {
                 let id = self.labeltitle_string(k, dl);
                 if !ig("uniquetitle", lti) {
                     *dl.state.seentitle.entry(id.clone()).or_insert(0) += 1;
                 }
                 dl.set_entryfield(k, "seentitle", id);
             }
-            if lti.is_some() && lni.is_none() && self.bf("uniquebaretitle", &bee, k) {
+            if lti.is_some() && lni.is_none() && self.bf_work("uniquebaretitle", &bee, k) {
                 let id = self.labeltitle_string(k, dl);
                 if !ig("uniquebaretitle", lti) {
                     *dl.state.seenbaretitle.entry(id.clone()).or_insert(0) += 1;
                 }
                 dl.set_entryfield(k, "seenbaretitle", id);
             }
-            if let (Some(ln), true) = (lni.as_ref().and_then(|f| be.get_names(f)), lti.is_some() && self.bf("uniquework", &bee, k)) {
+            if let (Some(ln), true) = (lni.as_ref().and_then(|f| be.get_names(f)), lti.is_some() && self.bf_work("uniquework", &bee, k)) {
                 let id = format!("{}{}", self.getfullhash(k, ln, dl)?, self.labeltitle_string(k, dl));
                 if !(ig("uniquework", lni) && ig("uniquework", lti)) {
                     *dl.state.seenwork.entry(id.clone()).or_insert(0) += 1;
@@ -1087,7 +1163,7 @@ impl Biber<'_> {
         }
         // uniqueprimaryauthor
         if let Some(nl) = be.labelname_info.as_ref().and_then(|f| be.get_names(f)) {
-            if self.bf("uniqueprimaryauthor", &bee, k) {
+            if self.bf_work("uniqueprimaryauthor", &bee, k) {
                 if let Some(first) = nl.names.first() {
                     let nd = self.process_namedis(k, dl).map_err(|_| "No uniquenametemplate".to_string())?;
                     if let Some(d) = nd.iter().find(|d| d.nlid == nl.id && d.nid == first.id) {
@@ -1111,35 +1187,35 @@ impl Biber<'_> {
         for k in self.section().get_citekeys() {
             let be = self.entry(k);
             let bee = be.entrytype();
-            if self.bf("singletitle", bee, k) {
+            if self.bf_work("singletitle", bee, k) {
                 if let Some(sn) = dl.get_entryfield(k, "seenname") {
                     if dl.state.seenname.get(sn).copied().unwrap_or(0) < 2 {
                         dl.set_entryfield(k, "singletitle", "1".into());
                     }
                 }
             }
-            if self.bf("uniquetitle", bee, k) {
+            if self.bf_work("uniquetitle", bee, k) {
                 if let Some(sn) = dl.get_entryfield(k, "seentitle") {
                     if dl.state.seentitle.get(sn).copied().unwrap_or(0) < 2 {
                         dl.set_entryfield(k, "uniquetitle", "1".into());
                     }
                 }
             }
-            if self.bf("uniquebaretitle", bee, k) {
+            if self.bf_work("uniquebaretitle", bee, k) {
                 if let Some(sn) = dl.get_entryfield(k, "seenbaretitle") {
                     if dl.state.seenbaretitle.get(sn).copied().unwrap_or(0) < 2 {
                         dl.set_entryfield(k, "uniquebaretitle", "1".into());
                     }
                 }
             }
-            if self.bf("uniquework", bee, k) {
+            if self.bf_work("uniquework", bee, k) {
                 if let Some(sn) = dl.get_entryfield(k, "seenwork").filter(|s| truthy(s)) {
                     if dl.state.seenwork.get(sn).copied().unwrap_or(0) < 2 {
                         dl.set_entryfield(k, "uniquework", "1".into());
                     }
                 }
             }
-            if self.bf("uniqueprimaryauthor", bee, k) {
+            if self.bf_work("uniqueprimaryauthor", bee, k) {
                 if let Some(sn) = dl.get_entryfield(k, "seenprimaryauthor").filter(|s| truthy(s)) {
                     if dl.state.seenpa.get(sn).map(|s| s.len()).unwrap_or(0) < 2 {
                         dl.set_entryfield(k, "uniqueprimaryauthor", "1".into());
@@ -1253,4 +1329,11 @@ fn check_list_filter(t: &str, fs: &str, be: &Entry) -> bool {
         "notfield" => !be.exists(fs),
         _ => true,
     }
+}
+
+/// See [`Biber::labelname_uns`].
+struct NameUns {
+    first: Vec<String>,
+    second: Vec<String>,
+    stop: Option<usize>,
 }

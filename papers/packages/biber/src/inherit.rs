@@ -58,7 +58,14 @@ impl Biber<'_> {
     /// `inherited_value`: a copy of `v` for another entry. Name lists and
     /// names get fresh ids, as `Biber::Entry::Names::clone` does, so that
     /// uniqueness data never aliases between entries.
+    ///
+    /// Before 2.24 the value is shared with the parent
+    /// (`shared_inherited_values`): the copy keeps the ids, so uniqueness
+    /// data recorded for the parent's names shows in the child too.
     pub fn inherited_value(&mut self, v: &Value) -> Value {
+        if self.version.behaviour().shared_inherited_values {
+            return v.clone();
+        }
         match v {
             Value::Names(n) => {
                 let mut n = n.clone();
@@ -434,18 +441,29 @@ impl Biber<'_> {
                 if self.dm.field_is_type("list", "name", &reffield) {
                     let Some(src) = xentry.get_names(&xdatafield).cloned() else { continue };
                     if xpos == "*" {
+                        let shared = self.version.behaviour().shared_inherited_values;
                         let mut ins = Vec::new();
                         for n in &src.names {
                             let mut n = n.clone();
-                            n.id = self.new_id();
+                            if !shared {
+                                n.id = self.new_id();
+                            }
                             ins.push(n);
                         }
                         if let Some(Value::Names(t)) = self.section_mut().bibentry_mut(key).and_then(|b| b.datafields.get_mut(&reffield)) {
                             let at = (refposition - 1).min(t.names.len());
                             let end = (at + 1).min(t.names.len());
                             t.names.splice(at..end, ins);
-                            for (i, n) in t.names.iter_mut().enumerate() {
-                                n.index = i + 1;
+                            if shared {
+                                // `for ($i=0; $i<$#namelist; $i++) {set_index($i)}`: 0-based, last name untouched
+                                let last = t.names.len().saturating_sub(1);
+                                for (i, n) in t.names.iter_mut().enumerate().take(last) {
+                                    n.index = i;
+                                }
+                            } else {
+                                for (i, n) in t.names.iter_mut().enumerate() {
+                                    n.index = i + 1;
+                                }
                             }
                         }
                         for i in 1..=src.count() {
@@ -462,8 +480,13 @@ impl Biber<'_> {
                         }
                         let size = src.count();
                         let mut n = src.names[if p > size { size - 1 } else { p.saturating_sub(1) }].clone();
-                        n.id = self.new_id();
-                        n.index = refposition;
+                        if self.version.behaviour().shared_inherited_values {
+                            // `set_index($position-1)` on the shared name
+                            n.index = refposition.saturating_sub(1);
+                        } else {
+                            n.id = self.new_id();
+                            n.index = refposition;
+                        }
                         if let Some(Value::Names(t)) = self.section_mut().bibentry_mut(key).and_then(|b| b.datafields.get_mut(&reffield)) {
                             if refposition >= 1 && refposition - 1 < t.names.len() {
                                 t.names[refposition - 1] = n;

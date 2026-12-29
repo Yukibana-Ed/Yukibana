@@ -19,7 +19,7 @@ impl FileSource for Fs {
 const VALUED: &[&str] = &[
     "sortlocale", "output_file", "output_encoding", "input_encoding", "output_format", "configfile", "output_safecharsset", "namesep", "others_string", "xsvsep", "output_xdatasep",
     "output_xnamesep", "annotation_marker", "named_annotation_marker", "input_format", "dot_include", "listsep", "mincrossrefs", "minxrefs", "decodecharsset", "output_indent",
-    "output_fieldcase", "output_field_order", "logfile", "outfile", "output_directory", "collate_options", "biber_version", "sortcase", "sortupper", "xdatamarker", "xdatasep",
+    "output_fieldcase", "output_field_order", "logfile", "outfile", "output_directory", "collate_options", "biber_version", "texlive_year", "sortcase", "sortupper", "xdatamarker", "xdatasep",
     "xnamesep", "output_listsep", "output_namesep", "output_annotation_marker", "output_named_annotation_marker", "output_xdatamarker", "isbn_normalise", "wraplines",
 ];
 

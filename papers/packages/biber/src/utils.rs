@@ -714,3 +714,22 @@ mod tests {
         assert_eq!(normalise_string_hash("Doe, J."), "Doe,J");
     }
 }
+
+/// The value of an option for each item of a list whose items may set it
+/// for themselves (per-name options): the item's own value, or `base`.
+/// With `persist` (before biber 2.24, `per_name_options_persist`) an item's
+/// own value also stays in force for the items after it. Returns one value
+/// per item, in order.
+pub fn per_item_values<'a>(own: impl IntoIterator<Item = Option<&'a str>>, base: &str, persist: bool) -> Vec<String> {
+    let mut cur = base.to_string();
+    own.into_iter()
+        .map(|o| match o {
+            Some(v) if persist => {
+                cur = v.to_string();
+                cur.clone()
+            }
+            Some(v) => v.to_string(),
+            None => cur.clone(),
+        })
+        .collect()
+}

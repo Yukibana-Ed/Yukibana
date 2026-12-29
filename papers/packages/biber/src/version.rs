@@ -11,10 +11,10 @@
 //! | 2025 | 2.21  | 3.21     | 3.11 |
 //! | 2026 | 2.24  | 3.23     | 3.11 |
 //!
-//! Every behaviour difference between releases is a method on
-//! [`BiberVersion`], so callers never compare versions themselves. Only 2.24
-//! is implemented today; the others select it with their known differences
-//! listed in ARCHITECTURE.md ("Version switching").
+//! Every behaviour difference between releases is a field of
+//! [`Behaviour`], one row per release ([`BiberVersion::behaviour`]), so
+//! callers never compare versions themselves. How a run picks its release
+//! is [`BiberVersion::select`].
 
 /// A biber release.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -28,24 +28,35 @@ pub enum BiberVersion {
 }
 
 impl BiberVersion {
-    /// The release paired with a biblatex version (the .bcf's
-    /// `bltxversion`), falling back to the .bcf format version. Unknown or
-    /// newer versions give the newest release.
-    pub fn from_bcf(bcf_version: &str, bltx_version: &str) -> BiberVersion {
-        match bltx_version {
-            "3.16" => return BiberVersion::V2_16,
-            "3.17" => return BiberVersion::V2_17,
-            "3.18" | "3.19" => return BiberVersion::V2_19,
-            "3.20" => return BiberVersion::V2_20,
-            "3.21" => return BiberVersion::V2_21,
-            _ => {}
-        }
+    /// The release to behave like when nothing pins one: the newest
+    /// release that accepts the .bcf's format version (`version`
+    /// attribute): 3.7 → 2.16, 3.8 → 2.17, 3.9 and 3.10 → 2.19, anything
+    /// else → 2.24.
+    ///
+    /// The biblatex version (`bltxversion`) is deliberately not used: .bcf
+    /// 3.11 is written by biblatex 3.20 to 3.23 and accepted by every biber
+    /// from 2.20 to 2.24 (biber 2.24's own test files say 3.21, TL 2025's
+    /// say 3.20), so only the TeX Live year a project pins can tell 2.20,
+    /// 2.21 and 2.24 apart. See [`BiberVersion::select`].
+    pub fn from_bcf(bcf_version: &str, _bltx_version: &str) -> BiberVersion {
         match bcf_version {
             "3.7" => BiberVersion::V2_16,
             "3.8" => BiberVersion::V2_17,
             "3.9" | "3.10" => BiberVersion::V2_19,
             _ => BiberVersion::V2_24,
         }
+    }
+
+    /// The release a run behaves like: the pinned one (a TeX Live year,
+    /// `--texlive-year`, or a release, `--biber-version`; the year wins if
+    /// both are given) or else [`BiberVersion::from_bcf`].
+    ///
+    /// A pinned release does not adapt to the .bcf: as the real biber of
+    /// that year, it refuses a .bcf of another format version with "Found
+    /// biblatex control file version X, expected version Y" (exit 2, empty
+    /// .bbl). That is what the project would get from its TeX Live.
+    pub fn select(pinned: Option<BiberVersion>, bcf_version: &str, bltx_version: &str) -> BiberVersion {
+        pinned.unwrap_or_else(|| BiberVersion::from_bcf(bcf_version, bltx_version))
     }
 
     /// The release asked for by name (`--biber-version 2.19`), if known.
@@ -75,16 +86,151 @@ impl BiberVersion {
 
     /// The .bcf format version this release requires (`$BCF_VERSION`).
     pub fn bcf_version(self) -> &'static str {
-        match self {
-            BiberVersion::V2_16 => "3.7",
-            BiberVersion::V2_17 => "3.8",
-            BiberVersion::V2_19 => "3.10",
-            _ => "3.11",
-        }
+        self.behaviour().bcf_version
     }
 
     /// The .bbl format version written in the header (`$BBL_VERSION`).
     pub fn bbl_version(self) -> &'static str {
-        "3.3"
+        self.behaviour().bbl_version
+    }
+
+    /// The release a TeX Live year ships (2020 to 2026), if Papers supports it.
+    pub fn for_texlive_year(year: u32) -> Option<BiberVersion> {
+        Some(match year {
+            2020 => BiberVersion::V2_16,
+            2021 => BiberVersion::V2_17,
+            2022 | 2023 => BiberVersion::V2_19,
+            2024 => BiberVersion::V2_20,
+            2025 => BiberVersion::V2_21,
+            2026 => BiberVersion::V2_24,
+            _ => return None,
+        })
+    }
+
+    /// What this release does differently: one row of [`Behaviour`] per
+    /// release. Code asks `version.behaviour().<field>` and never compares
+    /// versions itself.
+    pub fn behaviour(self) -> &'static Behaviour {
+        match self {
+            BiberVersion::V2_16 => &V2_16,
+            BiberVersion::V2_17 => &V2_17,
+            BiberVersion::V2_19 => &V2_19,
+            BiberVersion::V2_20 => &V2_20,
+            BiberVersion::V2_21 => &V2_21,
+            BiberVersion::V2_24 => &V2_24,
+        }
     }
 }
+
+/// The behaviour differences between releases, as data. Each field is one
+/// change in biber's Perl source; its documentation says what the older
+/// releases do. The rows below are written newest first, each older row
+/// listing only what differs from the row after it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Behaviour {
+    /// `$BCF_VERSION`: the control file format version required.
+    pub bcf_version: &'static str,
+    /// `$BBL_VERSION`: the .bbl format version written.
+    pub bbl_version: &'static str,
+    /// UTF-8 data files are read through File::Slurper's `utf8_strict`
+    /// layer (before 2.24): its error message ("Can't decode ill-formed
+    /// UTF-8 octet sequence <..>") and its refusal of noncharacters.
+    pub utf8_strict_read: bool,
+    /// Field values inherited from crossref/xdata parents are shared with
+    /// the parent (before 2.24): names keep their ids, so per-name
+    /// uniqueness data of the parent shows in the child, and lists lose
+    /// their "others" for every sharer once one entry has been output.
+    /// Granular XDATA names are shared too, and re-indexed from 0 (the
+    /// replaced name at `position-1`; after a splice all but the last).
+    pub shared_inherited_values: bool,
+    /// A per-namelist or per-name option (uniquename, uniquelist, the name
+    /// templates, useprefix) stays in force for the rest of the loop it
+    /// was read in (before 2.24), instead of applying to that list or name
+    /// only.
+    pub per_name_options_persist: bool,
+    /// A field value "0" counts as missing in the string normalisers and
+    /// sorting (Perl truthiness, before 2.24).
+    pub zero_is_missing: bool,
+    /// Legacy month names ("jan", "March") give the "legacy month field
+    /// ... is not an integer" warning (before 2.24, which converts them
+    /// first).
+    pub warn_month_names: bool,
+    /// A datalist whose sorting template is undefined gets a warning (2.24).
+    pub warn_undefined_sorting_template: bool,
+    /// Datalists defined twice in the .bcf are kept twice (before 2.24:
+    /// `get_list` was called with named arguments and never matched).
+    pub duplicate_datalists: bool,
+    /// The sortinit collator uses the biber `--sortlocale` option before
+    /// the sorting template's locale (2.24; before, the template's only).
+    pub sortinit_uses_sortlocale: bool,
+    /// Extended-format name parts record whether braces were stripped, so
+    /// the .bbl puts them back (2.24; before, `parsename_x` passed no
+    /// `strip`).
+    pub xname_records_stripped: bool,
+    /// An extended-format name part splits at the last separator, keeping
+    /// spaces before it in the part's name (before 2.24); 2.24 splits at
+    /// the first and trims.
+    pub xname_split_last: bool,
+    /// Work uniqueness (singletitle, uniquetitle, uniquebaretitle,
+    /// uniquework, uniqueprimaryauthor) reads its options without a
+    /// section, so per-entry options are not seen, and skips only entries
+    /// whose `options` field has a bare `skipbib` (before 2.24; 2.24 skips
+    /// every entry not in the bibliography).
+    pub work_uniqueness_global_options: bool,
+}
+
+/// biber 2.24 (TeX Live 2026).
+pub const V2_24: Behaviour = Behaviour {
+    bcf_version: "3.11",
+    bbl_version: "3.3",
+    utf8_strict_read: false,
+    shared_inherited_values: false,
+    per_name_options_persist: false,
+    zero_is_missing: false,
+    warn_month_names: false,
+    warn_undefined_sorting_template: true,
+    duplicate_datalists: false,
+    sortinit_uses_sortlocale: true,
+    xname_records_stripped: true,
+    xname_split_last: false,
+    work_uniqueness_global_options: false,
+};
+
+/// biber 2.21 (TeX Live 2025).
+pub const V2_21: Behaviour = Behaviour {
+    utf8_strict_read: true,
+    shared_inherited_values: true,
+    per_name_options_persist: true,
+    zero_is_missing: true,
+    warn_month_names: true,
+    warn_undefined_sorting_template: false,
+    duplicate_datalists: true,
+    sortinit_uses_sortlocale: false,
+    xname_records_stripped: false,
+    xname_split_last: true,
+    work_uniqueness_global_options: true,
+    ..V2_24
+};
+
+/// biber 2.20 (TeX Live 2024).
+pub const V2_20: Behaviour = Behaviour { ..V2_21 };
+
+/// biber 2.19 (TeX Live 2022 and 2023).
+pub const V2_19: Behaviour = Behaviour {
+    bcf_version: "3.10",
+    bbl_version: "3.2",
+    ..V2_20
+};
+
+/// biber 2.17 (TeX Live 2021).
+pub const V2_17: Behaviour = Behaviour {
+    bcf_version: "3.8",
+    ..V2_19
+};
+
+/// biber 2.16 (TeX Live 2020).
+pub const V2_16: Behaviour = Behaviour {
+    bcf_version: "3.7",
+    bbl_version: "3.1",
+    ..V2_17
+};

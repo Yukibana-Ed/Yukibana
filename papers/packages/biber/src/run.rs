@@ -30,7 +30,8 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
     for (k, v) in input.options {
         b.cfg.set_cmdline(k, v.clone());
     }
-    if let Some(v) = input.options.iter().find(|(k, _)| k == "biber_version").and_then(|(_, v)| crate::version::BiberVersion::parse(v)) {
+    b.pinned = pinned_version(input.options);
+    if let Some(v) = b.pinned {
         b.version = v;
     }
     b.info(&format!("This is Biber {} (biber-rs)", b.version.as_str()));
@@ -50,6 +51,14 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
             RunOutput { bbl: Vec::new(), blg: b.blg, exit: if no_ds { 0 } else { 2 } }
         }
     }
+}
+
+/// The release the options pin: `texlive_year` (2020 to 2026) before
+/// `biber_version` ("2.19"). Unknown values pin nothing.
+fn pinned_version(options: &[(String, String)]) -> Option<crate::version::BiberVersion> {
+    use crate::version::BiberVersion;
+    let opt = |name: &str| options.iter().rev().find(|(k, _)| k == name).map(|(_, v)| v.as_str());
+    opt("texlive_year").and_then(|y| y.parse().ok()).and_then(BiberVersion::for_texlive_year).or_else(|| opt("biber_version").and_then(BiberVersion::parse))
 }
 
 fn encode_output(b: &Biber, text: &str) -> Vec<u8> {

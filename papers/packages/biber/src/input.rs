@@ -177,8 +177,16 @@ impl Biber<'_> {
             self.warn(&format!("Data source '{}' is empty, ignoring", filename), None);
             return Ok(rkeys);
         }
-        let cenc = if encoding == "ascii" { "UTF-8".to_string() } else { encoding.to_string() };
+        let strict = self.version.behaviour().utf8_strict_read;
+        let cenc = if encoding == "ascii" && !strict { "UTF-8".to_string() } else { encoding.to_string() };
         let text = match crate::encoding::find(&cenc) {
+            Some(enc) if strict && enc.is_utf8() => match crate::encoding::decode_utf8_strict(&bytes) {
+                Ok(t) => t,
+                Err(m) => {
+                    self.error(&format!("Data file '{}' cannot be read in encoding '{}': {} at /biber-rs/inc/lib/File/Slurper.pm line 59.\n", filename, cenc, m))?;
+                    return Ok(rkeys);
+                }
+            },
             Some(enc) => match crate::encoding::decode(enc, &bytes) {
                 Ok(t) => t,
                 Err(m) => {
@@ -980,7 +988,8 @@ impl Biber<'_> {
             if be.get_datafield("month").is_some_and(Value::truthy) {
                 return HandlerOut::None;
             }
-            if truthy(value) && !utils::looks_like_number(&unicode_num(&hack_month(value))) {
+            let mv = if self.version.behaviour().warn_month_names { value.to_string() } else { hack_month(value) };
+            if truthy(value) && !utils::looks_like_number(&unicode_num(&mv)) {
                 self.warn(&format!("legacy month field '{}' in entry '{}' is not an integer - this will probably not sort properly.", value, key), None);
             }
         }
@@ -1188,7 +1197,8 @@ impl Biber<'_> {
         let mut hashid: Option<String> = None;
         let mut opts: BTreeMap<String, String> = BTreeMap::new();
         for np in split_csv(namestr) {
-            let Some((npn, npv)) = split_xname_part(&np, &xnamesep) else { continue };
+            let split = if self.version.behaviour().xname_split_last { split_xname_part_last } else { split_xname_part };
+            let Some((npn, npv)) = split(&np, &xnamesep) else { continue };
             let npn = lc(&npn);
             if let Some(so) = self.cfg.scopes.scopeopt.get("NAME").and_then(|m| m.get(&npn)).cloned() {
                 for (o, v) in self.expand_option_input(&npn, &npv, so.backendin.as_deref()) {
@@ -1231,7 +1241,7 @@ impl Biber<'_> {
                     }
                     self.section_mut().set_np_length(&format!("{}-i", np), ini.join("").chars().count());
                     name.parts.insert(np.clone(), NamePart { string: Some(sv), initial: Some(ini) });
-                    name.strip.insert(np.clone(), stripped);
+                    name.strip.insert(np.clone(), stripped && self.version.behaviour().xname_records_stripped);
                 }
                 None => {
                     name.parts.insert(np.clone(), NamePart { string: None, initial: None });
@@ -1643,6 +1653,19 @@ fn split_xname_part(np: &str, sep: &str) -> Option<(String, String)> {
         return None;
     }
     Some((a.to_string(), b.to_string()))
+}
+
+/// The split of `m/^(.+)\s*$xnamesep\s*(.+)$/x` (before biber 2.24): at
+/// the last separator, the name keeping any spaces before it.
+fn split_xname_part_last(np: &str, sep: &str) -> Option<(String, String)> {
+    let t = np.trim_matches(is_space);
+    let first = t.chars().next()?.len_utf8();
+    let p = t[first..].rfind(sep)? + first;
+    let b = t[p + sep.len()..].trim_start_matches(is_space);
+    if b.is_empty() {
+        return None;
+    }
+    Some((t[..p].to_string(), b.to_string()))
 }
 
 /// `_split_initials`: grapheme clusters, with `{...}` groups kept whole.

@@ -290,9 +290,9 @@ impl Biber<'_> {
         let mut pre: Vec<Vec<Part>> = Vec::new();
         let mut main: Vec<Vec<Part>> = Vec::new();
         let mut partnames: Vec<Vec<String>> = Vec::new();
-        for name in &names.names {
-            let nlantname = name.opt("labelalphanametemplatename").map(str::to_string).unwrap_or_else(|| lantname.clone());
-            let nuseprefix = name.opt("useprefix").map(str::to_string).unwrap_or_else(|| useprefix.clone());
+        let nlantnames = self.per_name(&names.names, "labelalphanametemplatename", &lantname, false);
+        let nuseprefixes = self.per_name(&names.names, "useprefix", &useprefix, false);
+        for ((name, nlantname), nuseprefix) in names.names.iter().zip(nlantnames).zip(nuseprefixes) {
             let useprefix_on = { let v = self.cfg.map_boolean_tonum("useprefix", &nuseprefix); !v.is_empty() && v != "0" };
             let lnat = self.cfg.labelalphanametemplate.get(&nlantname).cloned().unwrap_or_default();
             let mut preacc = Vec::new();
