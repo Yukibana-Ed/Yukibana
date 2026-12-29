@@ -11,7 +11,7 @@ export type NoBuild = 'superseded' | 'unavailable' | 'unsupported';
 interface Pending {
     readonly id: number;
     readonly t0: number;
-    readonly shown: (out: BuildOutput) => void;
+    readonly shown: (out: BuildOutput, partial: boolean) => void;
     readonly resolve: (out: BuildOutput | NoBuild) => void;
 }
 
@@ -84,8 +84,8 @@ export class IncrementalTex {
         const ok = m.ok && m.pdf !== null;
         const out: BuildOutput = { ok, pdf: ok ? m.pdf : null, synctex: ok ? m.synctex : null, log: m.log, ms: performance.now() - pending.t0, fetched: m.fetched };
         if (m.biberUnsupported !== null) this.#end('unsupported');
-        else if (m.settled) this.#end(out);
-        else if (ok) pending.shown(out);
+        else if (m.settled && !m.partial) this.#end(out);
+        else if (ok) pending.shown(out, m.partial);
     }
 
     /** Starts loading the engine without building anything. */
@@ -94,10 +94,18 @@ export class IncrementalTex {
     }
 
     /** Builds `root` from `files`. Resolves with the build when no further pass would change it; `shown` is given each
-     *  earlier pass that made a PDF (references may still be open in it). A build asked for while another runs takes
-     *  its place, and the earlier one resolves `superseded`. Never rejects: a failure of the engine itself is a build
-     *  that is not `ok`, with `failure` set. Precondition: `files` has `root`, and is not changed in place. */
-    build(files: ReadonlyMap<string, FileContents>, root: string, flavor: Flavor, shown: (out: BuildOutput) => void): Promise<BuildOutput | NoBuild> {
+     *  earlier pass that made a PDF (references may still be open in it), and, with `partial` true, the pages so far of
+     *  a pass that goes on once it has made page `view` (the page the reader looks at, from 1; null: none): the pages
+     *  after those of its PDF are still those shown before. A build asked for while another runs takes its place, and
+     *  the earlier one resolves `superseded`. Never rejects: a failure of the engine itself is a build that is not
+     *  `ok`, with `failure` set. Precondition: `files` has `root`, and is not changed in place. */
+    build(
+        files: ReadonlyMap<string, FileContents>,
+        root: string,
+        flavor: Flavor,
+        shown: (out: BuildOutput, partial: boolean) => void,
+        view: number | null = null,
+    ): Promise<BuildOutput | NoBuild> {
         this.#end('superseded');
         if (!this.available(flavor)) return Promise.resolve('unavailable');
         // Only what changed crosses to the worker: figures stay where they are while the text is typed.
@@ -107,7 +115,7 @@ export class IncrementalTex {
         const id = ++this.#id;
         return new Promise(resolve => {
             this.#pending = { id, t0: performance.now(), shown, resolve };
-            this.#send({ type: 'build', id, changes, root, flavor });
+            this.#send({ type: 'build', id, changes, root, flavor, view });
             this.#sent = new Map(files);
         });
     }

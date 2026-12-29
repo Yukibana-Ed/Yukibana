@@ -266,7 +266,8 @@ export class Frame {
             }
             if (this.#incrementally()) {
                 const flavor = this.#engineName === 'lualatex' || this.#engineName === 'xelatex' ? this.#engineName : 'pdflatex';
-                const out = await this.#incremental.build(files, root, flavor, pass => void this.#showPass(pass));
+                const view = this.#viewer.currentPage;
+                const out = await this.#incremental.build(files, root, flavor, (pass, partial) => void this.#showPass(pass, partial), view > 0 ? view : null);
                 if (out === 'superseded') return;
                 if (out === 'unsupported') this.#biberRefused = root;
                 if (out !== 'unavailable' && out !== 'unsupported') {
@@ -308,10 +309,11 @@ export class Frame {
         await this.#viewer.show(kept.pdf, kept.synctex === null ? null : syncTexMap(parseSynctex(kept.synctex)), null, false);
     }
 
-    /** A pass that is not the build's last: its pages are shown, and the build's report waits for the last. */
-    async #showPass(out: BuildOutput): Promise<void> {
+    /** A pass that is not the build's last, or the first pages of a pass (`partial`): its pages are shown, and the
+     *  build's report waits for the last. */
+    async #showPass(out: BuildOutput, partial: boolean): Promise<void> {
         if (out.pdf !== null) this.#shownBuilt = true;
-        if (out.pdf !== null) await this.#viewer.show(out.pdf, out.synctex === null ? null : syncTexMap(parseSynctex(out.synctex)), null, false);
+        if (out.pdf !== null) await this.#viewer.show(out.pdf, out.synctex === null ? null : syncTexMap(parseSynctex(out.synctex)), null, false, partial);
     }
 
     /** A TeX build that ran: its pages are shown when it made any, and the app is told how it went. */

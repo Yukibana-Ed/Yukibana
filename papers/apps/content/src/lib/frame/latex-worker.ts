@@ -313,6 +313,8 @@ async function work(): Promise<void> {
                         type: 'pass',
                         id,
                         ok: result.ok,
+                        partial: result.partial,
+                        pages: result.pages,
                         pdf,
                         synctex: result.synctex === null ? null : decoder.decode(result.synctex),
                         log: result.log || result.terminal,
@@ -335,7 +337,7 @@ async function work(): Promise<void> {
 }
 
 /** The build the frame asked for last, while its files ahead (and LuaTeX) are awaited. */
-let preparing: { readonly id: number; readonly root: string; readonly flavor: Flavor } | null = null;
+let preparing: { readonly id: number; readonly root: string; readonly flavor: Flavor; readonly view: number | null } | null = null;
 /** Whether `start` is waiting for files ahead. */
 let starting = false;
 
@@ -346,7 +348,7 @@ function build(m: Extract<ToLatexWorker, { type: 'build' }>): void {
         waiting = { ...m, changes: [] };
         return;
     }
-    preparing = { id: m.id, root: m.root, flavor: m.flavor };
+    preparing = { id: m.id, root: m.root, flavor: m.flavor, view: m.view };
     // The engine may be at work on a text that is gone.
     wanted = false;
     if (!starting) void start(engine);
@@ -407,6 +409,7 @@ async function start(loaded: Engine): Promise<void> {
     current = asked.id;
     wanted = true;
     const project: Project = new Map(sources);
+    latex.watch(asked.view);
     latex.set(project, asked.root);
     void work();
 }

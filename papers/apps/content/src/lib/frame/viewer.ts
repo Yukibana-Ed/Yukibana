@@ -207,6 +207,9 @@ export class Viewer {
     readonly #events: ViewerEvents;
     /** The shown build's loading task, which owns its document. */
     #task: PDFDocumentLoadingTask | null = null;
+    /** The documents of earlier builds that pages after a partial build's still show (see `show`). */
+    readonly #behind: PDFDocumentLoadingTask[] = [];
+    readonly #taskOf = new WeakMap<PDFPageProxy, PDFDocumentLoadingTask>();
     #doc: PDFDocumentProxy | null = null;
     #sync: SourceMap | null = null;
     /** The sync to the word, over `#sync`, once the shown build's text is read; null until then or without sources. */
@@ -442,9 +445,11 @@ export class Viewer {
     /** Shows a new build. Precondition: `pdf` is a complete PDF, and `exact`, when given, is the sync to the word of
      *  that very build (a Typst build's, from the compiler); without it the sync to the word is made by aligning the
      *  build's words with the sources. `settled` is false for a pass that the same build will replace with a later
-     *  one (browser tests are told only of a settled build that it is ready). Resolves once the new pages are laid out
-     *  and SyncTeX is in use; the pages in view draw after that. */
-    async show(pdf: Uint8Array, sync: SourceMap | null, exact: PreciseMap | null = null, settled = true): Promise<void> {
+     *  one (browser tests are told only of a settled build that it is ready). `partial`: `pdf` is the first pages of a
+     *  pass still running, which take the place of as many pages shown; the pages after them stay as they are until a
+     *  build that is not partial (the download keeps the last such build's PDF). Resolves once the new pages are laid
+     *  out and SyncTeX is in use; the pages in view draw after that. */
+    async show(pdf: Uint8Array, sync: SourceMap | null, exact: PreciseMap | null = null, settled = true, partial = false): Promise<void> {
         const task = getDocument({ data: pdf.slice(), worker: readerWorker() });
         const doc = await task.promise;
         const proxies = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)));
@@ -454,17 +459,19 @@ export class Viewer {
         this.#offLink();
         this.#previews.reset();
         this.#back = [];
-        this.#pdf = pdf.slice();
+        if (!partial) this.#pdf = pdf.slice();
         this.#sync = sync;
         this.#exact = exact;
         this.#settled = settled;
         if (exact !== null) this.#precise = exact;
-        // Reuse the page elements that exist; add or remove the difference.
-        while (this.#pages.length > proxies.length) {
-            const gone = this.#pages.pop();
-            if (gone === undefined) break;
-            gone.el.remove();
-        }
+        // Reuse the page elements that exist; add or remove the difference. After partial pages, those beyond them
+        // keep the documents they are drawn from until a whole build replaces them.
+        for (const proxy of proxies) this.#taskOf.set(proxy, task);
+        if (old !== null) this.#behind.push(old);
+        const still = new Set(partial ? this.#pages.slice(proxies.length).map(p => this.#taskOf.get(p.proxy)) : []);
+        const behind = this.#behind.filter(t => !still.has(t));
+        this.#behind.splice(0, Infinity, ...this.#behind.filter(t => still.has(t)));
+        if (!partial) for (const gone of this.#pages.splice(proxies.length)) gone.el.remove();
         proxies.forEach((proxy, i) => {
             const vp = proxy.getViewport({ scale: 1 });
             const existing = this.#pages[i];
@@ -487,8 +494,10 @@ export class Viewer {
         this.#drawOverlays();
         void this.#makePrecise();
         // Not awaited: PDF.js draws in animation frames, which a hidden page does not get, and the build's result must
-        // not wait for the page to be seen. The old document goes once the new pages are drawn.
-        void this.#renderVisible().then(() => old?.destroy());
+        // not wait for the page to be seen. The old documents go once the new pages are drawn.
+        void this.#renderVisible().then(() => {
+            for (const t of behind) void t.destroy();
+        });
     }
 
     /** The shown build's PDF, byte for byte, or null when no build is shown. */
@@ -2155,6 +2164,7 @@ export class Viewer {
         document.removeEventListener('keyup', this.#onLinkKey);
         this.#previews.hideNow();
         void this.#task?.destroy();
+        for (const t of this.#behind.splice(0)) void t.destroy();
     }
 }
 
