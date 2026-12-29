@@ -947,8 +947,9 @@ impl<'a> Biber<'a> {
         let opts: Vec<String> = ["skipbib", "skiplab", "skipbiblist", "uniquename=false", "uniquelist=false"].iter().map(|s| s.to_string()).collect();
         for k in keys {
             let children = self.section().get_set_children(&k);
-            let is_set = self.section().bibentry(&k).is_some_and(|b| b.entrytype() == "set");
-            if is_set {
+            // `if (my @entrysetkeys = get_set_children)`: entries with
+            // members (biber's "No entryset found" warning inside is dead code)
+            if !children.is_empty() {
                 for m in &children {
                     self.process_entry_options(m, &opts, &secnum);
                     if self.section().bibentry(m).is_some_and(|b| b.get_datafield("entryset").is_some()) {
@@ -961,9 +962,6 @@ impl<'a> Biber<'a> {
                     if let Some(me) = self.section_mut().bibentry_mut(m) {
                         me.set_field("entryset", Value::List(vec![k.clone()]));
                     }
-                }
-                if children.is_empty() {
-                    self.warn_key(&format!("No entryset found for entry {} of type 'set'", k), &k);
                 }
             } else if !self.section().get_set_parents(&k).is_empty() {
                 self.process_entry_options(&k, &opts, &secnum);
