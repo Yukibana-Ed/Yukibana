@@ -148,7 +148,7 @@ fn process_sort_attributes(s: String, a: &Attrs) -> String {
     if g("substring_width").is_some() || g("substring_side").is_some() {
         let w: i64 = g("substring_width").and_then(|v| v.parse().ok()).unwrap_or(4);
         let side = g("substring_side").unwrap_or("left");
-        let gs: Vec<&str> = unicode_segmentation::UnicodeSegmentation::graphemes(s.as_str(), true).collect();
+        let gs: Vec<&str> = crate::gcstring::graphemes(&s);
         let n = gs.len() as i64;
         let (start, len) = if side == "right" { ((n - w).max(0), w.min(n)) } else { (0, w) };
         s = gs.iter().skip(start as usize).take(len.max(0) as usize).copied().collect();
@@ -157,7 +157,7 @@ fn process_sort_attributes(s: String, a: &Attrs) -> String {
         let w: i64 = g("pad_width").and_then(|v| v.parse().ok()).unwrap_or(4);
         let side = g("pad_side").unwrap_or("left");
         let ch = g("pad_char").unwrap_or("0");
-        let len = unicode_segmentation::UnicodeSegmentation::graphemes(s.as_str(), true).count() as i64;
+        let len = crate::gcstring::gc_len(&s) as i64;
         let pl = w - len;
         if pl > 0 {
             let pad = ch.repeat(pl as usize);
@@ -240,7 +240,7 @@ impl Biber<'_> {
                     }
                 }
                 let ns = crate::utils::normalise_string(rest);
-                let init: String = unicode_segmentation::UnicodeSegmentation::graphemes(ns.as_str(), true).next().unwrap_or("").to_string();
+                let init: String = crate::gcstring::gc_substr(&ns, 0, 1);
                 dl.state.sortinitdata.insert(key.clone(), init);
             }
             dl.state.sortdata.insert(key.clone(), SortData { joined: ss, parts: sortobj });
@@ -398,8 +398,22 @@ impl Biber<'_> {
         Some(r)
     }
 
-    /// `_translit`: Lingua::Translit is not ported (known gap); strings pass.
-    fn translit(&self, _target: &str, _be: &Entry, s: String) -> String {
+    /// `_translit`: `s` through the first `translit` rule of the entry's
+    /// type that applies to the entry's langid and to `target` (a field,
+    /// `sortname`, `*` or a datafield set), else unchanged.
+    fn translit(&self, target: &str, be: &Entry, s: String) -> String {
+        let Some(crate::config::BlxVal::Translit(trs)) = self.cfg.get_blx(None, "translit", Some(be.entrytype()), None) else { return s };
+        for tr in trs.iter() {
+            if let Some(langids) = &tr.langids {
+                let langid = be.get_str("langid");
+                if langid.is_empty() || !split_commas(langids).any(|l| fc(l) == fc(langid)) {
+                    continue;
+                }
+            }
+            if crate::unicode::lc(&tr.target) == "*" || tr.target == target || self.dfs_get(&tr.target).is_some_and(|m| m.iter().any(|f| f == target)) {
+                return crate::translit::call_transliterator(&crate::unicode::lc(&tr.from), &crate::unicode::lc(&tr.to), &s);
+            }
+        }
         s
     }
 
@@ -597,4 +611,11 @@ impl Biber<'_> {
         let _ = fc("");
         Ok(())
     }
+}
+
+/// Perl `split(/\s*,\s*/, $s)` (trailing empty fields dropped).
+fn split_commas(s: &str) -> impl Iterator<Item = &str> {
+    let v: Vec<&str> = s.split(',').map(|x| x.trim_matches(crate::unicode::is_space)).collect();
+    let n = v.iter().rposition(|x| !x.is_empty()).map_or(0, |i| i + 1);
+    v.into_iter().take(n)
 }

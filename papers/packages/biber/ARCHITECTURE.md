@@ -49,7 +49,7 @@ list).
 | **crossref/xdata/related** | `inherit.rs` | `calculate_interentry`, `inherit_from`, `resolve_xdata`, `relclone`, `merge_entry_options` |
 | **names/uniqueness** | `process.rs` (namedis, uniquename, uniquelist, visible names, hashes) | `un=`, `ul=`, name hashes, `uniqueprimaryauthor`, `uniquework` |
 | **labels** | `labelalpha.rs`, `process.rs` (extra* fields) | `_genlabel`, label templates, v/l disambiguation caches, `extraalpha`, `extradate`, `extraname`, `extratitle` |
-| **sorting** | `sort.rs`, `collate/`, `locales.rs` | sort templates, `_namestring`/`_liststring`, Unicode::Collate port with locale tailorings, sortinit; `translit` (Lingua::Translit: not ported) |
+| **sorting** | `sort.rs`, `collate/`, `locales.rs` | sort templates, `_namestring`/`_liststring`, Unicode::Collate port with locale tailorings, sortinit; `translit.rs` (Lingua::Translit tables); `gcstring.rs` (Unicode::GCString clusters, sombok/Unicode 8) |
 | **output** | `bbl.rs`, `recode.rs` (encode) | `.bbl` writer, `output_safechars`, other formats (`--output-format=bibtex/dot/biblatexml`, tool mode: not ported) |
 | **incremental/perf/wasm** | `session.rs`, `ffi.rs`, `fxhash.rs`, `regex.rs` | caching more than the parse, wasm size and speed |
 
@@ -97,7 +97,7 @@ tests and oracle.
 
 * Not ported: biblatexml input and output, tool mode and `--output-format`
   other than bbl, config files, `--validate-datamodel`, ISBN
-  normalisation/validation, Lingua::Translit (`translit` sort option),
+  normalisation/validation, the "Invalid transliteration from/to pair" warning,
   remote data sources, `--output-directory`.
 * Regex: user patterns (source maps, `no*` options, separators) run on
   fancy-regex after a syntax translation (`regex.rs`). Not supported:
@@ -110,7 +110,6 @@ tests and oracle.
   the port picks one fixed order and says so where it does:
   * the order warnings are logged in (the harness compares them sorted);
   * `rawstring` of extended-format names (only compared with "others");
-  * labelalpha "v" cache: the first string to reach a unique prefix wins;
   * `calculate_interentry` promotes crossref/xref parents in key order;
   * `resolve_xdata` walks entries in key order (affects warning order only).
 * Logs: `.blg` INFO lines are not biber's (timestamps, paths); only

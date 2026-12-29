@@ -3,16 +3,14 @@
 //! (per-name) and "l" (per-list) disambiguation caches, from
 //! Biber::Internals. Owner area "labels" (see ARCHITECTURE.md).
 //!
-//! Perl hash order: the "v" cache walks the distinct strings of a field in
-//! hash order and the first string to reach a unique prefix wins, so for
-//! some inputs biber's own output varies between runs. This port walks them
-//! sorted. The "l" cache's ambiguity sets are also walked sorted.
+//! Neither cache depends on Perl's hash order: "v" counts every prefix of
+//! a width before testing any, and "l" handles disjoint ambiguity sets.
 
 use std::collections::{BTreeMap, BTreeSet};
 use crate::fxhash::HashMap;
 use std::rc::Rc;
 
-use unicode_segmentation::UnicodeSegmentation;
+use crate::gcstring::{gc_len, gc_substr, graphemes};
 
 use crate::bcf::{Attrs, LabelPart};
 use crate::biber::Biber;
@@ -34,21 +32,6 @@ pub struct VCache {
 #[derive(Debug, Default)]
 pub struct LCache {
     data: Vec<Vec<String>>,
-}
-
-/// `Unicode::GCString->new($s)->length`.
-fn gc_len(s: &str) -> usize {
-    s.graphemes(true).count()
-}
-
-/// `Unicode::GCString->new($s)->substr($off, $len)->as_string`, with a
-/// negative offset counting from the end.
-fn gc_substr(s: &str, off: i64, len: i64) -> String {
-    let g: Vec<&str> = s.graphemes(true).collect();
-    let n = g.len() as i64;
-    let start = if off < 0 { (n + off).max(0) } else { off.min(n) };
-    let end = if len < 0 { (n + len).max(start) } else { (start + len).min(n) };
-    g[start as usize..end as usize].concat()
 }
 
 /// Perl truthiness of an attribute.
@@ -493,7 +476,7 @@ impl Biber<'_> {
             st = escape_label(&st);
         }
         if !nlwc.is_empty() {
-            let mut g: Vec<String> = st.graphemes(true).map(str::to_string).collect();
+            let mut g: Vec<String> = graphemes(&st).into_iter().map(str::to_string).collect();
             for (m, pos) in nlwc {
                 if pos < g.len() {
                     g.insert(pos, m);
@@ -531,13 +514,14 @@ impl Biber<'_> {
         let mut substr_cache: HashMap<String, usize> = HashMap::default();
         let mut c = VCache::default();
         for i in 1..=maxlen {
-            for s in &strings {
-                let sub = gc_substr(s, 0, i as i64);
-                let cnt = {
-                    let e = substr_cache.entry(sub.clone()).or_insert(0);
-                    *e += 1;
-                    *e
-                };
+            // Perl's `map` counts every string's prefix before the loop
+            // body tests any count.
+            let subs: Vec<String> = strings.iter().map(|s| gc_substr(s, 0, i as i64)).collect();
+            for sub in &subs {
+                *substr_cache.entry(sub.clone()).or_insert(0) += 1;
+            }
+            for (s, sub) in strings.iter().zip(subs) {
+                let cnt = substr_cache[&sub];
                 let e = c.entries.entry(s.clone()).or_insert_with(|| (Vec::new(), None, 0));
                 e.0.push(sub.clone());
                 e.2 = indices[s];

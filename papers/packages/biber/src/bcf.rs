@@ -154,6 +154,8 @@ pub struct SortingTemplate {
 /// `<translit>`
 #[derive(Debug, Clone)]
 pub struct Translit {
+    /// Comma-separated langids the rule is limited to, if any.
+    pub langids: Option<String>,
     pub target: String,
     pub from: String,
     pub to: String,
@@ -494,9 +496,9 @@ pub fn parse(text: &str) -> Result<ControlFile, String> {
         cf.sortingnamekeytemplates.push((t.attribute("name").unwrap_or("").to_string(), SortingNameKeyTemplate { visibility: t.attribute("visibility").unwrap_or("").to_string(), template }));
     }
     for tr in kids(root, "transliteration") {
-        let et = kid(tr, "entrytype").map(text_of).unwrap_or_else(|| "*".to_string());
+        let et = tr.attribute("entrytype").map(str::to_string).or_else(|| kid(tr, "entrytype").map(text_of)).unwrap_or_else(|| "*".to_string());
         let tl = kids(tr, "translit")
-            .map(|t| Translit { target: t.attribute("target").unwrap_or("").to_string(), from: t.attribute("from").unwrap_or("").to_string(), to: t.attribute("to").unwrap_or("").to_string() })
+            .map(|t| Translit { langids: t.attribute("langids").map(str::to_string), target: t.attribute("target").unwrap_or("").to_string(), from: t.attribute("from").unwrap_or("").to_string(), to: t.attribute("to").unwrap_or("").to_string() })
             .collect();
         cf.transliterations.push((et, tl));
     }

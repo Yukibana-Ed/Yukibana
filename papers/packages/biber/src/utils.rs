@@ -492,7 +492,7 @@ pub fn gen_initials(strings: &[String]) -> Vec<String> {
             out.push(gen_initials(&parts).join("-"));
         } else {
             let st = s.trim_start_matches('{');
-            let g: Vec<&str> = unicode_segmentation::UnicodeSegmentation::graphemes(st, true).collect();
+            let g: Vec<&str> = crate::gcstring::graphemes(st);
             let first = g.first().copied().unwrap_or("");
             if first.chars().next().is_some_and(is_diacritic) {
                 out.push(g.iter().take(2).copied().collect());
@@ -547,7 +547,7 @@ pub fn join_name_parts(parts: &[String]) -> String {
         2 => format!("{}~{}", parts[0], parts[1]),
         n => {
             let mut s = parts[0].clone();
-            s.push_str(if unicode_segmentation::UnicodeSegmentation::graphemes(parts[0].as_str(), true).count() < 3 { "~" } else { " " });
+            s.push_str(if crate::gcstring::gc_len(&parts[0]) < 3 { "~" } else { " " });
             s.push_str(&parts[1..n - 1].join(" "));
             s.push('~');
             s.push_str(&parts[n - 1]);
