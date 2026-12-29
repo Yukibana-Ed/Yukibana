@@ -182,7 +182,11 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   `/tmp/biber_tmp_XXXX/<md5 of the name>_0.utf8` (biber's directory part and
   process id are random), names and lists are split without a location,
   `@string` values report undefined macros twice, and the decoded buffer
-  has the old layout (a second-pass error has its line numbers);
+  has the old layout (a second-pass error has its line numbers); the copy
+  is NFC before 2.21 and NFD in 2.21 (`slurp_switchw` without `NFC`), and
+  Text::BibTeX 0.x counts top-level junk in bytes of the copy and quotes
+  its text as the copy's UTF-8 bytes read as Latin-1 (`undefined macro
+  "Ã¼nd"` before 2.21, `"uÌ\u{88}nd"` in 2.21; `Behaviour::tmp_copy_nfd`);
   `labeltitle` name lists are compared by reference for extratitle,
   extratitleyear and work uniqueness; greedy range patterns and
   `rangelen`'s zero-digit filling; the old name checks; sections without
