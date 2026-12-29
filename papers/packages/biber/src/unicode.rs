@@ -8,30 +8,43 @@
 use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
 
-/// Perl `lc`.
+fn map_chars(s: &str, table: &[(u32, &str)], out: &mut String) {
+    for ch in s.chars() {
+        match table.binary_search_by_key(&(ch as u32), |e| e.0) {
+            Ok(i) => out.push_str(table[i].1),
+            Err(_) => out.push(ch),
+        }
+    }
+}
+
+/// Perl `lc`: per-character lower case mapping (no final-sigma context:
+/// `lc("ΣΑΣ")` is `σασ`), as Perl 5.38 / Unicode 15.0.
 pub fn lc(s: &str) -> String {
     if s.is_ascii() {
-        s.to_ascii_lowercase()
-    } else {
-        s.to_lowercase()
+        return s.to_ascii_lowercase();
     }
+    let mut o = String::with_capacity(s.len());
+    map_chars(s, &crate::casemap_data::LC, &mut o);
+    o
 }
 
 /// Perl `uc`.
 pub fn uc(s: &str) -> String {
     if s.is_ascii() {
-        s.to_ascii_uppercase()
-    } else {
-        s.to_uppercase()
+        return s.to_ascii_uppercase();
     }
+    let mut o = String::with_capacity(s.len());
+    map_chars(s, &crate::casemap_data::UC, &mut o);
+    o
 }
 
-/// Perl `ucfirst`.
+/// Perl `ucfirst`: the first character in title case (`ǆ` → `ǅ`).
 pub fn ucfirst(s: &str) -> String {
     let mut c = s.chars();
     match c.next() {
         Some(f) => {
-            let mut o: String = f.to_uppercase().collect();
+            let mut o = String::with_capacity(s.len() + 2);
+            map_chars(f.encode_utf8(&mut [0u8; 4]), &crate::casemap_data::TC, &mut o);
             o.push_str(c.as_str());
             o
         }
@@ -39,21 +52,13 @@ pub fn ucfirst(s: &str) -> String {
     }
 }
 
-/// Perl `fc` (full case folding). Approximated by lowercasing plus the
-/// common full foldings that differ from lowercase.
+/// Perl `fc` (full case folding: `ß` → `ss`, `ﬁ` → `fi`, `µ` → `μ`).
 pub fn fc(s: &str) -> String {
     if s.is_ascii() {
         return s.to_ascii_lowercase();
     }
     let mut o = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            'ß' | 'ẞ' => o.push_str("ss"),
-            'ς' => o.push('σ'),
-            'ſ' => o.push('s'),
-            _ => o.extend(ch.to_lowercase()),
-        }
-    }
+    map_chars(s, &crate::casemap_data::FC, &mut o);
     o
 }
 

@@ -1,6 +1,7 @@
 //! A port of biber 2.24, the biblatex backend, to Rust. See ARCHITECTURE.md.
 
 pub mod bbl;
+mod casemap_data;
 pub mod bcf;
 pub mod biber;
 pub mod btparse;

@@ -483,8 +483,8 @@ impl MatchVars<'_> {
 
 fn apply_mod(m: char, s: &str) -> String {
     match m {
-        'U' => s.to_uppercase(),
-        'L' => s.to_lowercase(),
+        'U' => crate::unicode::uc(s),
+        'L' => crate::unicode::lc(s),
         'F' => crate::unicode::fc(s),
         _ => quotemeta(s),
     }
@@ -494,7 +494,8 @@ fn case_first(m: char, s: &str) -> String {
     let mut it = s.chars();
     match it.next() {
         Some(f) => {
-            let f: String = if m == 'u' { f.to_uppercase().collect() } else { f.to_lowercase().collect() };
+            let f = f.to_string();
+            let f = if m == 'u' { crate::unicode::ucfirst(&f) } else { crate::unicode::lc(&f) };
             f + it.as_str()
         }
         None => String::new(),
