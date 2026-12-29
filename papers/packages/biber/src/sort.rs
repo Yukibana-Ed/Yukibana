@@ -340,6 +340,7 @@ impl Biber<'_> {
             }
             _ => {
                 if !self.dm.is_field(field) {
+                    self.unsortable(field);
                     return None;
                 }
                 let ft = self.dm.get_fieldtype(field).unwrap_or("");
@@ -391,11 +392,19 @@ impl Biber<'_> {
                             String::new()
                         }
                     }
-                    _ => return None,
+                    _ => {
+                        self.unsortable(field);
+                        return None;
+                    }
                 }
             }
         };
         Some(r)
+    }
+
+    /// The warning `_dispatch_sorting` gives for a field it cannot sort on.
+    fn unsortable(&self, field: &str) {
+        self.pending_warnings.borrow_mut().push(format!("Field '{field}' in sorting template is not a sortable field"));
     }
 
     /// `_translit`: `s` through the first `translit` rule of the entry's
@@ -412,9 +421,8 @@ impl Biber<'_> {
             }
             if crate::unicode::lc(&tr.target) == "*" || tr.target == target || self.dfs_get(&tr.target).is_some_and(|m| m.iter().any(|f| f == target)) {
                 let (from, to) = (crate::unicode::lc(&tr.from), crate::unicode::lc(&tr.to));
-                let mut seen = self.translit_seen.borrow_mut();
-                if seen.0.insert(format!("{from}\u{10FFFD}{to}")) && !crate::translit::valid_pair(&from, &to) {
-                    seen.1.push(format!("Invalid transliteration from/to pair ({from}/{to})"));
+                if self.translit_seen.borrow_mut().insert(format!("{from}\u{10FFFD}{to}")) && !crate::translit::valid_pair(&from, &to) {
+                    self.pending_warnings.borrow_mut().push(format!("Invalid transliteration from/to pair ({from}/{to})"));
                 }
                 return crate::translit::call_transliterator(&from, &to, &s);
             }

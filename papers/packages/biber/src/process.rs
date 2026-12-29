@@ -337,7 +337,7 @@ impl Biber<'_> {
             dl.keys = flist;
         }
         self.generate_sortinfo(dl);
-        let pending = std::mem::take(&mut self.translit_seen.get_mut().1);
+        let pending = std::mem::take(self.pending_warnings.get_mut());
         for w in pending {
             self.warn(&w, None);
         }
