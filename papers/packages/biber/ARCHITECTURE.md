@@ -142,9 +142,22 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   biblatexml sources fall back to busytex.
 * Regex: user patterns (source maps, `no*` options, separators) run on
   fancy-regex after a syntax translation (`regex.rs`). Not supported:
-  recursion, code blocks, `\G`, `\K`. Flags follow biber exactly: source
+  recursion, code blocks, `\G`, `\K`, branch reset `(?|…)`, case-insensitive
+  backreferences and multi-character case folds under `/i` (`ß` ~ `SS`), and
+  Perl's retry of a non-empty match where an empty one just matched. POSIX
+  classes, `\N`, `\g`/`\k` backreferences, octal/`\c`/`\o{}` escapes and
+  `(?^…)` are translated. Flags follow biber exactly: source
   map matches are `qr//` (only `/i`), `noinit`/`nolabel`/`nosort`/
   `nonamestring` take `/xms`, `nolabelwidthcount` none.
+* Source map replacements are evaluated as Perl double-quoted strings
+  (`regex::interpolate_perl_dq`: escapes, case modifiers, match variables,
+  undefined variables as empty, compile errors as biber's warning). Not
+  reproducible: `$$` (a process id), `@{[ code ]}`, `$.`; the `(eval N)`
+  number in that warning's text differs from biber's (the harness and
+  `tests/contents` ignore it).
+* URIs: `uri::uri_as_string` is URI.pm 5.27's `new()->as_string`
+  (IDNA hosts for server schemes, `[`/`]` escaped outside the host);
+  `geo:` normalisation is not ported.
 * Collation: Unicode::Collate 1.31 with biber's tailorings and the
   `overrideCJK` tables (pinyin, stroke, zhuyin, big5, gb2312, JIS, Korean), checked against
   Perl; `hangul_terminator` and `ignore_level2` are not supported.
