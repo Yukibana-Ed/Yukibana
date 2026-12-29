@@ -362,7 +362,12 @@ fn parse_datetime(input: &str, seasons_only: bool) -> Option<ParsedDate> {
         let b = s.as_bytes();
         let n = b.len();
         if n >= 6 && (b[n - 6] == b'+' || b[n - 6] == b'-') && b[n - 5].is_ascii_digit() && b[n - 4].is_ascii_digit() && b[n - 3] == b':' && b[n - 2].is_ascii_digit() && b[n - 1].is_ascii_digit() {
-            d.timezone = Some(s[n - 6..].to_string());
+            // DateTime::TimeZone: a zero offset is UTC; minutes past 59 are no offset (the date does not parse)
+            let (hours, minutes) = (&s[n - 5..n - 3], &s[n - 2..]);
+            if minutes > "59" {
+                return None;
+            }
+            d.timezone = Some(if hours == "00" && minutes == "00" { "UTC".to_string() } else { s[n - 6..].to_string() });
             s.truncate(n - 6);
         }
     }
