@@ -2,7 +2,7 @@
 //! (`parse_date_range`, `parse_date_unspecified`, `parse_date`): ISO8601-2
 //! dates as biblatex uses them.
 
-use std::collections::HashMap;
+use crate::fxhash::HashMap;
 
 /// A successfully parsed date (one end of a range), with the parser state
 /// biber reads from `$CONFIG_DATE_PARSERS{start|end}`.
@@ -243,7 +243,7 @@ fn parse_datetime(input: &str) -> Option<ParsedDate> {
     let mut d = ParsedDate::default();
     let mut s = input.to_string();
     // script mapping of non-ASCII digit runs
-    let mut stoa: HashMap<String, String> = HashMap::new();
+    let mut stoa: HashMap<String, String> = HashMap::default();
     {
         let mut run = String::new();
         let mut runs = Vec::new();

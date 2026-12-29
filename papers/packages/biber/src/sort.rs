@@ -3,7 +3,7 @@
 //! of Biber::UCollate.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use crate::fxhash::HashMap;
 
 use crate::bcf::{Attrs, SortItem};
 use crate::biber::{Biber, Fatal};
@@ -523,7 +523,7 @@ impl Biber<'_> {
         collopts.insert("upper_before_lower".into(), if sortupper { "1".into() } else { "0".into() });
         let base = biber_collator(&thislocale, &collopts);
         let mut colls: Vec<Collator> = Vec::new();
-        let mut cache_loc: HashMap<String, usize> = HashMap::new();
+        let mut cache_loc: HashMap<String, usize> = HashMap::default();
         let _ = &mut cache_loc;
         for ss in &st.spec {
             let mut c = match ss.opts.get("locale").map(|l| crate::utils::locale2bcp47(l)) {
@@ -546,7 +546,7 @@ impl Biber<'_> {
             c.upper_before_lower = ubl;
             colls.push(c);
         }
-        let mut cache: Vec<HashMap<String, Vec<u16>>> = vec![HashMap::new(); colls.len()];
+        let mut cache: Vec<HashMap<String, Vec<u16>>> = vec![HashMap::default(); colls.len()];
         let mut keyed: Vec<(Vec<K>, String)> = Vec::with_capacity(dl.keys.len());
         for k in &dl.keys {
             let parts = dl.state.sortdata.get(k).map(|d| d.parts.clone()).unwrap_or_default();

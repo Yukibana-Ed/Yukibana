@@ -12,6 +12,7 @@ pub mod encoding;
 mod encodings_data;
 pub mod entry;
 pub mod ffi;
+pub mod fxhash;
 pub mod inherit;
 pub mod input;
 pub mod labelalpha;

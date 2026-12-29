@@ -417,7 +417,7 @@ impl Biber<'_> {
     /// `create_output_section`.
     pub fn create_output_section(&mut self) {
         let secnum = self.cur_secnum();
-        let mut entries = std::collections::HashMap::new();
+        let mut entries = crate::fxhash::HashMap::default();
         for k in self.section().get_citekeys() {
             if let Some(be) = self.section().bibentry(k) {
                 if let Some(s) = self.output_entry(be) {
@@ -602,7 +602,7 @@ impl Biber<'_> {
             let mut lists: Vec<&DataList> = self.datalists.iter().filter(|d| d.section == *secnum && !(d.sortingtemplatename == globalss && d.ltype == "entry")).collect();
             lists.sort_by(|a, b| a.sortingtemplatename.cmp(&b.sortingtemplatename));
             lists.extend(self.datalists.iter().filter(|d| d.section == *secnum && d.ltype == "entry" && d.sortingtemplatename == globalss));
-            let empty = std::collections::HashMap::new();
+            let empty = crate::fxhash::HashMap::default();
             let entries = self.out_entries.get(secnum).unwrap_or(&empty);
             for dl in lists {
                 if dl.keys.is_empty() {

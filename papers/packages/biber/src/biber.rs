@@ -2,7 +2,8 @@
 //! (`parse_ctrlfile` sections and lists, `process_setup`) and the per-section
 //! pipeline of `prepare`.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use crate::fxhash::HashMap;
 
 use crate::bcf::{self, ControlFile, DataSourceDef};
 use crate::btparse::{BtEntry, Macros};
@@ -26,7 +27,7 @@ pub trait FileSource {
     fn read(&self, name: &str) -> Option<Vec<u8>>;
 }
 
-impl FileSource for HashMap<String, Vec<u8>> {
+impl FileSource for std::collections::HashMap<String, Vec<u8>> {
     fn read(&self, name: &str) -> Option<Vec<u8>> {
         self.get(name).cloned()
     }
@@ -88,7 +89,7 @@ impl<'a> Biber<'a> {
             cfg: Config::with_defaults(),
             dm: DataModel::default(),
             version: BiberVersion::V2_24,
-            dfs: HashMap::new(),
+            dfs: HashMap::default(),
             sections: Vec::new(),
             datalists: Vec::new(),
             cur: 0,
@@ -102,15 +103,15 @@ impl<'a> Biber<'a> {
             next_id: 1,
             annotations: Annotations::new(),
             macros: Macros::default(),
-            bibcache: HashMap::new(),
-            globalds: HashMap::new(),
+            bibcache: HashMap::default(),
+            globalds: HashMap::default(),
             citekey_aliases_cache: BTreeMap::new(),
             mapuniqcount: 0,
             cur_datasource: String::new(),
             parse_store: None,
-            out_entries: HashMap::new(),
-            out_aliases: HashMap::new(),
-            out_missing: HashMap::new(),
+            out_entries: HashMap::default(),
+            out_aliases: HashMap::default(),
+            out_missing: HashMap::default(),
         }
     }
 
@@ -478,20 +479,36 @@ impl<'a> Biber<'a> {
             if let Err(e) = self.cfg.preprocess_options() {
                 self.error(&e)?;
             }
+            // BIBER_RS_TIMING=1 prints per-phase times (native only: no env or clock in wasm).
+            let mut t0 = std::env::var_os("BIBER_RS_TIMING").map(|_| std::time::Instant::now());
             self.fetch_data()?;
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms fetch_data", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.process_citekey_aliases();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms process_citekey_aliases", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.instantiate_dynamic();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms instantiate_dynamic", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.resolve_alias_refs();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms resolve_alias_refs", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.resolve_xdata()?;
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms resolve_xdata", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.cite_setmembers();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms cite_setmembers", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.preprocess_sets();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms preprocess_sets", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.calculate_interentry();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms calculate_interentry", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.process_interentry()?;
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms process_interentry", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.validate_datamodel();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms validate_datamodel", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.postprocess_sets();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms postprocess_sets", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.process_entries_static();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms process_entries_static", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.process_lists()?;
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms process_lists", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.create_output_section();
+            if let Some(t) = t0 { eprintln!("{:>8.1} ms create_output_section", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
         }
         Ok(())
     }
@@ -615,7 +632,7 @@ impl<'a> Biber<'a> {
                 }
             }
         }
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = crate::fxhash::HashSet::default();
         new_deps.retain(|k| seen.insert(k.clone()));
         if !new_deps.is_empty() {
             if self.section().allkeys {

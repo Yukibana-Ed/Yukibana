@@ -1,7 +1,7 @@
 //! The biblatex data model (Biber::DataModel): field and entry type
 //! definitions from the .bcf, with the helper field lists biber derives.
 
-use std::collections::{HashMap, HashSet};
+use crate::fxhash::{HashMap, HashSet};
 
 use crate::unicode::fc;
 

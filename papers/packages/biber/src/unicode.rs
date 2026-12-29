@@ -119,11 +119,20 @@ pub fn nfd(s: &str) -> String {
 
 /// Unicode NFC.
 pub fn nfc(s: &str) -> String {
-    if s.is_ascii() {
-        s.to_string()
-    } else {
-        s.nfc().collect()
+    if s.is_ascii() || unicode_normalization::is_nfc_quick(s.chars()) == unicode_normalization::IsNormalized::Yes {
+        return s.to_string();
     }
+    // Normalise line by line: a newline is a starter that never composes,
+    // and most lines of a .bbl are ASCII.
+    let mut out = String::with_capacity(s.len());
+    for line in s.split_inclusive('\n') {
+        if line.is_ascii() {
+            out.push_str(line);
+        } else {
+            out.extend(line.nfc());
+        }
+    }
+    out
 }
 
 /// Unicode NFKD.

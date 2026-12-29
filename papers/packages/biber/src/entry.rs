@@ -1,6 +1,7 @@
 //! Biber::Entry, Biber::Entry::Names and Biber::Entry::Name.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use crate::fxhash::HashMap;
 
 /// Name and name list identifiers. Perl uses random `suniqid` strings; only
 /// identity matters, so these are counters.

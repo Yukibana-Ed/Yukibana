@@ -2,7 +2,8 @@
 //! and biblatex options at their scopes (global, per entry type, per entry),
 //! plus the per-section state biber keeps there.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
+use crate::fxhash::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::bcf::{
@@ -541,7 +542,7 @@ impl Config {
     /// Is there an inheritance path from `e1` to `e2`?
     pub fn is_inheritance_path(&self, t: &str, e1: &str, e2: &str) -> bool {
         let Some(edges) = self.state.inheritance.get(t) else { return false };
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut seen: HashSet<String> = HashSet::default();
         seen.insert(e1.to_string());
         let mut todo = std::collections::VecDeque::from([e1.to_string()]);
         while let Some(s) = todo.pop_front() {

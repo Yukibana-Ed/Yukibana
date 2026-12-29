@@ -7,7 +7,7 @@
 //! rules (ordered alternation with backtracking, global non-overlapping
 //! replacement over the original string).
 
-use std::collections::HashMap;
+use crate::fxhash::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 use crate::unicode::{grapheme_at, is_letter, is_mark, is_space, is_word, nfd};
@@ -149,7 +149,7 @@ fn build_encode(set: &str) -> EncodeSet {
 
 fn decode_set(set: &str) -> &'static DecodeSet {
     static CACHE: OnceLock<Mutex<HashMap<String, &'static DecodeSet>>> = OnceLock::new();
-    let m = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let m = CACHE.get_or_init(|| Mutex::new(HashMap::default()));
     let mut g = m.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(s) = g.get(set) {
         return s;
@@ -161,7 +161,7 @@ fn decode_set(set: &str) -> &'static DecodeSet {
 
 fn encode_set(set: &str) -> &'static EncodeSet {
     static CACHE: OnceLock<Mutex<HashMap<String, &'static EncodeSet>>> = OnceLock::new();
-    let m = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let m = CACHE.get_or_init(|| Mutex::new(HashMap::default()));
     let mut g = m.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(s) = g.get(set) {
         return s;

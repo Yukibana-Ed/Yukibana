@@ -66,13 +66,13 @@ impl Biber<'_> {
 
     /// `strip_nonamestring`.
     pub fn strip_nonamestring(&self, s: &str, field: &str) -> String {
-        let rules: Vec<(String, crate::regex::PerlRegex)> = self.cfg.nonamestring_re.iter().map(|r| (r.name.clone(), (*r.re).clone())).collect();
+        let rules: Vec<(&str, &crate::regex::PerlRegex)> = self.cfg.nonamestring_re.iter().map(|r| (r.name.as_str(), &*r.re)).collect();
         crate::utils::strip_by_field(s, field, &rules, &|n| self.dfs_get(n))
     }
 
     /// `strip_nosort`.
     pub fn strip_nosort(&self, s: &str, field: &str) -> String {
-        let rules: Vec<(String, crate::regex::PerlRegex)> = self.cfg.nosort_re.iter().map(|r| (r.name.clone(), (*r.re).clone())).collect();
+        let rules: Vec<(&str, &crate::regex::PerlRegex)> = self.cfg.nosort_re.iter().map(|r| (r.name.as_str(), &*r.re)).collect();
         crate::utils::strip_by_field(s, field, &rules, &|n| self.dfs_get(n))
     }
 
@@ -313,7 +313,7 @@ impl Biber<'_> {
                     flist.push(k.clone());
                 }
             }
-            let mut seen = std::collections::HashSet::new();
+            let mut seen = crate::fxhash::HashSet::default();
             flist.retain(|k| seen.insert(k.clone()));
             dl.keys = flist;
         }
@@ -494,7 +494,7 @@ impl Biber<'_> {
             let mincn = self.bi("mincitenames", be.entrytype(), k);
             let num_names = nl.count() as i64;
             let morenames = nl.morenames;
-            let mut truncnames = std::collections::HashSet::new();
+            let mut truncnames = crate::fxhash::HashSet::default();
             let mut basenames = Vec::new();
             let mut allnames = Vec::new();
             for n in &nl.names {
@@ -573,7 +573,7 @@ impl Biber<'_> {
             let mincn = self.bi("mincitenames", be.entrytype(), k);
             let num_names = nl.count() as i64;
             let morenames = nl.morenames;
-            let mut truncnames = std::collections::HashSet::new();
+            let mut truncnames = crate::fxhash::HashSet::default();
             for n in &nl.names {
                 let nun = n.opt("uniquename").map(str::to_string).unwrap_or_else(|| un.clone());
                 if nun == "false" {
@@ -1215,7 +1215,7 @@ impl Biber<'_> {
                     let Some(d) = dl.nd(nl.id, n.id) else { continue };
                     let Some(un) = d.un.clone() else { continue };
                     let schema = d.namedisschema.clone();
-                    let mut pnun: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+                    let mut pnun: crate::fxhash::HashMap<String, String> = crate::fxhash::HashMap::default();
                     for (i, nss) in schema.iter().enumerate() {
                         if *nss == un {
                             let mut dis: Vec<&Dis> = if i >= 2 { schema[1..i].iter().filter(|x| !x.is_base() && x.second() != "full").collect() } else { Vec::new() };

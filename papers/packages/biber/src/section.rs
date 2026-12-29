@@ -2,7 +2,8 @@
 //! Biber::DataList (a sorted, filtered list of a section with the state
 //! computed per list: uniqueness, hashes, extra* counters, sort data).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::BTreeMap;
+use crate::fxhash::{HashMap, HashSet};
 
 use crate::bcf::DataSourceDef;
 use crate::entry::{Entry, Id};
@@ -513,7 +514,7 @@ impl DataList {
     }
 
     fn namelist_differs_nth(&self, list: &[String], n: usize, ul: &str, labelyear: Option<&str>) -> bool {
-        let empty = HashMap::new();
+        let empty = HashMap::default();
         let unames = if ul == "minyear" { self.state.ulc_finalyear.get(labelyear.unwrap_or("")).unwrap_or(&empty) } else { &self.state.ulc_final };
         for l_s in unames.keys() {
             let l: Vec<&str> = perl_split_sep(l_s);

@@ -1,7 +1,7 @@
 //! Lexer, parser and post-processing: a line-by-line port of btparse's
 //! `parser.c`, `postprocess.c` and `macros.c` (Text::BibTeX 1.00).
 
-use std::collections::HashMap;
+use crate::fxhash::HashMap;
 
 use super::{BtEntry, ErrClass, Errors, MetaType};
 use crate::unicode::{bt_casefold, bt_lowercase};
@@ -1099,8 +1099,8 @@ fn postprocess_entry(macros: &mut Macros, errs: &mut Errors, filename: &str, ast
         etype,
         key: ast.key,
         fields: Vec::new(),
-        values: HashMap::new(),
-        lines: HashMap::new(),
+        values: HashMap::default(),
+        lines: HashMap::default(),
         line: ast.line,
         value: None,
         status,

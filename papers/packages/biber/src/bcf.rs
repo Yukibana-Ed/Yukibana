@@ -1,7 +1,8 @@
 //! Reading the biblatex control file (.bcf) into typed structures, as
 //! `Biber::parse_ctrlfile` does with XML::LibXML::Simple.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use crate::fxhash::HashMap;
 
 use crate::unicode::nfd;
 

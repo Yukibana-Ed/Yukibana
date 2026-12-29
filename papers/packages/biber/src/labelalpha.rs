@@ -8,7 +8,8 @@
 //! some inputs biber's own output varies between runs. This port walks them
 //! sorted. The "l" cache's ambiguity sets are also walked sorted.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
+use crate::fxhash::HashMap;
 use std::rc::Rc;
 
 use unicode_segmentation::UnicodeSegmentation;
@@ -81,7 +82,7 @@ fn num(s: &str) -> i64 {
 fn label_listdisambiguation(strings: &[Vec<String>]) -> LCache {
     let mut substr_map: Vec<Vec<usize>> = strings.iter().map(|r| vec![1; r.len()]).collect();
     let mut data: Vec<Option<Vec<String>>> = vec![None; strings.len()];
-    let mut name_map: HashMap<usize, usize> = HashMap::new();
+    let mut name_map: HashMap<usize, usize> = HashMap::default();
 
     // keys: joined substring -> (indices, last index, strings)
     let do_substr = |data: &Vec<Option<Vec<String>>>, substr_map: &Vec<Vec<usize>>| -> BTreeMap<String, (Vec<usize>, Vec<String>)> {
@@ -257,8 +258,7 @@ impl Biber<'_> {
     }
 
     fn normalise_label(&self, s: &str) -> String {
-        let res: Vec<crate::regex::PerlRegex> = self.cfg.nolabel_re.iter().map(|r| (**r).clone()).collect();
-        normalise_string_label(s, &res)
+        normalise_string_label(s, &self.cfg.nolabel_re)
     }
 
     /// `_label_name`: label text from a name list, using the
@@ -528,7 +528,7 @@ impl Biber<'_> {
             .filter(|v| !v.is_empty() && *v != "0")
             .map(|v| num(v).max(0) as usize)
             .unwrap_or_else(|| strings.iter().map(|s| gc_len(s)).max().unwrap_or(0));
-        let mut substr_cache: HashMap<String, usize> = HashMap::new();
+        let mut substr_cache: HashMap<String, usize> = HashMap::default();
         let mut c = VCache::default();
         for i in 1..=maxlen {
             for s in &strings {

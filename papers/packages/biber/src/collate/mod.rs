@@ -7,7 +7,7 @@
 //! table in Perl code) is not ported, `preprocess`, `rearrange`, `identical`,
 //! `hangul_terminator` and `ignore_level2` are not supported.
 
-use std::collections::{HashMap, HashSet};
+use crate::fxhash::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 /// One collation element: the variable flag and four weights.
@@ -36,7 +36,7 @@ fn ducet() -> &'static Ducet {
         let rd16 = |p: usize| u16::from_le_bytes([b[p], b[p + 1]]);
         let n = rd32(0) as usize;
         let mut p = 4;
-        let mut d = Ducet { single: HashMap::with_capacity(n), multi: HashMap::new(), maxlength: HashMap::new(), contraction: HashSet::new() };
+        let mut d = Ducet { single: HashMap::with_capacity_and_hasher(n, Default::default()), multi: HashMap::default(), maxlength: HashMap::default(), contraction: HashSet::default() };
         for _ in 0..n {
             let ncp = b[p] as usize;
             p += 1;
@@ -265,11 +265,11 @@ impl Collator {
     pub fn new(locale: &str, extra_entry: Option<&str>) -> Collator {
         let accepted = accepted_locale(locale);
         let mut c = Collator {
-            tail_single: HashMap::new(),
-            tail_multi: HashMap::new(),
-            tail_maxlength: HashMap::new(),
-            tail_contraction: HashSet::new(),
-            suppress: HashSet::new(),
+            tail_single: HashMap::default(),
+            tail_multi: HashMap::default(),
+            tail_maxlength: HashMap::default(),
+            tail_contraction: HashSet::default(),
+            suppress: HashSet::default(),
             accepted_locale: accepted.clone(),
             level: 4,
             variable: Variable::Shifted,

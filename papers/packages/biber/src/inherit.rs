@@ -3,7 +3,7 @@
 //! `Biber::Entry::inherit_from`) and XDATA resolution (`resolve_xdata`).
 //! Owner area: "crossref" and "xdata" (see ARCHITECTURE.md).
 
-use std::collections::HashSet;
+use crate::fxhash::HashSet;
 
 use crate::biber::{Biber, Fatal};
 use crate::entry::{Entry, Value};
@@ -214,7 +214,7 @@ impl Biber<'_> {
             if n.is_empty() { None } else { Some(self.dfs_get(&n).unwrap_or_default()) }
         };
 
-        let mut processed: HashSet<String> = HashSet::new();
+        let mut processed: HashSet<String> = HashSet::default();
         for rule in &inh.rules {
             for (s, t) in &rule.type_pairs {
                 if !matches(s, t) {
@@ -253,7 +253,7 @@ impl Biber<'_> {
             let dmh_datefields = self.dm.helpers.datefields.clone();
             let dmh_dateparts = self.dm.helpers.dateparts.clone();
             let mut fields: Vec<String> = Vec::new();
-            let mut removed_dates: HashSet<String> = HashSet::new();
+            let mut removed_dates: HashSet<String> = HashSet::default();
             for field in parent.datafield_names() {
                 if dmh_dateparts.iter().any(|d| *d == field) {
                     let t = datepart_type(&field).to_string();

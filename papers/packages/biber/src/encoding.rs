@@ -2,7 +2,7 @@
 //! aliases), strict decoding with Encode's error messages, and encoding
 //! with a check or with `FB_PERLQQ` escapes.
 
-use std::collections::HashMap;
+use crate::fxhash::HashMap;
 use std::sync::OnceLock;
 
 use crate::encodings_data::TABLES;
@@ -102,7 +102,7 @@ fn reverse(i: usize) -> &'static HashMap<u32, u8> {
         TABLES
             .iter()
             .map(|(_, t)| {
-                let mut m = HashMap::new();
+                let mut m = HashMap::default();
                 for (b, c) in t.iter().enumerate() {
                     if *c != 0xFFFF {
                         m.entry(*c as u32).or_insert(b as u8);

@@ -139,9 +139,9 @@ pub struct BtEntry {
     pub fields: Vec<String>,
     /// Field values; for a repeated field the last value. `None` is an
     /// undefined macro.
-    pub values: std::collections::HashMap<String, Option<String>>,
+    pub values: crate::fxhash::HashMap<String, Option<String>>,
     /// Line of each field name.
-    pub lines: std::collections::HashMap<String, i64>,
+    pub lines: crate::fxhash::HashMap<String, i64>,
     /// Line of the entry type.
     pub line: i64,
     /// Value of @preamble/@comment entries.

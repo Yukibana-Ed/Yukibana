@@ -9,8 +9,8 @@ use std::fmt;
 /// A compiled Perl regex.
 #[derive(Clone)]
 pub struct PerlRegex {
-    pub source: String,
-    re: fancy_regex::Regex,
+    pub source: std::rc::Rc<str>,
+    re: std::rc::Rc<fancy_regex::Regex>,
 }
 
 impl fmt::Debug for PerlRegex {
@@ -146,7 +146,22 @@ impl PerlRegex {
         Self::compile(p, ci, true)
     }
 
+    /// Compiled patterns are memoised per thread: biber compiles user
+    /// regexes (source maps, separators) for every entry and field.
     fn compile(p: &str, ci: bool, xms: bool) -> Result<Self, String> {
+        thread_local! {
+            static CACHE: std::cell::RefCell<crate::fxhash::HashMap<(String, bool, bool), Result<PerlRegex, String>>> = std::cell::RefCell::new(crate::fxhash::HashMap::default());
+        }
+        let k = (p.to_string(), ci, xms);
+        if let Some(r) = CACHE.with(|c| c.borrow().get(&k).cloned()) {
+            return r;
+        }
+        let r = Self::compile_uncached(p, ci, xms);
+        CACHE.with(|c| c.borrow_mut().insert(k, r.clone()));
+        r
+    }
+
+    fn compile_uncached(p: &str, ci: bool, xms: bool) -> Result<Self, String> {
         let t = translate_with(p, xms, xms);
         let t = match (ci, xms) {
             (true, true) => format!("(?ims){}", t),
@@ -155,7 +170,7 @@ impl PerlRegex {
             (false, false) => t,
         };
         let re = fancy_regex::RegexBuilder::new(&t).backtrack_limit(10_000_000).build().map_err(|e| e.to_string())?;
-        Ok(PerlRegex { source: p.to_string(), re })
+        Ok(PerlRegex { source: p.into(), re: std::rc::Rc::new(re) })
     }
 
     pub fn is_match(&self, s: &str) -> bool {

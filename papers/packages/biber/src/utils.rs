@@ -161,7 +161,7 @@ pub fn strip_noinit(s: &str, noinit: &[PerlRegex]) -> String {
 /// Apply the regexes selected for a field (`strip_nosort`,
 /// `strip_nonamestring`): `rules` holds (field-or-set name, regex) and
 /// `sets` resolves datafield set names to their members.
-pub fn strip_by_field(s: &str, field: &str, rules: &[(String, PerlRegex)], sets: &dyn Fn(&str) -> Option<Vec<String>>) -> String {
+pub fn strip_by_field(s: &str, field: &str, rules: &[(&str, &PerlRegex)], sets: &dyn Fn(&str) -> Option<Vec<String>>) -> String {
     if s.is_empty() {
         return String::new();
     }
@@ -174,11 +174,11 @@ pub fn strip_by_field(s: &str, field: &str, rules: &[(String, PerlRegex)], sets:
     let mut res: Vec<&PerlRegex> = Vec::new();
     for (n, r) in rules {
         if crate::unicode::fc(n) == ff {
-            res.push(r);
+            res.push(*r);
         } else if let Some(set) = sets(&crate::unicode::lc(n))
             && set.iter().any(|m| crate::unicode::fc(m) == ff)
         {
-            res.push(r);
+            res.push(*r);
         }
     }
     for r in res {
@@ -218,7 +218,7 @@ pub fn perl_trim(s: &str) -> &str {
 }
 
 /// `normalise_string_label`.
-pub fn normalise_string_label(s: &str, nolabel: &[PerlRegex]) -> String {
+pub fn normalise_string_label(s: &str, nolabel: &[std::rc::Rc<PerlRegex>]) -> String {
     if s.is_empty() {
         return String::new();
     }

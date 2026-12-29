@@ -2,7 +2,8 @@
 //! LaTeX-decoding first pass, the second parse), source maps, and turning
 //! Text::BibTeX entries into biber entries with the field handlers.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+use crate::fxhash::HashMap;
 
 use crate::bcf::{Attrs, SourceMaps};
 use crate::biber::{Biber, Fatal};
@@ -204,7 +205,7 @@ impl Biber<'_> {
         let mut fcache = self.bibcache.remove(filename).unwrap_or_default();
         fcache.counts += 1;
         if self.section().allkeys {
-            let mut seen = std::collections::HashSet::new();
+            let mut seen = crate::fxhash::HashSet::default();
             let keys: Vec<String> = fcache.orig_key_order.iter().filter(|k| seen.insert((*k).clone())).cloned().collect();
             for key in keys {
                 let entry = fcache.data.get(&key).cloned();
@@ -452,8 +453,8 @@ impl Biber<'_> {
                                 etype: newtype,
                                 key: Some(newkey.clone()),
                                 fields: Vec::new(),
-                                values: HashMap::new(),
-                                lines: HashMap::new(),
+                                values: HashMap::default(),
+                                lines: HashMap::default(),
                                 line: 0,
                                 value: None,
                                 status: true,
