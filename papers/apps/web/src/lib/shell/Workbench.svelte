@@ -569,6 +569,7 @@
         { id: 'problems', name: 'Problems', kbd: 'Ctrl+Shift+Y', run: () => s.togglePanel('problems') },
         { id: 'problem-next', name: 'Next problem', kbd: 'F8', run: () => stepProblem(1) },
         { id: 'problem-prev', name: 'Previous problem', kbd: 'Shift+F8', run: () => stepProblem(-1) },
+        ...(s.order.some((f) => f.endsWith('.tex')) ? [{ id: 'figure-next', name: 'Next figure without alt text', run: nextFigure }] : []),
         { id: 'build-log', name: 'Show build log', run: showLog },
         { id: 'log', name: 'Show log', run: () => (s.popover = 'log') },
         ...s.branchNames.filter((b) => b !== s.branch).map((b) => ({ id: `br-${b}`, name: `Switch to ${b}`, run: () => s.switchBranch(b) })),
@@ -671,6 +672,12 @@
     function stepProblem(dir: 1 | -1): void {
         const p = nextProblem(s.problems, s.order, s.cursor.file, s.cursor.line, dir);
         if (p) openProblem(p);
+    }
+
+    /** Shows the next figure a screen reader has nothing to say for; stays where it is when there is none. */
+    function nextFigure(): void {
+        const at = editor?.nextUndescribedFigure();
+        if (at) openFile(at.file, at.line, at.col);
     }
 
     function showLog(): void {

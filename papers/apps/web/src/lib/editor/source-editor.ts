@@ -4,6 +4,7 @@ import type { Anchor, Cursor, Lines, PlacedSuggestion, Presence, Suggestion, Tex
 import type * as Y from 'yjs';
 import { listEnter } from './markdown.ts';
 import { PROJECT_ROOT_URI, applyTheme, bindKey, followPageTheme, languageOf, modelUri, monaco, remeasureWhenFontsLoad } from './monaco.ts';
+import { describe, figures, undescribedAt } from '#lib/latex/alt.ts';
 import { nameAt, references, rename, validName, type Place } from '#lib/latex/navigate.ts';
 import { FileSuggestions } from './suggestions.ts';
 import { TextBinding } from './y-binding.ts';
@@ -186,7 +187,7 @@ export class SourceEditor {
         this.disposables.push(e.onDidChangeModel(folding), e.onDidChangeModelLanguage(folding));
         this.stopRemeasure = remeasureWhenFontsLoad();
         this.stopTheme = followPageTheme();
-        this.disposables.push(...this.latexNavigation(), this.opener());
+        this.disposables.push(...this.latexNavigation(), ...this.figureFixes(), this.opener());
     }
 
     /** Enter in a Markdown file: on a list item, the next item's marker comes with the new line, or an empty item's
@@ -300,6 +301,66 @@ export class SourceEditor {
                     }),
             }),
         ]);
+    }
+
+    /** The quick fixes of a LaTeX figure that says nothing to a screen reader: write its alternative text, or mark it
+     *  decorative. Offered where the caret is in the figure's command, with no problem reported for it. */
+    private figureFixes(): IDisposable[] {
+        const command = 'yk.describeFigure';
+        return [
+            monaco.editor.registerCommand(command, (_, start: number, how: 'alt' | 'artifact') => this.describeFigure(start, how)),
+            monaco.languages.registerCodeActionProvider(
+                'latex',
+                {
+                    provideCodeActions: (model, range) => {
+                        const figure =
+                            model !== this.ed.getModel() || this.ed.getOption(monaco.editor.EditorOption.readOnly)
+                                ? null
+                                : undescribedAt(model.getValue(), model.getOffsetAt({ lineNumber: range.startLineNumber, column: range.startColumn }));
+                        const fix = (title: string, how: 'alt' | 'artifact'): languages.CodeAction => ({
+                            title,
+                            kind: 'quickfix',
+                            command: { id: command, title, arguments: [figure?.start, how] },
+                        });
+                        return { actions: figure === null ? [] : [fix('Add alt text', 'alt'), fix('Decorative', 'artifact')], dispose: () => {} };
+                    },
+                },
+                { providedCodeActionKinds: ['quickfix'] },
+            ),
+        ];
+    }
+
+    /** Opens the alternative text of the undescribed figure at `start` of the file shown, with the caret in it, or marks
+     *  the figure decorative. Does nothing if no such figure is there any more. */
+    private describeFigure(start: number, how: 'alt' | 'artifact'): void {
+        const e = this.ed;
+        const m = e.getModel();
+        const i = m === null ? null : describe(m.getValue(), start, how);
+        if (m === null || i === null) return;
+        const at = monaco.Range.fromPositions(m.getPositionAt(i.at));
+        e.pushUndoStop();
+        if (i.text !== '') e.executeEdits('describe-figure', [{ range: at, text: i.text }]);
+        e.setPosition(m.getPositionAt(i.caret));
+        e.pushUndoStop();
+        e.focus();
+    }
+
+    /** Where the next figure without alternative text is, after the caret and then through the other LaTeX files, round
+     *  to the start; null when every figure has it. */
+    nextUndescribedFigure(): { file: string; line: number; col: number } | null {
+        const shown = this.fileOf(this.ed.getModel());
+        const caret = this.ed.getPosition();
+        const files = [...this.models].filter(([, m]) => m.getLanguageId() === 'latex');
+        const from = files.findIndex(([f]) => f === shown);
+        const around = from < 0 ? files : [...files.slice(from), ...files.slice(0, from + 1)];
+        for (const [n, [file, m]] of around.entries()) {
+            const after = n === 0 && from >= 0 && caret !== null ? m.getOffsetAt(caret) : -1;
+            const next = figures(m.getValue()).find(f => !f.described && f.start > after);
+            if (next === undefined) continue;
+            const { lineNumber, column } = m.getPositionAt(next.start);
+            return { file, line: lineNumber, col: column };
+        }
+        return null;
     }
 
     dispose(): void {

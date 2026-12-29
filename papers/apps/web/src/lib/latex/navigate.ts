@@ -33,7 +33,7 @@ const ENTRY = /@(\w+)\s*\{\s*([^,\s{}]+)\s*,/g;
 const blank = (s: string): string => s.replace(/[^\n]/g, ' ');
 
 /** `text` with comments and verbatim material blanked (same length and lines), so offsets stay those of the file. */
-function code(text: string): string {
+export function code(text: string): string {
     return text
         .replace(/(\\begin\{(verbatim\*?|lstlisting|minted|Verbatim|comment)\})([\s\S]*?)(?=\\end\{\2\})/g, (_, open: string, __, body: string) => open + blank(body))
         .replace(/\\(?:verb|lstinline)\*?([^A-Za-z\s])(.*?)\1/g, m => blank(m))
