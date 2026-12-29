@@ -272,6 +272,26 @@ pub struct Behaviour {
     pub related_removal_clears: bool,
     /// `citecount` is a sorting item (2.17).
     pub sort_citecount: bool,
+    /// The labeltitle string of extratitle, extratitleyear and work
+    /// uniqueness is the field value as Perl stringifies it (before 2.24):
+    /// a name list is `Biber::Entry::Names=HASH(0x…)`, unique per list
+    /// object (shared only with entries that share the value); 2.24 uses
+    /// the list's full hash.
+    pub labeltitle_names_by_ref: bool,
+    /// Range fields before 2.24: the `_range` patterns are greedy (an end
+    /// or a single value keeps trailing spaces, e.g. from `~`, and a braced
+    /// value is not one item), and `rangelen` fills an abbreviated end's
+    /// `0` digits from the start (`next if $n[$i]`, so `1203-10` counts
+    /// 11 pages); 2.24 uses non-greedy patterns and `defined`.
+    pub legacy_ranges: bool,
+    /// Text::BibTeX 0.x (before 2.24): the .bib is parsed from biber's
+    /// UTF-8 copy in its temporary directory, so parse messages name
+    /// `<TMPDIR>/biber_tmp_XXXX/<md5 of the file name>_<pid>.utf8`
+    /// ([`crate::input::tmp_copy_name`]), and names and lists are split
+    /// without a location: their messages have no file, line or item
+    /// (`warning: comma(s) at end of name (removing)`), and a list's items
+    /// are `substring`s (`substring 2, warning: empty substring`).
+    pub text_bibtex_0x: bool,
 }
 
 /// Entries a datalist gets back after its filters.
@@ -332,6 +352,9 @@ pub const V2_24: Behaviour = Behaviour {
     map_matches: true,
     related_removal_clears: true,
     sort_citecount: true,
+    labeltitle_names_by_ref: false,
+    legacy_ranges: false,
+    text_bibtex_0x: false,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -352,6 +375,9 @@ pub const V2_21: Behaviour = Behaviour {
     set_members_after_filter: SetMembers::AnyEntryset,
     xdata_resolve_once: false,
     yeardivision_fixes: false,
+    labeltitle_names_by_ref: true,
+    legacy_ranges: true,
+    text_bibtex_0x: true,
     ..V2_24
 };
 

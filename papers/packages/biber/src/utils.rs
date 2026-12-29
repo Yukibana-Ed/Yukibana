@@ -624,7 +624,10 @@ fn roman2int(s: &str) -> i64 {
 }
 
 /// `rangelen`: the total length of a range list, -1 when unknown.
-pub fn rangelen(ranges: &[(String, Option<String>)]) -> i64 {
+///
+/// `fill_zero_digits` is biber before 2.24 (`next if $n[$i]`): a `0` digit
+/// of an abbreviated end is replaced by the start's digit too.
+pub fn rangelen(ranges: &[(String, Option<String>)], fill_zero_digits: bool) -> i64 {
     let num_re = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_numeric() || "iIvVxXlLcCdDmM".contains(c));
     let mut rl: f64 = 0.0;
     for (m, n) in ranges {
@@ -646,6 +649,8 @@ pub fn rangelen(ranges: &[(String, Option<String>)]) -> i64 {
                         for (i, c) in mr.iter().enumerate() {
                             if i >= nr.len() {
                                 nr.push(*c);
+                            } else if fill_zero_digits && nr[i] == '0' {
+                                nr[i] = *c;
                             }
                         }
                         let s: String = nr.into_iter().rev().collect();

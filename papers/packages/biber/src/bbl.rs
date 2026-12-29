@@ -336,7 +336,7 @@ impl Biber<'_> {
                 })
                 .collect();
             acc.push_str(&format!("      \\field{{{}}}{{{}}}\n", rf, pr.join("\\bibrangessep ")));
-            acc.push_str(&format!("      \\range{{{}}}{{{}}}\n", rf, crate::utils::rangelen(r)));
+            acc.push_str(&format!("      \\range{{{}}}{{{}}}\n", rf, crate::utils::rangelen(r, self.version.behaviour().legacy_ranges)));
         }
         for vf in &dmh.vfields {
             let v = be.get_str(vf);

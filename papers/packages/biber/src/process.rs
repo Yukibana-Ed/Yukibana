@@ -1000,6 +1000,7 @@ impl Biber<'_> {
         let Some(lti) = &be.labeltitle_info else { return String::new() };
         match be.get(lti) {
             None => String::new(),
+            Some(Value::Names(n)) if self.version.behaviour().labeltitle_names_by_ref => format!("Biber::Entry::Names=HASH({})", n.id),
             Some(Value::Names(n)) => self.getfullhash(k, n, dl).unwrap_or_default(),
             Some(Value::Str(s)) => s.clone(),
             Some(Value::List(l)) => l.join(""),

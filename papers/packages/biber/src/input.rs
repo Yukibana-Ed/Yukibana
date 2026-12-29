@@ -53,6 +53,13 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
         b.remove(0);
     }
     let b = normalise_newlines(&b);
+    let tmpname;
+    let filename = if version.behaviour().text_bibtex_0x {
+        tmpname = tmp_copy_name(filename);
+        tmpname.as_str()
+    } else {
+        filename
+    };
     let (first, mut errs1) = btparse::parse_file(&b, filename, macros);
     let mut lbuf = String::with_capacity(b.len() + 64);
     let mut curline: i64 = 1;
@@ -113,6 +120,16 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
     let (second, errs2) = btparse::parse_file(&lbuf, filename, macros);
     errs1.list.extend(errs2.list);
     ParsedBib { entries: second, errors: errs1.list, macros_before, macros_after: macros.clone() }
+}
+
+/// The UTF-8 copy of a data source that biber before 2.24 has
+/// Text::BibTeX parse (`preprocess_file`), as its messages name it:
+/// `<TMPDIR>/biber_tmp_XXXX/<md5_hex of the NFC file name>_<pid>.utf8`.
+/// The directory's random part and the process id are fixed here
+/// (`/tmp/biber_tmp_XXXX/…_0.utf8`) so that output is deterministic.
+pub fn tmp_copy_name(filename: &str) -> String {
+    let base = filename.rsplit('/').next().unwrap_or(filename);
+    format!("/tmp/biber_tmp_XXXX/{}_0.utf8", crate::utils::md5_hex(&nfc(base)))
 }
 
 /// Biber's `%MONTHS` macros.
@@ -896,7 +913,11 @@ impl Biber<'_> {
     fn split_list_items(&mut self, e: &BtEntry, field: &str, value: &str) -> Vec<String> {
         let mut errs = btparse::Errors::default();
         let sep = self.cfg.gets("listsep").to_string();
-        let v = btparse::split_list(&mut errs, &nfc(value), &sep, Some(&self.cur_filename(e)), e.field_line(field), "list item");
+        let v = if self.version.behaviour().text_bibtex_0x {
+            btparse::split_list(&mut errs, &nfc(value), &sep, None, 0, "substring")
+        } else {
+            btparse::split_list(&mut errs, &nfc(value), &sep, Some(&self.cur_filename(e)), e.field_line(field), "list item")
+        };
         self.report_bt_errors(errs);
         v.into_iter().map(|x| nfd(&x.unwrap_or_default())).collect()
     }
@@ -1095,6 +1116,22 @@ impl Biber<'_> {
             .map(|p| fancy_regex::Regex::new(p).expect("static"))
             .collect()
         });
+        static RES_LEGACY: std::sync::OnceLock<Vec<fancy_regex::Regex>> = std::sync::OnceLock::new();
+        let res = if self.version.behaviour().legacy_ranges {
+            RES_LEGACY.get_or_init(|| {
+                [
+                    r"(?s)\A\s*(\P{Pd}+)\s*\z",
+                    r"(?s)\A\s*(\{[^\}]+\}|[^\p{Pd} ]+)\s*(\p{Pd}+)\s*(\{[^\}]+\}|\P{Pd}*)\s*\z",
+                    r"(?s)\A\s*(.+)(\p{Pd}{2,})(.+)\s*\z",
+                    r"(?s)\A\s*(.+)(\p{Pd}+)(.+)\s*\z",
+                ]
+                .iter()
+                .map(|p| fancy_regex::Regex::new(p).expect("static"))
+                .collect()
+            })
+        } else {
+            res
+        };
         let mut parts: Vec<String> = Vec::new();
         let mut last = 0;
         for m in split.find_iter(value).flatten() {
@@ -1147,7 +1184,11 @@ impl Biber<'_> {
         let filename = self.cur_datasource.clone();
         let line = e.field_line(field);
         let namesep = self.cfg.gets("namesep").to_string();
-        let tmp = btparse::split_list(&mut errs, &nfc(value), &namesep, Some(&filename), line, "name");
+        let tmp = if self.version.behaviour().text_bibtex_0x {
+            btparse::split_list(&mut errs, &nfc(value), &namesep, None, 0, "substring")
+        } else {
+            btparse::split_list(&mut errs, &nfc(value), &namesep, Some(&filename), line, "name")
+        };
         self.report_bt_errors(errs);
         let nlopt_re = PerlRegex::new(&format!(r"^(\S+)\s*{}\s*(\S+)?$", xnamesep)).ok();
         let nps = self.dm.get_constant_value("nameparts");
@@ -1222,7 +1263,7 @@ impl Biber<'_> {
             s = FI.get_or_init(|| fancy_regex::Regex::new(r"(\w)\.(\w)").expect("static")).replace_all(&s, "$1. $2").into_owned();
         }
         let mut errs = btparse::Errors::default();
-        let (f, l, n) = loc.unwrap_or(("", 0, 0));
+        let (f, l, n) = if self.version.behaviour().text_bibtex_0x { ("", 0, 0) } else { loc.unwrap_or(("", 0, 0)) };
         let sn = btparse::split_name(&mut errs, &nfc(&s), if f.is_empty() { None } else { Some(f) }, l, n);
         self.report_bt_errors(errs);
         let fmt = |p| nfd(&btparse::format_name_part(&sn, p));
