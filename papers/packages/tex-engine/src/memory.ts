@@ -16,6 +16,8 @@
 export const PAGE = 4096;
 const WORDS = PAGE / 4;
 const WASM_PAGE = 65536;
+/** Words of a page that a store marked on the page before it may reach: a store writes at most 16 bytes. */
+const SPILL = 4;
 /** Pages of a chunk: an image is a list of chunks, so that images also share the tables of what did not change. */
 const CHUNK = 256;
 /** Bytes of the module's write-tracking table: a page of 4 KiB per byte, for a memory of at most 1 GiB. */
@@ -169,8 +171,9 @@ export class Machine {
         return p >= t && p < t + TABLE / PAGE;
     }
 
-    /** The pages below `pages` that may differ from `#base`, ascending, and clears the marks. */
-    #written(pages: number): number[] {
+    /** The pages below `pages` that may differ from `#base`, ascending, and clears the marks. A page in `spill` was not
+     *  marked itself, only the page before it: at most its first `SPILL` words may differ. */
+    #written(pages: number, spill?: Set<number>): number[] {
         const buffer = this.exports.memory.buffer;
         const out: number[] = [];
         if (this.#all) {
@@ -183,8 +186,14 @@ export class Machine {
                 if (words[i] === 0) continue;
                 for (let p = i * 4; p < i * 4 + 4; p++) {
                     if (table[p] === 0) continue;
-                    if (p > last && !this.#tracking(p)) out.push(p);
-                    if (p + 1 < pages && !this.#tracking(p + 1)) out.push(p + 1);
+                    if (p > last && !this.#tracking(p)) {
+                        out.push(p);
+                        spill?.delete(p);
+                    }
+                    if (p + 1 < pages && !this.#tracking(p + 1)) {
+                        out.push(p + 1);
+                        if (table[p + 1] === 0) spill?.add(p + 1);
+                    }
                     last = p + 1;
                 }
             }
@@ -225,21 +234,23 @@ export class Machine {
         const memory = new Uint32Array(this.exports.memory.buffer);
         const size = memory.byteLength;
         const at = new Uint16Array(MOST);
-        for (const p of this.#written(size / PAGE)) {
+        const spill = new Set<number>();
+        for (const p of this.#written(size / PAGE, spill)) {
             const before = this.#basePage(p);
-            const old = whole(before, this.#scratch);
+            const end = spill.has(p) ? SPILL : WORDS;
+            const old = end === WORDS ? whole(before, this.#scratch) : head(before, this.#scratch);
             const o = p * WORDS;
             // The words that differ, while few enough for a delta.
             let n = 0;
             let i = 0;
-            for (; i < WORDS; i++) {
+            for (; i < end; i++) {
                 if (memory[o + i] === old[i]) continue;
                 if (n === MOST) break;
                 at[n++] = i;
             }
             if (n === 0) continue;
             let page: Page;
-            if (i === WORDS && (before instanceof Uint32Array || before.depth < DEPTH)) {
+            if (i === end && (before instanceof Uint32Array || before.depth < DEPTH)) {
                 const values = new Uint32Array(n);
                 for (let k = 0; k < n; k++) values[k] = memory[o + (at[k] ?? 0)] ?? 0;
                 page = { base: before, at: at.slice(0, n), values, depth: before instanceof Uint32Array ? 1 : before.depth + 1 };
@@ -294,6 +305,30 @@ function whole(page: Page, room: Uint32Array): Uint32Array {
     if (page instanceof Uint32Array) return page;
     write(room, 0, page);
     return room;
+}
+
+/** The first `SPILL` words of `page` in `room`'s first words (the rest of `room` is left as it was). */
+function head(page: Page, room: Uint32Array): Uint32Array {
+    for (let i = 0; i < SPILL; i++) room[i] = wordOf(page, i);
+    return room;
+}
+
+/** Word `i` of `page`. */
+function wordOf(page: Page, i: number): number {
+    for (let p: Page = page; ;) {
+        if (p instanceof Uint32Array) return p[i] ?? 0;
+        // The words of a delta ascend.
+        const { at } = p;
+        let lo = 0;
+        let hi = at.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if ((at[mid] ?? 0) < i) lo = mid + 1;
+            else hi = mid;
+        }
+        if (at[lo] === i) return p.values[lo] ?? 0;
+        p = p.base;
+    }
 }
 
 /** Writes the words of `page` into `into` at `offset`. */
