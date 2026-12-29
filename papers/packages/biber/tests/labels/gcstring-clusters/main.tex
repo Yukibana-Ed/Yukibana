@@ -1,0 +1,6 @@
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\DeclareLabelalphaTemplate{\labelelement{\field[strwidth=3]{labelname}}\labelelement{\field[strwidth=2,strside=right]{title}}}
+\addbibresource{g.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}

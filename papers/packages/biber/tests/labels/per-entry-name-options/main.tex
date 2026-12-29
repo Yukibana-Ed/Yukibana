@@ -1,0 +1,7 @@
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage[backend=biber,style=alphabetic,uniquename=minfull,uniquelist=minyear,maxnames=2,minnames=1,maxalphanames=3]{biblatex}
+\DeclareLabelalphaNameTemplate[short]{\namepart[use=true,pre=true]{prefix}\namepart[strwidth=1]{given}\namepart{family}}
+\DeclareUniquenameTemplate[short]{\namepart[base=true]{family}}
+\addbibresource{p.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}
