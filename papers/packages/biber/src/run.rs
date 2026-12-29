@@ -47,7 +47,7 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
         #[cfg(not(any(feature = "tool", not(target_arch = "wasm32"))))]
         {
             b.error_nodie("Tool mode is not built into this biber (feature 'tool')");
-            return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2, bbl_written: false };
+            return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2, bbl_written: false, bbl_deleted: false };
         }
     }
     if !has("noconf") {
@@ -56,7 +56,7 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
                 Some(bytes) => Some((c.to_string(), bytes)),
                 None => {
                     let msg = format!("ERROR - Cannot find config file '{}'\n", c);
-                    return RunOutput { bbl: Vec::new(), blg: msg, exit: 2, bbl_written: false };
+                    return RunOutput { bbl: Vec::new(), blg: msg, exit: 2, bbl_written: false, bbl_deleted: false };
                 }
             },
             None => ["biber.conf", ".biber.conf"].iter().find_map(|n| files.read(n).map(|b| (n.to_string(), b))),
@@ -65,7 +65,7 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
             let text = String::from_utf8_lossy(&bytes).into_owned();
             if let Err(e) = b.cfg.apply_configfile(&text) {
                 b.error_nodie(&format!("Failed to read biber config file '{}'\n {}", name, e));
-                return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2, bbl_written: false };
+                return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2, bbl_written: false, bbl_deleted: false };
             }
         }
     }
@@ -99,7 +99,7 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
     // bin/biber checks the encodings before it opens the output file
     if b.normalise_utf8().is_err() {
         b.display_end();
-        return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2, bbl_written: false };
+        return RunOutput { bbl: Vec::new(), blg: b.blg, exit: 2, bbl_written: false, bbl_deleted: false };
     }
     let r = if tool {
         b.tool_mode_setup(input.bcf_name);
@@ -131,13 +131,14 @@ pub fn run(input: &RunInput, files: &dyn FileSource, store: Option<&mut ParseSto
             };
             b.display_end();
             let exit = if b.errors > 0 { 2 } else { 0 };
-            RunOutput { bbl: bytes, blg: b.blg, exit, bbl_written: true }
+            RunOutput { bbl: bytes, blg: b.blg, exit, bbl_written: true, bbl_deleted: false }
         }
         Err(_) => {
             // "No data sources defined!" exits 0 without output
             let no_ds = b.errors == 0;
             b.display_end();
-            RunOutput { bbl: Vec::new(), blg: b.blg, exit: if no_ds { 0 } else { 2 }, bbl_written: true }
+            let deleted = b.output_deleted;
+            RunOutput { bbl: Vec::new(), blg: b.blg, exit: if no_ds { 0 } else { 2 }, bbl_written: !deleted, bbl_deleted: deleted }
         }
     }
 }

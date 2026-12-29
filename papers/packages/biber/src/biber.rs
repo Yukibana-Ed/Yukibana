@@ -46,6 +46,9 @@ pub struct RunOutput {
     /// encoding on the command line): it then leaves any old .bbl alone.
     /// Otherwise the .bbl is (re)written, empty after a fatal error.
     pub bbl_written: bool,
+    /// True when biber deletes the output file instead (a malformed
+    /// control file: "Deleted <file>.bbl"); `bbl_written` is then false.
+    pub bbl_deleted: bool,
 }
 
 /// Cache shared between runs (see `session.rs`): parsed .bib files keyed
@@ -60,6 +63,8 @@ pub struct Biber<'a> {
     /// The release pinned by the options (`--texlive-year`,
     /// `--biber-version`), if any: see [`BiberVersion::select`].
     pub pinned: Option<BiberVersion>,
+    /// The output file is to be deleted (a malformed control file).
+    pub output_deleted: bool,
     /// Datafield sets, resolved against the data model (`%DATAFIELD_SETS`).
     pub dfs: HashMap<String, Vec<String>>,
     pub sections: Vec<Section>,
@@ -114,6 +119,7 @@ impl<'a> Biber<'a> {
             dm: DataModel::default(),
             version: BiberVersion::V2_24,
             pinned: None,
+            output_deleted: false,
             dfs: HashMap::default(),
             sections: Vec::new(),
             datalists: Vec::new(),
@@ -252,6 +258,7 @@ impl<'a> Biber<'a> {
             Ok(cf) => cf,
             Err(_) => {
                 let p = self.ctrl_file.clone();
+                self.output_deleted = true;
                 self.error(&format!("{} is malformed, last biblatex run probably failed. Deleted {}", p, p.trim_end_matches(".bcf").to_string() + ".bbl"))?;
                 return Err(Fatal);
             }

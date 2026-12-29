@@ -374,7 +374,11 @@ fn main() -> ExitCode {
     };
     let input = RunInput { bcf_name: &input_name, bcf: &bytes, options: &opts };
     let out = run(&input, &Fs, None);
-    if !out.bbl_written {
+    if out.bbl_deleted {
+        if outfile != "-" {
+            let _ = std::fs::remove_file(&outfile);
+        }
+    } else if !out.bbl_written {
         // biber stopped before it opened the output
     } else if outfile == "-" {
         use std::io::Write;

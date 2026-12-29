@@ -91,3 +91,21 @@ fn years_cases() {
     }
     assert!(failures.is_empty(), "{} cases fail:\n{}", failures.len(), failures.join("\n"));
 }
+
+/// A control file that LaTeX stopped writing part way: biber deletes the
+/// .bbl and says so, in every year.
+#[test]
+fn truncated_control_file_deletes_the_bbl() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/years");
+    let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+    files.insert("refs.bib".into(), std::fs::read(root.join("refs.bib")).expect("refs.bib"));
+    for year in ["2020", "2021", "2022", "2023", "2024", "2025", "2026"] {
+        let bcf = std::fs::read(root.join(if year == "2026" { "2025" } else { year }).join("main.bcf")).expect("bcf");
+        let cut = &bcf[..bcf.len() / 2];
+        let options = [("texlive_year".to_string(), year.to_string())];
+        let out = run(&RunInput { bcf_name: "main.bcf", bcf: cut, options: &options }, &files, None);
+        assert_eq!(out.exit, 2, "{year}");
+        assert!(out.bbl_deleted && !out.bbl_written, "{year}");
+        assert_eq!(warn_lines(&out.blg), vec!["ERROR - main.bcf is malformed, last biblatex run probably failed. Deleted main.bbl".to_string()], "{year}");
+    }
+}
