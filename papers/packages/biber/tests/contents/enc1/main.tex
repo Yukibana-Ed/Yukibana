@@ -1,0 +1,8 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[style=enc,backend=biber]{biblatex}
+\addbibresource{enc.bib}
+\begin{document}
+Texte\autocite[12]{bedier1913}. Puis\autocite{paris1865,meyer1886}. \autocite{gautier,gautier2}. \cite{chroniques}.
+\nocite{*}\printbibliography\end{document}

@@ -1,0 +1,31 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{l.bib}
+\DeclareSourcemap{
+ \maps[datatype=bibtex,overwrite]{
+  \map{\step[fieldsource=publisher, match=\regexp{\-Verlag$}, replace={}]}
+  \map{\step[fieldsource=title, match=\regexp{^(\w)(\w*)}, replace=\regexp{\L$1\U$2}]}
+  \map{\step[fieldsource=journal, fieldtarget=journaltitle]}
+  \map{\step[fieldsource=url, match=\regexp{\Ahttps?://(?:dx\.)?doi\.org/(.+)}, final]
+       \step[fieldset=doi, origfieldval]
+       \step[fieldset=doi, fieldvalue={}, match=\regexp{.*}, replace={}]
+       \step[fieldset=url, null]}
+  \map{\step[fieldsource=howpublished, match=\regexp{\\url\{(.+)\}}, final]
+       \step[fieldset=url, fieldvalue={$1}]}
+  \map{\step[fieldsource=language, match=\regexp{german}, replace={ngerman}]
+       \step[fieldset=langid, origfieldval]}
+  \map{\step[fieldsource=note, match=\regexp{über}i, replace={UEBER}]}
+  \map{\step[fieldsource=abstract, final]\step[entrynull]}
+  \map{\pertype{online}\step[fieldset=urldate, null]\step[fieldsource=timestamp, fieldtarget=addendum]}
+  \map{\step[fieldsource=keywords, match=\regexp{\s*,\s*}, replace={;}]}
+  \map{\step[fieldsource=pages, match=\regexp{(\d+)\s*-+\s*(\d+)}, replace={$1--$2}]}
+  \map[overwrite=false]{\step[fieldsource=author, match=\regexp{\A(\X)}, final]\step[fieldset=shorthand, fieldvalue={$1}]}
+  \map{\step[fieldsource=title, match=\regexp{\p{Lu}{2,}}, final]\step[fieldset=usera, fieldvalue={caps}]}
+  \map{\step[typesource=misc, typetarget=report]}
+  \map{\step[fieldsource=issn, match=\regexp{(?<a>\d{4})-(?<b>\d{4})}, replace={$+{b}-$+{a}}]}
+  \map{\step[fieldset=userb, fieldvalue={\x{263A}}]}
+  \map{\step[fieldsource=entrykey, match=\regexp{\A(l)(\d)}, final]\step[fieldset=userc, fieldvalue={key $2}]}
+ }
+}
+\begin{document}\nocite{*}\printbibliography\end{document}
