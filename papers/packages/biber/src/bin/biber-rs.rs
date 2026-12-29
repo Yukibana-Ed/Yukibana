@@ -374,7 +374,9 @@ fn main() -> ExitCode {
     };
     let input = RunInput { bcf_name: &input_name, bcf: &bytes, options: &opts };
     let out = run(&input, &Fs, None);
-    if outfile == "-" {
+    if !out.bbl_written {
+        // biber stopped before it opened the output
+    } else if outfile == "-" {
         use std::io::Write;
         let _ = std::io::stdout().write_all(&out.bbl);
     } else if let Err(e) = std::fs::write(&outfile, &out.bbl) {

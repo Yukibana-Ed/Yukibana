@@ -42,6 +42,10 @@ pub struct RunOutput {
     pub blg: String,
     /// 0 for success, 2 after errors.
     pub exit: i32,
+    /// False when biber stops before it opens the output file (an unknown
+    /// encoding on the command line): it then leaves any old .bbl alone.
+    /// Otherwise the .bbl is (re)written, empty after a fatal error.
+    pub bbl_written: bool,
 }
 
 /// Cache shared between runs (see `session.rs`): parsed .bib files keyed
@@ -81,6 +85,10 @@ pub struct Biber<'a> {
     pub citekey_aliases_cache: BTreeMap<String, String>,
     pub mapuniqcount: u64,
     pub cur_datasource: String,
+    /// Text::BibTeX errors collected while `extract_entries` runs (biber's
+    /// `local $Text::BibTeX::Error::Handler`): `None` outside it, where
+    /// they would go to STDERR, not the .blg.
+    pub tberrors: Option<Vec<crate::btparse::BtError>>,
     pub parse_store: Option<&'a mut ParseStore>,
     /// Output: per section, the entry templates, aliases and missing keys.
     pub out_entries: HashMap<String, HashMap<String, String>>,
@@ -122,6 +130,7 @@ impl<'a> Biber<'a> {
             citekey_aliases_cache: BTreeMap::new(),
             mapuniqcount: 0,
             cur_datasource: String::new(),
+            tberrors: None,
             parse_store: None,
             out_entries: HashMap::default(),
             out_aliases: HashMap::default(),
@@ -447,6 +456,12 @@ impl<'a> Biber<'a> {
             let p = self.ctrl_file.clone();
             self.warn(&format!("The file '{}' does not contain any citations!", p), None);
         }
+        self.normalise_utf8()
+    }
+
+    /// `normalise_utf8`: spell UTF-8 encodings as `UTF-8`; an unknown input
+    /// or output encoding is an error (fatal unless `--nodieonerror`).
+    pub fn normalise_utf8(&mut self) -> Result<(), Fatal> {
         for opt in ["input_encoding", "output_encoding"] {
             let enc = self.cfg.gets(opt).to_string();
             if enc.to_ascii_lowercase() == "utf8" || enc.to_ascii_lowercase() == "utf-8" {

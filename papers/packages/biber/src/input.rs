@@ -213,6 +213,9 @@ impl Biber<'_> {
         if first_time {
             self.cache_data(filename, &text, &mut tberrors)?;
         }
+        // Name and list splitting while entries are created adds to the
+        // same list, after the parse's errors.
+        let outer = self.tberrors.replace(tberrors);
         let secnum = self.cur_secnum();
         let mut fcache = self.bibcache.remove(filename).unwrap_or_default();
         fcache.counts += 1;
@@ -268,6 +271,7 @@ impl Biber<'_> {
                 }
             }
         }
+        let tberrors = std::mem::replace(&mut self.tberrors, outer).unwrap_or_default();
         for err in tberrors {
             if err.is_fatal() {
                 continue;
@@ -893,19 +897,12 @@ impl Biber<'_> {
 
     /// Errors raised while splitting names and lists go through the
     /// Text::BibTeX error handler, which biber has made local to
-    /// `extract_entries`: they are reported at once there.
+    /// `extract_entries`: there they join the parse's errors, reported once
+    /// the data source is read (so a parse error, which exits, hides
+    /// them). Outside it they would go to STDERR and are dropped.
     fn report_bt_errors(&mut self, errs: btparse::Errors) {
-        for err in errs.list {
-            if err.message.starts_with("overriding existing definition of macro") {
-                continue;
-            }
-            match err.class.severity() {
-                "error" => {
-                    let _ = self.error(&format!("BibTeX subsystem: {}", err.as_string()));
-                }
-                "warning" => self.warn(&format!("BibTeX subsystem: {}", err.as_string()), None),
-                _ => {}
-            }
+        if let Some(list) = self.tberrors.as_mut() {
+            list.extend(errs.list);
         }
     }
 
