@@ -40,9 +40,11 @@ sources; `controlKey` is the .bcf with what biber ignores dropped (repeated
 plain citekeys in a section; nocite taken off a key that a later \cite cites;
 `*`, set members and order numbers kept), so Papers' tex-engine
 (`packages/tex-engine/src/latex.ts`, `#biblatex`) reruns biber between
-incremental passes only when that key or a data source changed. Papers runs
-it only for documents whose .bcf says TeX Live 2026 (`BIBER_YEARS`);
-others build with busytex as before.
+incremental passes only when that key or a data source changed. tex-engine
+gives biber the option `texlive_year`: `LatexSettings.texliveYear`, else
+the year of the installation's own `biblatex.sty` (`\abx@version`), else
+that of the biblatex that wrote the .bcf; every year 2020-2026 is in
+`BIBER_YEARS`, so only an unknown year falls back to busytex.
 
 ## Module map and owner areas
 
@@ -137,9 +139,10 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   `[child='v']`); where biber's Perl would die (a bad date, a missing node)
   the port warns or skips instead. `map_entry_clone` is as broken as
   biber's (the clone keeps the original key).
-* Papers: incremental builds use this biber only for TeX Live 2026 .bcf
-  files with local bibtex data sources (no globs); other years, remote or
-  biblatexml sources fall back to busytex.
+* Papers: incremental builds use this biber for .bcf files of TeX Live
+  2020-2026 with local bibtex data sources (no globs); remote or
+  biblatexml sources fall back to busytex. The browser's TeX Live is one
+  snapshot, so its year is that snapshot's biblatex's.
 * Regex: user patterns (source maps, `no*` options, separators) run on
   fancy-regex after a syntax translation (`regex.rs`). Not supported:
   recursion, code blocks, `\G`, `\K`, branch reset `(?|…)`, case-insensitive
@@ -167,13 +170,23 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   * `rawstring` of extended-format names (only compared with "others");
   * `calculate_interentry` promotes crossref/xref parents in key order;
   * `resolve_xdata` walks entries in key order (affects warning order only).
-* Older releases (2.16–2.21), not modelled: bibtex output of non-ASCII
-  `@STRING` macros before 2.19 (Perl wrote the UTF-8 bytes undecoded);
-  2.16 logs each warning as it happens (the port logs them at the end, as
-  2.17+ do); 2.16 counts crossrefs to missing entries towards
-  `mincrossrefs`; name checks follow 2.24 in every release (2.24 skips a
-  name without a family part and warns on consecutive commas where older
-  releases stop with an error). Before 2.24 `resolve_xdata`
+* Older releases (2.16–2.21), modelled: Text::BibTeX 0.x's messages
+  name biber's temporary UTF-8 copy of the .bib, written here as
+  `/tmp/biber_tmp_XXXX/<md5 of the name>_0.utf8` (biber's directory part and
+  process id are random), names and lists are split without a location,
+  `@string` values report undefined macros twice, and the decoded buffer
+  has the old layout (a second-pass error has its line numbers);
+  `labeltitle` name lists are compared by reference for extratitle,
+  extratitleyear and work uniqueness; greedy range patterns and
+  `rangelen`'s zero-digit filling; the old name checks; sections without
+  entries get no `\refsection` block. Not modelled: bibtex output of
+  non-ASCII `@STRING` macros before 2.19 (Perl wrote the UTF-8 bytes
+  undecoded); 2.16 logs each warning as it happens (the port logs them at
+  the end, as 2.17+ do); 2.16 counts crossrefs to missing entries towards
+  `mincrossrefs`; Text::BibTeX 0.x's parser (a PCCTS grammar: other
+  syntax error messages and recovery, `@` inside an entry lexed as a name,
+  no "invalid token" warning for control characters;
+  `tests/diagnostics/years/gaps.txt`); the order of warnings. Before 2.24 `resolve_xdata`
   walks entries in Perl hash order, and a fatal circular XDATA error stops
   it part way, so which XDATA warnings precede the error changes from run
   to run (biber 2.21 run three times on its `xdata` test logs 13, 13 and 23
@@ -189,10 +202,11 @@ the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
   installation's differs. Lax `utf8` input that Perl accepts but a Rust
   string cannot hold (surrogates, code points beyond U+10FFFF) is read as
   NUL bytes, which btparse replaces as it does the bytes Perl writes.
-  Not modelled: UTF-16/UTF-32 input encodings (unknown encoding); the
-  messages of the older Text::BibTeX 0.x in biber 2.16–2.21 (their parse
-  errors name biber's temporary file and differ in wording and recovery,
-  e.g. "substring 2, warning: empty substring"); after an error with
+  The same cases run by each older year's biber are
+  `tests/diagnostics/years/<year>` (compared sorted, with `<TMP>` for the
+  temporary copy and `<perl-source>` for Perl locations): 163 of 168 match
+  per year. Not modelled: UTF-16/UTF-32 input encodings (unknown encoding);
+  biber 2.16-2.21 dying on an unknown output encoding (exit 255 or 25); after an error with
   `--nodieonerror`, btparse's recovery is the published source's.
   `ffi` does not expose `RunOutput::bbl_written` (an unknown encoding
   stops biber before it opens the output).
