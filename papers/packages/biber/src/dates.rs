@@ -149,6 +149,7 @@ fn parse_date(s: Option<&str>, julian: Option<(i64, u32, u32)>) -> Option<Option
     }
     Some(Some(d))
 }
+/// Days since 1970-01-01 of a proleptic Gregorian date.
 
 fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
@@ -157,7 +158,7 @@ fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let mp = (m as i64 + 9) % 12;
     let doy = (153 * mp + 2) / 5 + d as i64 - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146097 + doe
+    era * 146097 + doe - 719_468
 }
 
 /// Proleptic Gregorian date to the Julian calendar date of the same day.
@@ -421,7 +422,8 @@ mod tests {
         assert_eq!(r.unspec.as_deref(), Some("yearindecade"));
         let r = parse_date_range("2004-13", None);
         assert!(r.start.is_none());
-        let r = parse_date_range("../2004", None);
-        assert!(r.dateunknown);
+        // ".." is an open start, which biber does not flag as unknown
+        assert!(!parse_date_range("../2004", None).dateunknown);
+        assert!(parse_date_range("/2004", None).dateunknown);
     }
 }

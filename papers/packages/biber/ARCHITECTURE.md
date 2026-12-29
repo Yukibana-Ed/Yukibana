@@ -1,0 +1,117 @@
+# biber-rs architecture
+
+A port of biber 2.24 (the biblatex backend) to Rust. The goal is a `.bbl`
+byte-identical to biber's, the same WARN/ERROR lines and the same exit
+status, fast enough to rerun while typing, natively and as
+`wasm32-unknown-unknown` next to Papers' incremental pdfTeX.
+
+The code follows biber's own structure: each Rust function names the Perl
+sub it ports (`process_labelname`, `_genlabel`, `inherit_from`, …) so a
+mismatch can be traced to the Perl source in
+`/opt/biber/2026/par-cache/inc/lib/Biber*` line by line.
+
+## Data flow
+
+```
+.bcf bytes ──bcf::parse──▶ ControlFile ──Config::apply_bcf──▶ Config, DataModel, Sections, DataLists
+                                                                     │
+FileSource (fs, or a map of files in wasm) ──input::parse_bib (btparse)──▶ ParsedBib (cached by Session)
+                                                                     │
+Biber::prepare, per section:                                         ▼
+  fetch_data → process_citekey_aliases → instantiate_dynamic (sets, related clones)
+  → resolve_alias_refs → resolve_xdata → cite_setmembers → preprocess_sets
+  → calculate_interentry → process_interentry (crossref) → validate_datamodel
+  → postprocess_sets → process_entries_static (labelname/date/title, presort)
+  → process_lists (namedis, uniqueness loop, visible names, hashes, labelalpha,
+    extra*, filters, sortinfo, sort) → create_output_section
+                                                                     │
+bbl::bbl_text ──run::encode_output (NFC, output encoding, perlqq)──▶ RunOutput { bbl, blg, exit }
+```
+
+`run::run` is the whole pipeline; `bin/biber-rs.rs` is biber's command line
+over it; `session::Session` keeps parsed `.bib` files between runs (keyed
+by content hash and the options the parse reads), and `ffi` exposes a
+session through a small C ABI for wasm.
+
+## Module map and owner areas
+
+Each area lists the modules a worker owns and the dev cases that currently
+fail in it (see `/mnt/project-files/biber-rewrite/status.md` for the live
+list).
+
+| Area | Modules | What it covers |
+|---|---|---|
+| **control** | `bcf.rs`, `config.rs`, `version.rs`, `run.rs`, `bin/biber-rs.rs` | .bcf parsing, option scopes, command line, config files (`--configfile`, `biber.conf`: not ported), version table |
+| **datamodel** | `datamodel.rs` | data model, constraints and `--validate-datamodel` (not ported), ISBN (not ported) |
+| **input-bibtex** | `btparse/`, `input.rs`, `recode.rs`, `encoding.rs` | libbtparse port, macros, source maps, field handlers, names (`parsename`, `parsename_x`), dates (`dates.rs`), LaTeX decoding, input encodings |
+| **input-biblatexml** | (new `input_bltxml.rs`) | `.bltxml` data sources: not ported |
+| **sections** | `biber.rs`, `section.rs` | sections, citekeys, aliases, dependents, sets, dynamic sets |
+| **crossref/xdata/related** | `inherit.rs` | `calculate_interentry`, `inherit_from`, `resolve_xdata`, `relclone`, `merge_entry_options` |
+| **names/uniqueness** | `process.rs` (namedis, uniquename, uniquelist, visible names, hashes) | `un=`, `ul=`, name hashes, `uniqueprimaryauthor`, `uniquework` |
+| **labels** | `labelalpha.rs`, `process.rs` (extra* fields) | `_genlabel`, label templates, v/l disambiguation caches, `extraalpha`, `extradate`, `extraname`, `extratitle` |
+| **sorting** | `sort.rs`, `collate/`, `locales.rs` | sort templates, `_namestring`/`_liststring`, Unicode::Collate port with locale tailorings, sortinit; `translit` (Lingua::Translit: not ported) |
+| **output** | `bbl.rs`, `recode.rs` (encode) | `.bbl` writer, `output_safechars`, other formats (`--output-format=bibtex/dot/biblatexml`, tool mode: not ported) |
+| **incremental/perf/wasm** | `session.rs`, `ffi.rs`, `fxhash.rs`, `regex.rs` | caching more than the parse, wasm size and speed |
+
+Cross-area changes are fine; keep each commit to one area where possible
+and rerun the whole comparison before pushing.
+
+## Running the comparison
+
+```
+scripts/dev-compare.sh [case-regex]     # builds, then biber's tests and the generated documents
+KEEP=1 /home/user/biber-dev/compare.sh "$PWD/target/release/biber-rs" '^labelalpha'   # keep outputs to diff
+SET=gen YEAR=2023 /home/user/biber-dev/compare.sh "$PWD/target/release/biber-rs"      # another year's oracle
+BIBER_RS_SORTDEBUG=1 target/release/biber-rs main.bcf    # print each entry's sort object (compare with biber --debug)
+BIBER_RS_TIMING=1 target/release/biber-rs main.bcf       # per-phase times
+```
+
+The candidate command must be an absolute path (the harness runs it in a
+scratch copy of each case). Expected outputs are biber 2.24's own
+(`/home/user/biber-dev/expected`); WARN/ERROR lines are compared as a
+sorted multiset. Never read `/root/biber-hidden/`: it is the held-out set.
+
+Other checks:
+
+```
+cargo test --release                                   # unit tests (collation against Perl, recode, dates)
+cargo run --release --example session_bench -- DIR 5   # cold vs warm Session; asserts warm == cold
+cargo build --release --lib --target wasm32-unknown-unknown
+node scripts/wasm-smoke.mjs target/wasm32-unknown-unknown/release/biber.wasm DIR EXPECTED.bbl
+/home/user/biber-dev/perf/time.sh "$PWD/target/release/biber-rs" 5
+```
+
+## Versions
+
+TeX Live years pair biber and biblatex as: 2020 2.16/3.16 (bcf 3.7), 2021
+2.17/3.17 (3.8), 2022 and 2023 2.19/3.19 (3.10), 2024 2.20/3.20 (3.11), 2025
+2.21/3.21 (3.11), 2026 2.24/3.23 (3.11). `version::BiberVersion` is the one
+place a behaviour difference may be switched on: it is chosen from the
+.bcf's version (`BiberVersion::from_bcf`) or the `--biber-version` option,
+and code asks `self.version` (`if self.version < BiberVersion::V2_20 {…}`)
+rather than testing years. Only 2.24 behaviour is implemented so far; the
+`years` set of the harness (`SET=years YEAR=…`) holds each year's own
+tests and oracle.
+
+## Known gaps and deliberate differences
+
+* Not ported: biblatexml input and output, tool mode and `--output-format`
+  other than bbl, config files, `--validate-datamodel`, ISBN
+  normalisation/validation, Lingua::Translit (`translit` sort option),
+  remote data sources, `--output-directory`.
+* Regex: user patterns (source maps, `no*` options, separators) run on
+  fancy-regex after a syntax translation (`regex.rs`). Not supported:
+  recursion, code blocks, `\G`, `\K`. Flags follow biber exactly: source
+  map matches are `qr//` (only `/i`), `noinit`/`nolabel`/`nosort`/
+  `nonamestring` take `/xms`, `nolabelwidthcount` none.
+* Collation: Unicode::Collate 1.31 with biber's tailorings, checked against
+  Perl; `hangul_terminator` and `ignore_level2` are not supported.
+* Perl hash order: biber's output depends on hash order in a few places;
+  the port picks one fixed order and says so where it does:
+  * the order warnings are logged in (the harness compares them sorted);
+  * `rawstring` of extended-format names (only compared with "others");
+  * labelalpha "v" cache: the first string to reach a unique prefix wins;
+  * `calculate_interentry` promotes crossref/xref parents in key order;
+  * `resolve_xdata` walks entries in key order (affects warning order only).
+* Logs: `.blg` INFO lines are not biber's (timestamps, paths); only
+  WARN/ERROR lines are meant to match.
