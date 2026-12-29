@@ -185,7 +185,8 @@ pub fn is_word(c: char) -> bool {
     if c.is_ascii() {
         return c.is_ascii_alphanumeric() || c == '_';
     }
-    c.is_alphanumeric() || is_mark(c) || get_general_category(c) == GeneralCategory::ConnectorPunctuation
+    // \w is Alphabetic, Nd, marks, Pc and the joiners: not No (`¹`, `½`)
+    c.is_alphabetic() || is_digit(c) || is_mark(c) || get_general_category(c) == GeneralCategory::ConnectorPunctuation || c == '\u{200c}' || c == '\u{200d}'
 }
 
 /// Perl \s (Unicode whitespace).
