@@ -36,6 +36,8 @@ export class Session {
     #run: Run | null = null;
     /** How many of the current run's snapshots are in `#kept`. */
     #taken = 0;
+    /** `held`, while `#kept` holds the same snapshots; null once that changed. */
+    #held: number | null = null;
 
     constructor(options: SessionOptions) {
         this.machine = new Machine(options.module, { verify: options.verify ?? false });
@@ -53,7 +55,8 @@ export class Session {
 
     /** Bytes the kept snapshots hold. */
     get held(): number {
-        return heldBytes([...this.#kept.keys()].map(s => s.memory));
+        this.#held ??= heldBytes([...this.#kept.keys()].map(s => s.memory));
+        return this.#held;
     }
 
     /** How many snapshots are kept. */
@@ -96,26 +99,47 @@ export class Session {
     #collect(): void {
         const run = this.#run;
         if (run === null) return;
+        if (run.snapshots.length === this.#taken) return;
         for (const s of run.snapshots.slice(this.#taken)) this.#kept.set(s, true);
         this.#taken = run.snapshots.length;
+        this.#held = null;
     }
 
-    /** Drops snapshots until the rest is within the budget: first those that do not fit the current project, oldest
-     *  run first; then, of those that fit, every second one in job order. `keep` is never dropped. */
+    /** Drops snapshots until the rest is within the budget: first those that do not fit the current project; then, of
+     *  those that fit, the one with its neighbours in job order nearest each other, again and again, so that the rest
+     *  are about evenly spread over the job and an edit anywhere has one about as near before it. The first snapshot of
+     *  the job, the last, and `keep` are never dropped. */
     #prune(keep: Snapshot | null): void {
         if (this.held <= this.#budget) return;
         for (const [s, fits] of this.#kept) {
             if (fits || s === keep) continue;
             this.#kept.delete(s);
+            this.#held = null;
         }
         while (this.held > this.#budget) {
-            const order = [...this.#kept.keys()].filter(s => s !== keep).toSorted((a, b) => a.cpu - b.cpu);
-            if (order.length === 0) return;
-            // The first snapshots of a job are the ones every edit can use: thinning starts from the far end.
-            for (let i = order.length - 1; i >= 0; i -= 2) {
-                const s = order[i];
-                if (s !== undefined) this.#kept.delete(s);
+            const order = [...this.#kept.keys()].toSorted((a, b) => a.cpu - b.cpu);
+            // As many as the budget is exceeded by, in proportion (the snapshots hold about as much each), at least one.
+            const drop = Math.max(1, Math.ceil(order.length * (1 - this.#budget / this.held)));
+            let dropped = 0;
+            while (dropped < drop) {
+                let at = -1;
+                let gap = Infinity;
+                for (let i = 1; i < order.length - 1; i++) {
+                    const s = order[i];
+                    const g = (order[i + 1]?.cpu ?? 0) - (order[i - 1]?.cpu ?? 0);
+                    if (s !== keep && g < gap) {
+                        gap = g;
+                        at = i;
+                    }
+                }
+                const s = order[at];
+                if (s === undefined) break;
+                this.#kept.delete(s);
+                order.splice(at, 1);
+                dropped++;
             }
+            this.#held = null;
+            if (dropped === 0) return;
         }
     }
 }

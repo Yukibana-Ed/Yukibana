@@ -222,6 +222,8 @@ export class Run {
         this.#until = limits.untilPage ?? Infinity;
         this.#deadline = limits.deadline ?? Infinity;
         this.#stop = this.pages.some(([page]) => page >= this.#until);
+        // The page is out already: where the run stands (a snapshot, as at every pause) is where it is held.
+        if (this.#stop && this.last !== null) return 'held';
         const machine = this.machine;
         try {
             for (let first = true; ; first = false) {
