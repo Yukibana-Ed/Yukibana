@@ -41,6 +41,17 @@ pub enum Decoded {
     Text(String),
 }
 
+/// The form of the temporary copy Text::BibTeX 0.x parses, or `None` for
+/// 2.24, which parses the file itself.
+fn tmp_copy(version: crate::version::BiberVersion) -> Option<btparse::TmpCopy> {
+    let b = version.behaviour();
+    match (b.text_bibtex_0x, b.tmp_copy_nfd) {
+        (false, _) => None,
+        (true, false) => Some(btparse::TmpCopy::Nfc),
+        (true, true) => Some(btparse::TmpCopy::Nfd),
+    }
+}
+
 /// `preprocess_file` + `parse_decode` + the second parse. `buf` is the
 /// decoded file text; `verbs` the verbatim fields; `months` whether to add
 /// biber's numeric month macros after the first pass.
@@ -60,7 +71,7 @@ pub fn parse_bib(buf: &str, filename: &str, verbs: &[String], decodeset: &str, m
     } else {
         filename
     };
-    let (first, mut errs1) = btparse::parse_file_as(&b, filename, macros, version.behaviour().text_bibtex_0x);
+    let (first, mut errs1) = btparse::parse_file_as(&b, filename, macros, tmp_copy(version));
     let mut lbuf = String::with_capacity(b.len() + 64);
     let mut curline: i64 = 1;
     fn at_line(lbuf: &mut String, curline: &mut i64, l: i64) {

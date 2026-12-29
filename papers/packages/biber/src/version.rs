@@ -306,6 +306,13 @@ pub struct Behaviour {
     /// part is kept. 2.24 counts only top-level commas, warns on `, ,` and
     /// skips an entry with a name lacking a family part.
     pub legacy_name_checks: bool,
+    /// The temporary UTF-8 copy of 2.21 is written without NFC
+    /// (`slurp_switchw`), so Text::BibTeX 0.x sees the decomposed text:
+    /// junk at top level counts the NFD bytes, and a message quoting the
+    /// file (an undefined macro, a syntax error's token) shows the NFD
+    /// bytes. 2.16 to 2.20 write the copy in NFC. Meaningful only with
+    /// [`Behaviour::text_bibtex_0x`].
+    pub tmp_copy_nfd: bool,
 }
 
 /// Entries a datalist gets back after its filters.
@@ -371,6 +378,7 @@ pub const V2_24: Behaviour = Behaviour {
     text_bibtex_0x: false,
     bbl_sections_need_entries: false,
     legacy_name_checks: false,
+    tmp_copy_nfd: false,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -396,6 +404,7 @@ pub const V2_21: Behaviour = Behaviour {
     text_bibtex_0x: true,
     bbl_sections_need_entries: true,
     legacy_name_checks: true,
+    tmp_copy_nfd: true,
     ..V2_24
 };
 
@@ -407,6 +416,7 @@ pub const V2_20: Behaviour = Behaviour {
     seen_counts_all_keys: true,
     dynamic_set_member_order: false,
     work_uniqueness_skips_clones: false,
+    tmp_copy_nfd: false,
     ..V2_21
 };
 

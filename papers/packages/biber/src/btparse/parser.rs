@@ -3,7 +3,7 @@
 
 use crate::fxhash::HashMap;
 
-use super::{BtEntry, BtError, ErrClass, Errors, MetaType};
+use super::{BtEntry, BtError, ErrClass, Errors, MetaType, TmpCopy};
 use crate::unicode::{bt_casefold, bt_lowercase};
 
 const MAX_BAD_TEXT: usize = 200;
@@ -219,11 +219,15 @@ struct Parser<'a> {
     entries: i64,
     attempts: i64,
     errs: Errors,
+    /// Text::BibTeX 0.x reading a temporary copy in this form: junk counts
+    /// its bytes, not characters.
+    copy: Option<TmpCopy>,
 }
 
 impl<'a> Parser<'a> {
-    fn new(buf: &'a [u8], filename: &str) -> Self {
+    fn new(buf: &'a [u8], filename: &str, copy: Option<TmpCopy>) -> Self {
         Parser {
+            copy,
             buf,
             pos: 0,
             filename: filename.to_string(),
@@ -570,14 +574,22 @@ impl<'a> Parser<'a> {
                     if c == b'%' as i32 && self.skip_comment() {
                         continue;
                     }
+                    let start = self.pos;
+                    let mut chars = 0;
                     loop {
                         let c = self.cur();
                         if c < 0 || isin(b"@\n \r\t", c) {
                             break;
                         }
                         self.take_char(false);
-                        self.junk_count += 1;
+                        chars += 1;
                     }
+                    // Text::BibTeX 0.x counts bytes of its copy.
+                    self.junk_count += match self.copy {
+                        None => chars,
+                        Some(TmpCopy::Nfd) => (self.pos - start) as i64,
+                        Some(TmpCopy::Nfc) => crate::unicode::nfc(&String::from_utf8_lossy(&self.buf[start..self.pos])).len() as i64,
+                    };
                 }
             }
         }
@@ -1064,13 +1076,31 @@ fn postprocess_value(macros: &Macros, errs: &mut Errors, filename: &str, values:
 ///
 /// `filename` is used in messages. The buffer must be valid UTF-8.
 pub fn parse_file(input: &str, filename: &str, macros: &mut Macros) -> (Vec<BtEntry>, Errors) {
-    parse_file_as(input, filename, macros, false)
+    parse_file_as(input, filename, macros, None)
 }
 
 /// [`parse_file`], as the Text::BibTeX 0.x of biber before 2.24 when
-/// `legacy`: it reports each undefined macro in an `@string` value twice.
-pub fn parse_file_as(input: &str, filename: &str, macros: &mut Macros, legacy: bool) -> (Vec<BtEntry>, Errors) {
-    let mut p = Parser::new(input.as_bytes(), filename);
+/// `legacy` names the form of its temporary copy: it reports each undefined
+/// macro in an `@string` value twice, counts junk in bytes of the copy, and
+/// its messages show the copy's UTF-8 bytes read as Latin-1 (biber decodes
+/// them once more), e.g. `undefined macro "Ã¼nd"` for `ünd` in NFC.
+pub fn parse_file_as(input: &str, filename: &str, macros: &mut Macros, legacy: Option<TmpCopy>) -> (Vec<BtEntry>, Errors) {
+    let (out, mut errs) = parse_file_inner(input, filename, macros, legacy);
+    if let Some(form) = legacy {
+        for e in &mut errs.list {
+            if !e.message.is_ascii() {
+                let bytes = if form == TmpCopy::Nfc { crate::unicode::nfc(&e.message) } else { crate::unicode::nfd(&e.message) };
+                e.message = bytes.bytes().map(char::from).collect();
+            }
+        }
+    }
+    (out, errs)
+}
+
+fn parse_file_inner(input: &str, filename: &str, macros: &mut Macros, legacy: Option<TmpCopy>) -> (Vec<BtEntry>, Errors) {
+    let legacy_copy = legacy;
+    let legacy = legacy.is_some();
+    let mut p = Parser::new(input.as_bytes(), filename, legacy_copy);
     let mut out = Vec::new();
     while let Some((ast, status)) = p.parse_entry() {
         let mut errs = std::mem::take(&mut p.errs);

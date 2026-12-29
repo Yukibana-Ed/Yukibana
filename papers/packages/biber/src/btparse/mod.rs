@@ -12,6 +12,17 @@ mod parser;
 pub use names::{format_name_part, split_list, split_name, NamePart, SplitName};
 pub use parser::{parse_file, parse_file_as, Macros};
 
+/// The normalisation form of the temporary UTF-8 copy that Text::BibTeX 0.x
+/// (biber before 2.24) parses: it decides how junk is counted and how text
+/// quoted in a message reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TmpCopy {
+    /// Written in NFC (2.16 to 2.20).
+    Nfc,
+    /// Written as given, that is NFD (2.21).
+    Nfd,
+}
+
 /// The error classes of btparse (`bt_errclass`), in the same order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ErrClass {
