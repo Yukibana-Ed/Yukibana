@@ -4,6 +4,7 @@
 #                             paths/<xxx>.json (files by path, with a file database for what the store has)
 #   pdftex/<build>/<file>     our pdfTeX's modules (packages/pdftex-wasm), brotli-compressed, and
 #   pdftex/<build>/<snapshot>/pdflatex.fmt   the LaTeX format that build dumps from the snapshot's installation
+#   biber/<version>/biber.wasm   biber (packages/biber), built here from source with its pinned Rust, brotli-compressed
 #   typst/<v>/, tinymist/<v>/, typst-fonts/<v>/   the Typst compiler (typst.ts), tinymist's web build and Typst's
 #                             default fonts, brotli-compressed (apps/content/src/lib/typst-assets.ts pins the versions)
 # Typst Universe packages need no upload: the Worker reads them through into typst-packages/ on first use.
@@ -34,6 +35,10 @@ on:
         default: true
       pdftex:
         description: Upload our pdfTeX's modules, with the LaTeX format they dump from the deployed snapshot
+        type: boolean
+        default: true
+      biber:
+        description: Build biber's module from packages/biber and upload it, unless its version is there already
         type: boolean
         default: true
       luatex:
@@ -147,6 +152,24 @@ jobs:
           # What is there stays (--ignore-existing): a build's modules never change, and a format that pages already
           # run with is not replaced by another dump of the same build and snapshot.
           rclone copy "$RUNNER_TEMP/pdftex-br" "r2:yukibana-papers-assets" --ignore-existing --no-update-modtime \
+            --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
+            --transfers 8 --stats-one-line --stats 30s
+
+      - name: Install Rust
+        if: inputs.biber
+        working-directory: papers/packages/biber
+        run: rustup toolchain install && cargo --version
+
+      # Built from the sources at this commit, as Papers' CI builds and tests it (papers-ci.yml, biber); a version that is
+      # there already is not replaced (--ignore-existing): a change to biber is a new version in packages/biber.
+      - name: Upload biber
+        if: inputs.biber
+        run: |
+          (cd packages/biber && cargo build --locked --release --lib --target wasm32-unknown-unknown)
+          wasm=packages/biber/target/wasm32-unknown-unknown/release/biber.wasm
+          node packages/biber/scripts/wasm-smoke.mjs "$wasm" packages/biber/tests/fixtures/repeat packages/biber/tests/fixtures/repeat/main.bbl
+          node apps/content/scripts/biber.ts stage "$RUNNER_TEMP/biber-br" "$wasm"
+          rclone copy "$RUNNER_TEMP/biber-br" "r2:yukibana-papers-assets" --ignore-existing --no-update-modtime \
             --header-upload "Content-Encoding: br" --header-upload "Cache-Control: public, max-age=31536000, immutable" \
             --transfers 8 --stats-one-line --stats 30s
 
