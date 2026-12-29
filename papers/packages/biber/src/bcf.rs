@@ -443,7 +443,7 @@ pub fn parse(text: &str) -> Result<ControlFile, String> {
 
     let vlist = |outer: &str, inner: &str| -> Option<Vec<String>> {
         let o = kid(root, outer)?;
-        let v: Vec<String> = kids(o, inner).map(|n| kid(n, "value").map(text_of).unwrap_or_default()).collect();
+        let v: Vec<String> = kids(o, inner).map(|n| n.attribute("value").map(str::to_string).or_else(|| kid(n, "value").map(text_of)).unwrap_or_default()).collect();
         if v.is_empty() { None } else { Some(v) }
     };
     cf.noinit = vlist("noinits", "noinit");
@@ -451,7 +451,12 @@ pub fn parse(text: &str) -> Result<ControlFile, String> {
     cf.nolabelwidthcount = vlist("nolabelwidthcounts", "nolabelwidthcount");
     let fvlist = |outer: &str, inner: &str| -> Option<Vec<(String, String)>> {
         let o = kid(root, outer)?;
-        let v: Vec<(String, String)> = kids(o, inner).map(|n| (kid(n, "field").map(text_of).unwrap_or_default(), kid(n, "value").map(text_of).unwrap_or_default())).collect();
+        let v: Vec<(String, String)> = kids(o, inner)
+            .map(|n| {
+                let get = |k: &str| n.attribute(k).map(str::to_string).or_else(|| kid(n, k).map(text_of)).unwrap_or_default();
+                (get("field"), get("value"))
+            })
+            .collect();
         if v.is_empty() { None } else { Some(v) }
     };
     cf.nosort = fvlist("nosorts", "nosort");

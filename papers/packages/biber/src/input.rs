@@ -1478,12 +1478,13 @@ fn subst_captures(s: &str, imatches: &[Option<String>], qm: bool) -> String {
     out
 }
 
-/// `imatch`: (neg)match with /xms; returns ($&, captures...) or empty.
+/// `imatch`: (neg)match; returns ($&, captures...) or empty. The pattern is
+/// compiled as biber's `qr//` (only /i), whose flags the outer `/xms` cannot change.
 fn imatch(value: &str, re: &str, neg: bool, ci: bool) -> Vec<Option<String>> {
     if re.is_empty() {
         return Vec::new();
     }
-    let Ok(r) = PerlRegex::xms(re, ci) else { return Vec::new() };
+    let Ok(r) = PerlRegex::with_flags(re, ci) else { return Vec::new() };
     let caps = r.captures(value);
     if neg {
         if caps.is_none() { vec![Some(String::new())] } else { Vec::new() }
@@ -1497,7 +1498,7 @@ fn ireplace(b: &mut Biber, value: &str, m: &str, r: &str, ci: bool) -> String {
     if m.is_empty() {
         return value.to_string();
     }
-    let Ok(re) = PerlRegex::xms(m, ci) else {
+    let Ok(re) = PerlRegex::with_flags(m, ci) else {
         return value.to_string();
     };
     let _ = b;

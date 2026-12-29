@@ -212,3 +212,9 @@ pub fn digit_value(c: char) -> Option<u32> {
     let u = c as u32;
     ND_ZEROS.iter().find(|z| u >= **z && u < **z + 10).map(|z| u - z)
 }
+
+/// The Unicode `Dash` property (`\p{Dash}`): dash punctuation plus the
+/// few math and super/subscript dashes outside it.
+pub fn is_dash(c: char) -> bool {
+    is_dash_punct(c) || matches!(c, '\u{2053}' | '\u{207B}' | '\u{208B}' | '\u{2212}')
+}

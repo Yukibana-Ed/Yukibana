@@ -228,6 +228,9 @@ impl Biber<'_> {
                 }
             }
             let ss = sortobj.join(",");
+            if std::env::var_os("BIBER_RS_SORTDEBUG").is_some() {
+                eprintln!("sortobj {} -> {:?}", key, sortobj);
+            }
             if truthy(&ss) || szero {
                 let pre = self.cfg.blx_str(Some(&secnum), "presort", Some(be.entrytype()), Some(&key));
                 let mut rest = ss.as_str();

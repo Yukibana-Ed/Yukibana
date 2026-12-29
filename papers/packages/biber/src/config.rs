@@ -487,12 +487,18 @@ impl Config {
 
     /// Compile the regex options (`preprocess_options`).
     pub fn preprocess_options(&mut self) -> Result<(), String> {
-        let c = |v: &Vec<String>| -> Result<Vec<Rc<PerlRegex>>, String> { v.iter().map(|r| PerlRegex::new(r).map(Rc::new)).collect() };
-        self.noinit_re = c(&self.noinit)?;
-        self.nolabel_re = c(&self.nolabel)?;
-        self.nolabelwidthcount_re = c(&self.nolabelwidthcount)?;
-        self.nosort_re = self.nosort.iter().map(|(n, r)| PerlRegex::new(r).map(|re| NamedRegex { name: n.clone(), re: Rc::new(re) })).collect::<Result<_, _>>()?;
-        self.nonamestring_re = self.nonamestring.iter().map(|(n, r)| PerlRegex::new(r).map(|re| NamedRegex { name: n.clone(), re: Rc::new(re) })).collect::<Result<_, _>>()?;
+        // noinit, nolabel, nosort and nonamestring patterns are interpolated
+        // as strings into `s/$re//gxms`, so they take /xms; nolabelwidthcount
+        // goes through `qr//` first, so it takes no flags.
+        let xms = |v: &Vec<String>| -> Result<Vec<Rc<PerlRegex>>, String> { v.iter().map(|r| PerlRegex::xms(r, false).map(Rc::new)).collect() };
+        let named = |v: &Vec<(String, String)>| -> Result<Vec<NamedRegex>, String> {
+            v.iter().map(|(n, r)| PerlRegex::xms(r, false).map(|re| NamedRegex { name: n.clone(), re: Rc::new(re) })).collect()
+        };
+        self.noinit_re = xms(&self.noinit)?;
+        self.nolabel_re = xms(&self.nolabel)?;
+        self.nolabelwidthcount_re = self.nolabelwidthcount.iter().map(|r| PerlRegex::new(r).map(Rc::new)).collect::<Result<_, _>>()?;
+        self.nosort_re = named(&self.nosort)?;
+        self.nonamestring_re = named(&self.nonamestring)?;
         Ok(())
     }
 

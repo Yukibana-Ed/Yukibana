@@ -201,6 +201,19 @@ impl PerlRegex {
         out
     }
 
+    /// Every match as (character offset of its start, matched text), the
+    /// `$-[0]` positions of a `while (/re/g)` loop.
+    pub fn find_iter_chars(&self, s: &str) -> Vec<(usize, String)> {
+        let mut v = Vec::new();
+        let mut pos = 0;
+        while pos <= s.len() {
+            let Ok(Some(m)) = self.re.find_from_pos(s, pos) else { break };
+            v.push((s[..m.start()].chars().count(), m.as_str().to_string()));
+            pos = if m.end() > m.start() { m.end() } else { m.end() + s[m.end()..].chars().next().map_or(1, char::len_utf8) };
+        }
+        v
+    }
+
     /// Delete all matches (`s/re//g`).
     pub fn delete_all(&self, s: &str) -> String {
         self.replace_all_with(s, |_| String::new())

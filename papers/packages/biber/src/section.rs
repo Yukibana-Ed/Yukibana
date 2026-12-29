@@ -39,8 +39,8 @@ pub struct Section {
     pub set_cp: Vec<(String, Vec<String>)>,
     pub datasources: Option<Vec<DataSourceDef>>,
     /// labelalpha substring caches (`labelcache_v`, `labelcache_l`).
-    pub labelcache_v: HashMap<String, HashMap<String, String>>,
-    pub labelcache_l: HashMap<String, HashMap<String, Vec<String>>>,
+    pub labelcache_v: HashMap<String, std::rc::Rc<crate::labelalpha::VCache>>,
+    pub labelcache_l: HashMap<String, std::rc::Rc<crate::labelalpha::LCache>>,
 }
 
 impl Section {
