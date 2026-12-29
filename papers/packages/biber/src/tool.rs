@@ -172,9 +172,3 @@ fn normalise_encodings(b: &mut Biber) {
     }
 }
 
-impl Biber<'_> {
-    /// DOT output: not ported yet.
-    pub fn dot_text(&mut self) -> String {
-        String::new()
-    }
-}

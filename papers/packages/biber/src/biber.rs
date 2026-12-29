@@ -102,6 +102,8 @@ pub struct Biber<'a> {
     pub rstrings: HashMap<String, String>,
     /// biblatexml driver's `$orig_key_order`: keys read per file.
     pub bltxml_key_order: HashMap<String, Vec<String>>,
+    /// What DOT output draws (`set_graph`), kept only for `--output-format=dot`.
+    pub graph: crate::out_dot::Graph,
 }
 
 impl<'a> Biber<'a> {
@@ -141,6 +143,7 @@ impl<'a> Biber<'a> {
             comments: Vec::new(),
             rstrings: HashMap::default(),
             bltxml_key_order: HashMap::default(),
+            graph: Default::default(),
         }
     }
 
@@ -828,6 +831,9 @@ impl<'a> Biber<'a> {
                 self.cfg.set_keyorder(&secnum, &dset, mo);
             }
             for m in &members {
+                if self.cfg.gets("output_format") == "dot" {
+                    self.graph.set(&dset, m);
+                }
                 self.relclone(m);
             }
         }
@@ -876,6 +882,9 @@ impl<'a> Biber<'a> {
             }
             for m in &real {
                 self.section_mut().add_citekeys(std::slice::from_ref(m));
+                if self.cfg.gets("output_format") == "dot" {
+                    self.graph.set(&k, m);
+                }
             }
             self.set_inherit_from(&k, &real[0]);
             if self.section().bibentry(&k).is_some_and(|b| b.truthy("crossref")) {

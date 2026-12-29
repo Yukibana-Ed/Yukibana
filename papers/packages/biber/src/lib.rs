@@ -30,6 +30,7 @@ pub mod section;
 pub mod tool;
 pub mod out_bibtex;
 pub mod out_bltxml;
+pub mod out_dot;
 pub mod session;
 pub mod sort;
 pub mod translit;

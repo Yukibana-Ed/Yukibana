@@ -52,16 +52,16 @@ list).
 
 | Area | Modules | What it covers |
 |---|---|---|
-| **control** | `bcf.rs`, `config.rs`, `version.rs`, `run.rs`, `bin/biber-rs.rs` | .bcf parsing, option scopes, command line, config files (`--configfile`, `biber.conf`: not ported), version table |
-| **datamodel** | `datamodel.rs` | data model, constraints and `--validate-datamodel` (not ported), ISBN (not ported) |
+| **control** | `bcf.rs`, `config.rs`, `conffile.rs`, `tool.rs`, `version.rs`, `run.rs`, `bin/biber-rs.rs` | .bcf parsing, option scopes, biber's full command line, config files (`--configfile`, `biber.conf`, the bundled `biber-tool.conf`), tool mode, version table |
+| **datamodel** | `datamodel.rs`, `validate.rs`, `isbn.rs` | data model, constraints and `--validate-datamodel`, Business::ISBN/ISSN/ISMN (ranges in `data/isbn-ranges.txt`, from `scripts/gen-isbn-data.py`) |
 | **input-bibtex** | `btparse/`, `input.rs`, `recode.rs`, `encoding.rs` | libbtparse port, macros, source maps, field handlers, names (`parsename`, `parsename_x`), dates (`dates.rs`), LaTeX decoding, input encodings |
-| **input-biblatexml** | (new `input_bltxml.rs`) | `.bltxml` data sources: not ported |
+| **input-biblatexml** | `input_bltxml.rs`, `bltxml_dom.rs` | `.bltxml` data sources; source maps run on a small mutable tree with the XPath subset they use |
 | **sections** | `biber.rs`, `section.rs` | sections, citekeys, aliases, dependents, sets, dynamic sets |
 | **crossref/xdata/related** | `inherit.rs` | `calculate_interentry`, `inherit_from`, `resolve_xdata`, `relclone`, `merge_entry_options` |
 | **names/uniqueness** | `process.rs` (namedis, uniquename, uniquelist, visible names, hashes) | `un=`, `ul=`, name hashes, `uniqueprimaryauthor`, `uniquework` |
 | **labels** | `labelalpha.rs`, `process.rs` (extra* fields) | `_genlabel`, label templates, v/l disambiguation caches, `extraalpha`, `extradate`, `extraname`, `extratitle` |
 | **sorting** | `sort.rs`, `collate/`, `locales.rs` | sort templates, `_namestring`/`_liststring`, Unicode::Collate port with locale tailorings, sortinit; `translit.rs` (Lingua::Translit tables); `gcstring.rs` (Unicode::GCString clusters, sombok/Unicode 8) |
-| **output** | `bbl.rs`, `recode.rs` (encode) | `.bbl` writer, `output_safechars`, other formats (`--output-format=bibtex/dot/biblatexml`, tool mode: not ported) |
+| **output** | `bbl.rs`, `recode.rs` (encode), `out_bibtex.rs`, `out_bltxml.rs`, `out_dot.rs` | `.bbl` writer, `output_safechars`, `--output-format=bibtex/biblatexml/dot` (XML::Writer's layout; DOT behind the `dot` feature in wasm) |
 | **incremental/perf/wasm** | `session.rs`, `ffi.rs`, `fxhash.rs`, `regex.rs` | caching more than the parse, wasm size and speed; `ts/` and Papers' integration (tex-engine, apps/content, cli) |
 
 Cross-area changes are fine; keep each commit to one area where possible
@@ -108,10 +108,15 @@ tests and oracle.
 
 ## Known gaps and deliberate differences
 
-* Not ported: biblatexml input and output, tool mode and `--output-format`
-  other than bbl, config files, `--validate-datamodel`, ISBN
-  normalisation/validation,
-  remote data sources, `--output-directory`.
+* Not ported: remote data sources, data sources other than bibtex and
+  biblatexml (ris, endnotexml, zoterordfxml), `--output-format=bblxml`,
+  `--output-format=bibtex` line wrapping (`--output-line-length`), the
+  generated `.rng` schema and `--validate-bltxml`, `--validate-config`.
+* biblatexml input: XPaths in source maps are a subset (child steps, `.`,
+  `..`, `*`, `@attr`, `text()`, predicates `[n]`, `[@a='v']`, `[@a]`,
+  `[child='v']`); where biber's Perl would die (a bad date, a missing node)
+  the port warns or skips instead. `map_entry_clone` is as broken as
+  biber's (the clone keeps the original key).
 * Papers: incremental builds use this biber only for TeX Live 2026 .bcf
   files with local bibtex data sources (no globs); other years, remote or
   biblatexml sources fall back to busytex.

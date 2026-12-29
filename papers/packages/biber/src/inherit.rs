@@ -127,6 +127,9 @@ impl Biber<'_> {
                 *self.cfg.state.crossrefkeys.entry(cr).or_insert(0) += 1;
             }
             if !xr.is_empty() && xr != "0" {
+                if self.cfg.gets("output_format") == "dot" {
+                    self.graph.xref.insert(k.clone(), xr.clone());
+                }
                 *self.cfg.state.xrefkeys.entry(xr).or_insert(0) += 1;
             }
         }
@@ -257,6 +260,9 @@ impl Biber<'_> {
                         }
                         self.inherit_field_annotations(&source_key, &target_key, &f.source, &tf);
                         self.cfg.add_uniq_ignore(&target_key, &tf, dignore.as_deref());
+                        if self.cfg.gets("output_format") == "dot" {
+                            self.graph.inherit("crossref", &source_key, &target_key, &f.source, &tf);
+                        }
                     }
                 }
             }
@@ -319,6 +325,9 @@ impl Biber<'_> {
                     }
                     self.inherit_field_annotations(&source_key, &target_key, &field, &field);
                     self.cfg.add_uniq_ignore(&target_key, &field, dignore.as_deref());
+                    if self.cfg.gets("output_format") == "dot" {
+                        self.graph.inherit("crossref", &source_key, &target_key, &field, &field);
+                    }
                 }
             }
         }
@@ -407,6 +416,9 @@ impl Biber<'_> {
                             b.set_datafield(&field, v);
                         }
                         self.inherit_field_annotations(&xkey, &entry_key, &field, &field);
+                        if self.cfg.gets("output_format") == "dot" {
+                            self.graph.inherit("xdata", &xkey, &entry_key, &field, &field);
+                        }
                     }
                     xdatum.resolved = true;
                     continue;
@@ -602,6 +614,9 @@ impl Biber<'_> {
         for relkey in relkeys {
             let relkey = self.section().citekey_alias.get(&relkey).cloned().unwrap_or(relkey);
             if let Some(ck) = self.section().keytorelclone.get(&relkey).cloned() {
+                if self.cfg.gets("output_format") == "dot" {
+                    self.graph.related(&ck, &relkey, key);
+                }
                 clonekeys.push(ck);
                 continue;
             }
@@ -624,6 +639,9 @@ impl Biber<'_> {
             self.section_mut().bibentries.insert(clonekey.clone(), clone);
             self.section_mut().keytorelclone.insert(relkey.clone(), clonekey.clone());
             self.section_mut().relclonetokey.insert(clonekey.clone(), relkey.clone());
+            if self.cfg.gets("output_format") == "dot" {
+                self.graph.related(&clonekey, &relkey, key);
+            }
             self.relclone(&clonekey);
         }
         self.section_mut().add_citekeys(&clonekeys);
