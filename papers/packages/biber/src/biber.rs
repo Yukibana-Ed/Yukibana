@@ -501,7 +501,7 @@ impl<'a> Biber<'a> {
             if let Some(t) = t0 { eprintln!("{:>8.1} ms calculate_interentry", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.process_interentry()?;
             if let Some(t) = t0 { eprintln!("{:>8.1} ms process_interentry", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
-            self.validate_datamodel();
+            self.validate_datamodel()?;
             if let Some(t) = t0 { eprintln!("{:>8.1} ms validate_datamodel", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
             self.postprocess_sets();
             if let Some(t) = t0 { eprintln!("{:>8.1} ms postprocess_sets", t.elapsed().as_secs_f64() * 1000.0); t0 = Some(std::time::Instant::now()); }
@@ -893,9 +893,6 @@ impl<'a> Biber<'a> {
             }
         }
     }
-
-    /// `validate_datamodel`: not ported yet (owner "datamodel").
-    fn validate_datamodel(&mut self) {}
 
     /// A biblatex list option's values (e.g. `labelnamespec`).
     pub fn blx_list(&self, opt: &str, et: Option<&str>) -> Vec<crate::bcf::XVal> {

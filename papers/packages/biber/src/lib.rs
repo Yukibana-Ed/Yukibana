@@ -16,6 +16,7 @@ pub mod fxhash;
 pub mod gcstring;
 pub mod inherit;
 pub mod input;
+pub mod isbn;
 pub mod labelalpha;
 pub mod locales;
 pub mod process;
@@ -28,6 +29,7 @@ pub mod sort;
 pub mod translit;
 pub mod unicode;
 pub mod utils;
+pub mod validate;
 pub mod version;
 
 pub use biber::{FileSource, RunOutput};

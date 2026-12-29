@@ -993,7 +993,9 @@ impl Biber<'_> {
                 self.warn(&format!("legacy month field '{}' in entry '{}' is not an integer - this will probably not sort properly.", value, key), None);
             }
         }
-        // isbn handling (Business::ISBN) is not ported: values pass unchanged
+        if fcf == "isbn" {
+            return HandlerOut::Value(Value::Str(self.isbn_options(value, key)));
+        }
         if fcf == "month" {
             HandlerOut::Value(Value::Str(hack_month(value)))
         } else if fcf == "langid" {
@@ -1002,6 +1004,35 @@ impl Biber<'_> {
         } else {
             HandlerOut::Value(Value::Str(value.to_string()))
         }
+    }
+
+    /// The ISBN options of `_literal` (`isbn10`, `isbn13`, `isbn_normalise`):
+    /// returns the value to store; warns about an invalid ISBN and returns it
+    /// unchanged.
+    pub fn isbn_options(&mut self, value: &str, key: &str) -> String {
+        let Some(mut isbn) = crate::isbn::Isbn::new(value).filter(|i| i.is_valid()) else {
+            self.warn(&format!("ISBN '{}' in entry '{}' is invalid - run biber with '--validate_datamodel' for details.", value, key), None);
+            return value.to_string();
+        };
+        let mut v = value.to_string();
+        if self.cfg.flag("isbn13") {
+            if let Some(i) = isbn.as_isbn13() {
+                isbn = i;
+                v = isbn.isbn().to_string();
+            }
+        } else if self.cfg.flag("isbn10") {
+            match isbn.as_isbn10() {
+                Some(i) => {
+                    isbn = i;
+                    v = isbn.isbn().to_string();
+                }
+                None => self.warn(&format!("ISBN '{}' in entry '{}' has no ISBN-10 form - leaving it as ISBN-13", v, key), None),
+            }
+        }
+        if self.cfg.flag("isbn_normalise") {
+            v = isbn.as_string().unwrap_or_default();
+        }
+        v
     }
 
     fn handle_range(&mut self, be: &mut Entry, field: &str, value: &str, key: &str) -> HandlerOut {
@@ -1552,7 +1583,7 @@ fn subst_captures(s: &str, imatches: &[Option<String>], qm: bool) -> String {
 
 /// `imatch`: (neg)match; returns ($&, captures...) or empty. The pattern is
 /// compiled as biber's `qr//` (only /i), whose flags the outer `/xms` cannot change.
-fn imatch(value: &str, re: &str, neg: bool, ci: bool) -> Vec<Option<String>> {
+pub(crate) fn imatch(value: &str, re: &str, neg: bool, ci: bool) -> Vec<Option<String>> {
     if re.is_empty() {
         return Vec::new();
     }
