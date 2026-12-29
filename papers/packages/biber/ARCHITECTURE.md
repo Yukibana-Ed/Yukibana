@@ -98,13 +98,33 @@ node scripts/wasm-smoke.mjs target/wasm32-unknown-unknown/release/biber.wasm DIR
 
 TeX Live years pair biber and biblatex as: 2020 2.16/3.16 (bcf 3.7), 2021
 2.17/3.17 (3.8), 2022 and 2023 2.19/3.19 (3.10), 2024 2.20/3.20 (3.11), 2025
-2.21/3.21 (3.11), 2026 2.24/3.23 (3.11). `version::BiberVersion` is the one
-place a behaviour difference may be switched on: it is chosen from the
-.bcf's version (`BiberVersion::from_bcf`) or the `--biber-version` option,
-and code asks `self.version` (`if self.version < BiberVersion::V2_20 {…}`)
-rather than testing years. Only 2.24 behaviour is implemented so far; the
-`years` set of the harness (`SET=years YEAR=…`) holds each year's own
-tests and oracle.
+2.21/3.21 (3.11), 2026 2.24/3.23 (3.11). Every one of these releases is
+implemented. `version::BiberVersion` names the release; `version::Behaviour`
+is its row of a table, one field per behaviour change found by diffing the
+releases' Perl, each documented with what the other releases do. Code asks
+`self.version.behaviour().<field>` and never tests years or version numbers;
+the rows are written newest first, each older one listing only what changed
+(`..V2_19`). LaTeX::Recode's data and rules are a `recode::Recode` value in
+the row: older `recode_data.xml` files are patches over 2.24's.
+
+Which release to follow (`BiberVersion::select`):
+
+1. A pinned release wins: `--texlive-year=Y` (2020–2026, what Papers passes
+   from the project's TeX Live year), else `--biber-version=V`.
+2. Otherwise the .bcf's control file format version: 3.7 → 2.16, 3.8 →
+   2.17, 3.9/3.10 → 2.19, anything else (3.11) → 2.24. biblatex's own
+   version (`bltxversion`) is not used: format 3.11 is shared by biblatex
+   3.20–3.23 and biber 2.20–2.24, so it cannot tell 2024, 2025 and 2026
+   apart, and test .bcf files carry misleading values (biber 2.24's own
+   tests say 3.21; Papers knows the year anyway).
+
+On a mismatch (a pinned release whose format is not the .bcf's), the run
+fails as that biber does: `ERROR - Error: Found biblatex control file
+version 3.7, expected version 3.11.` (the same text in every release), exit
+2 and an empty .bbl. `tests/years/` (run by `cargo test`) holds one
+document per year made by that year's biblatex, its own biber's output, and
+the mismatch case; `scripts/years-compare.sh [year…]` runs the harness's
+`years` and `gen` sets for each year with the year pinned.
 
 ## Known gaps and deliberate differences
 
@@ -134,5 +154,16 @@ tests and oracle.
   * `rawstring` of extended-format names (only compared with "others");
   * `calculate_interentry` promotes crossref/xref parents in key order;
   * `resolve_xdata` walks entries in key order (affects warning order only).
+* Older releases (2.16–2.21), not modelled: bibtex output of non-ASCII
+  `@STRING` macros before 2.19 (Perl wrote the UTF-8 bytes undecoded);
+  2.16 logs each warning as it happens (the port logs them at the end, as
+  2.17+ do); 2.16 counts crossrefs to missing entries towards
+  `mincrossrefs`; name checks follow 2.24 in every release (2.24 skips a
+  name without a family part and warns on consecutive commas where older
+  releases stop with an error). Before 2.24 `resolve_xdata`
+  walks entries in Perl hash order, and a fatal circular XDATA error stops
+  it part way, so which XDATA warnings precede the error changes from run
+  to run (biber 2.21 run three times on its `xdata` test logs 13, 13 and 23
+  warnings): the harness's `xdata` case for 2021–2025 cannot match.
 * Logs: `.blg` INFO lines are not biber's (timestamps, paths); only
   WARN/ERROR lines are meant to match.

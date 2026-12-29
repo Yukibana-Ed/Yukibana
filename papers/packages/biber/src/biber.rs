@@ -785,6 +785,7 @@ impl<'a> Biber<'a> {
             return;
         }
         let mut warn: Vec<String> = Vec::new();
+        let related_clears = self.version.behaviour().related_removal_clears;
         let Some(be) = self.section_mut().bibentry_mut(citekey) else { return };
         for f in ["xref", "crossref"] {
             if be.truthy(f) && be.get_str(f) == missing_key {
@@ -813,7 +814,7 @@ impl<'a> Biber<'a> {
         if let Some(rel) = be.get_list("related").cloned() {
             if rel.iter().any(|k| k == missing_key) {
                 let r: Vec<String> = rel.into_iter().filter(|k| k != missing_key).collect();
-                if r.is_empty() {
+                if r.is_empty() && related_clears {
                     be.del_field("relatedtype");
                     be.del_field("relatedstring");
                 }

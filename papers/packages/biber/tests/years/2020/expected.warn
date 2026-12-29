@@ -1,0 +1,4 @@
+WARN - Entry 'baddate' (refs.bib): Invalid format '2025-02-30' of date field 'date' - ignoring
+WARN - Entry 'smith2' (refs.bib): Invalid format '2004-33' of date field 'date' - ignoring
+WARN - I didn't find a database entry for related entry 'missing1' in entry 'rel' - ignoring (section 0)
+WARN - legacy month field 'jan' in entry 'monthname' is not an integer - this will probably not sort properly.

@@ -193,8 +193,8 @@ pub struct Behaviour {
     /// 2.21).
     pub foreach_set_case_sensitive: bool,
     /// Every citekey of the .bcf, set definitions and repeats too, counts
-    /// as seen (before 2.21), so a later citation of a dynamic set's key is
-    /// dropped; 2.21 counts citations only.
+    /// as seen (2.17 to 2.20), so a later citation of a dynamic set's key
+    /// is dropped; 2.16 and 2.21 count citations only.
     pub seen_counts_all_keys: bool,
     /// A dynamic set takes the cite order of its first cited member
     /// (2.21).
@@ -230,7 +230,8 @@ pub struct Behaviour {
     /// NFD).
     pub warn_nfc: bool,
     /// Messages about an entry name its entry type ("article entry 'key'",
-    /// 2.19); before, "Entry 'key'".
+    /// 2.19); before, "Entry 'key'", and an unsortable sorting item is an
+    /// "Unknown field '..' found in sorting template".
     pub entrytype_in_messages: bool,
     /// A labeldate date field counts only once split into parts (before
     /// 2.19); so a `year`-only entry takes `labeldatesource` "year".
@@ -239,7 +240,8 @@ pub struct Behaviour {
     /// the labelname's hash only.
     pub extradate_context: bool,
     /// `\nocite{*}` has a cite order, so keys first cited after it sort in
-    /// bibliography order under `citeorder` (2.19).
+    /// bibliography order under `citeorder`, and keys cited together have an
+    /// internal order, the sorting item `intciteorder` (2.19).
     pub allkeys_order: bool,
     /// Set parents carry their `keywords` in the .bbl (2.19).
     pub set_keywords: bool,
@@ -265,6 +267,11 @@ pub struct Behaviour {
     pub xdata_splice_all: bool,
     /// Source maps have fixed matches (`map_matches`, `map_matchesi`, 2.17).
     pub map_matches: bool,
+    /// Removing the last missing `related` key also removes `relatedtype`
+    /// and `relatedstring` (2.20; before, an empty list was still true).
+    pub related_removal_clears: bool,
+    /// `citecount` is a sorting item (2.17).
+    pub sort_citecount: bool,
 }
 
 /// Entries a datalist gets back after its filters.
@@ -323,6 +330,8 @@ pub const V2_24: Behaviour = Behaviour {
     uniquelist_minyear_same_year: true,
     xdata_splice_all: true,
     map_matches: true,
+    related_removal_clears: true,
+    sort_citecount: true,
 };
 
 /// biber 2.21 (TeX Live 2025).
@@ -371,6 +380,7 @@ pub const V2_19: Behaviour = Behaviour {
     inherit_annotations: false,
     xdata_list_item_at_target: true,
     warn_nfc: false,
+    related_removal_clears: false,
     ..V2_20
 };
 
@@ -393,8 +403,10 @@ pub const V2_16: Behaviour = Behaviour {
     bcf_version: "3.7",
     bbl_version: "3.1",
     season_dateparts: true,
+    seen_counts_all_keys: false,
     uniquelist_minyear_same_year: false,
     xdata_splice_all: false,
     map_matches: false,
+    sort_citecount: false,
     ..V2_17
 };

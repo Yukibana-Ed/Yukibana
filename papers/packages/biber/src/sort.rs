@@ -272,7 +272,12 @@ impl Biber<'_> {
         }
         let secnum = self.cur_secnum();
         let sec = self.section();
+        let beh = self.version.behaviour();
         let r = match field {
+            "citecount" | "intciteorder" if !(if field == "citecount" { beh.sort_citecount } else { beh.allkeys_order }) => {
+                self.unsortable(field);
+                return None;
+            }
             "citeorder" => {
                 let ko = self.cfg.get_keyorder(&secnum, key);
                 if sec.allkeys {
@@ -404,7 +409,12 @@ impl Biber<'_> {
 
     /// The warning `_dispatch_sorting` gives for a field it cannot sort on.
     fn unsortable(&self, field: &str) {
-        self.pending_warnings.borrow_mut().push(format!("Field '{field}' in sorting template is not a sortable field"));
+        let msg = if self.version.behaviour().entrytype_in_messages {
+            format!("Field '{field}' in sorting template is not a sortable field")
+        } else {
+            format!("Unknown field '{field}' found in sorting template")
+        };
+        self.pending_warnings.borrow_mut().push(msg);
     }
 
     /// `_translit`: `s` through the first `translit` rule of the entry's
