@@ -23,7 +23,7 @@ function out(fn, s) {
 }
 
 const s = x.biber_session_new();
-for (const f of readdirSync(dir).filter((f) => f.endsWith('.bib') || f === 'main.bcf')) {
+for (const f of readdirSync(dir).filter(f => f.endsWith('.bib') || f === 'main.bcf')) {
     const [np, nl] = put(enc.encode(f));
     const [dp, dl] = put(readFileSync(`${dir}/${f}`));
     x.biber_set_file(s, np, nl, dp, dl);
