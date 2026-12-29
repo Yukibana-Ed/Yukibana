@@ -1,7 +1,7 @@
 /** A job that is run again and again while its project is edited, each time from the furthest snapshot that still
  *  fits, with the snapshots kept within a memory budget. */
 import type { Project } from './files.ts';
-import { heldBytes, Machine } from './memory.ts';
+import { Holding, Machine } from './memory.ts';
 import { FitMemo, Run, type JobSettings, type Snapshot, type Stop } from './run.ts';
 
 export interface SessionOptions {
@@ -33,9 +33,10 @@ export class Session {
     readonly #now: (() => number) | undefined;
     /** Every snapshot kept, with whether it fits the current project. */
     readonly #kept = new Map<Snapshot, boolean>();
+    /** The bytes the memory images of `#kept` hold: counted as snapshots come and go, since a run that works in
+     *  slices asks after every slice. */
+    readonly #holding = new Holding();
     #run: Run | null = null;
-    /** `held`, while `#kept` holds the same snapshots; null once that changed. */
-    #held: number | null = null;
 
     constructor(options: SessionOptions) {
         this.machine = new Machine(options.module, { verify: options.verify ?? false });
@@ -53,8 +54,7 @@ export class Session {
 
     /** Bytes the kept snapshots hold. */
     get held(): number {
-        this.#held ??= heldBytes([...this.#kept.keys()].map(s => s.memory));
-        return this.#held;
+        return this.#holding.bytes;
     }
 
     /** How many snapshots are kept. */
@@ -100,8 +100,11 @@ export class Session {
         if (run === null) return;
         const taken = run.take();
         if (taken.length === 0) return;
-        for (const s of taken) this.#kept.set(s, true);
-        this.#held = null;
+        for (const s of taken) {
+            if (this.#kept.has(s)) continue;
+            this.#kept.set(s, true);
+            this.#holding.add(s.memory);
+        }
     }
 
     /** Drops snapshots until the rest is within the budget: first those that do not fit the current project; then, of
@@ -112,8 +115,7 @@ export class Session {
         if (this.held <= this.#budget) return;
         for (const [s, fits] of this.#kept) {
             if (fits || s === keep) continue;
-            this.#kept.delete(s);
-            this.#held = null;
+            this.#drop(s);
         }
         while (this.held > this.#budget) {
             const order = [...this.#kept.keys()].toSorted((a, b) => a.cpu - b.cpu);
@@ -133,12 +135,15 @@ export class Session {
                 }
                 const s = order[at];
                 if (s === undefined) break;
-                this.#kept.delete(s);
+                this.#drop(s);
                 order.splice(at, 1);
                 dropped++;
             }
-            this.#held = null;
             if (dropped === 0) return;
         }
+    }
+
+    #drop(s: Snapshot): void {
+        if (this.#kept.delete(s)) this.#holding.delete(s.memory);
     }
 }

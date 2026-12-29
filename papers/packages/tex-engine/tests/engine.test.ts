@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { furthest, heldBytes, Machine, Run, Session, type Project, type Snapshot } from '../src/index.ts';
+import { furthest, heldBytes, Holding, Machine, Run, Session, type Project, type Snapshot } from '../src/index.ts';
 import { built, edited, engine, ENGINE_TIMEOUT, job, outputs, pdfPages, PREAMBLE, project, text, tree } from './support.ts';
 
 const ready = engine !== null;
@@ -241,5 +241,53 @@ describe.runIf(ready)('a session', { timeout: ENGINE_TIMEOUT }, () => {
             expect(session.held).toBeLessThanOrEqual(budget + heldBytes([session.run.last?.memory ?? { chunks: [], size: 0 }]));
         }
         expect(reused).toBeGreaterThanOrEqual(11 * 10);
+    });
+});
+
+describe.runIf(ready)('the bytes snapshots hold', { timeout: ENGINE_TIMEOUT }, () => {
+    it('are counted as images come and go as heldBytes counts them', () => {
+        const run = new Run({ machine: machine(), job, project: three, snapshotEvery: 0 });
+        expect(run.go()).toBe('done');
+        const images = run.take().map(s => s.memory);
+        expect(images.length).toBeGreaterThan(10);
+        const holding = new Holding();
+        const held: typeof images = [];
+        // A fixed walk: add most, take some away (oldest, newest, middle), add one twice.
+        let seed = 7;
+        const next = (n: number): number => {
+            seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
+            return seed % n;
+        };
+        for (let step = 0; step < 4 * images.length; step++) {
+            const image = images[next(images.length)];
+            if (image === undefined) continue;
+            if (held.length > 0 && next(3) === 0) {
+                const [gone] = held.splice(next(held.length), 1);
+                if (gone !== undefined) holding.delete(gone);
+            } else {
+                held.push(image);
+                holding.add(image);
+            }
+            expect(holding.bytes).toBe(heldBytes(new Set(held)));
+        }
+        for (const image of held.splice(0)) holding.delete(image);
+        expect(holding.bytes).toBe(0);
+    });
+
+    it('stay within the budget of a session that works in slices, which gives the bytes of a run from the start', () => {
+        if (engine === null) throw new Error('no engine');
+        const budget = 3 * 2 ** 20;
+        const session = new Session({ module: engine, job, snapshotEvery: 0, budget, verify: true });
+        let p = three;
+        for (let i = 0; i < 4; i++) {
+            p = edited(p, 'two.tex', `\\pages{${1 + i}}\n\\pages{2}\n`);
+            session.edit(p);
+            // A deadline already passed: one stretch between two pauses a call, as a worker that yields often has it.
+            let slices = 0;
+            while (session.advance({ deadline: 0 }) !== 'done') slices++;
+            expect(slices).toBeGreaterThan(5);
+            expect(outputs(session.run.outputs())).toEqual(plain(p));
+            expect(session.held).toBeLessThanOrEqual(budget + heldBytes([session.run.last?.memory ?? { chunks: [], size: 0 }]));
+        }
     });
 });

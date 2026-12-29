@@ -354,6 +354,11 @@ function zero(memory: Uint32Array, p: number): boolean {
     return true;
 }
 
+/** Bytes a page holds, as counted against a budget. */
+function pageBytes(page: Page): number {
+    return page instanceof Uint32Array ? PAGE : page.at.byteLength + page.values.byteLength + DELTA_OVERHEAD;
+}
+
 /** Bytes held by `images` together, counting a page they share once, and the pages under a delta as held too. */
 export function heldBytes(images: Iterable<MemoryImage>): number {
     const seen = new Set<Page>();
@@ -367,16 +372,73 @@ export function heldBytes(images: Iterable<MemoryImage>): number {
                 // A delta, the page under it, and so on, until one already counted.
                 while (page !== null && page !== ZERO && !seen.has(page)) {
                     seen.add(page);
-                    if (page instanceof Uint32Array) {
-                        bytes += PAGE;
-                        page = null;
-                    } else {
-                        bytes += page.at.byteLength + page.values.byteLength + DELTA_OVERHEAD;
-                        page = page.base;
-                    }
+                    bytes += pageBytes(page);
+                    page = page instanceof Uint32Array ? null : page.base;
                 }
             }
         }
     }
     return bytes + chunks.size * CHUNK * 8;
+}
+
+/** The bytes that a changing collection of images holds together, counted as `heldBytes` counts them, kept up to date
+ *  as images come and go: adding or taking away an image costs the chunks it does not share with the others, not
+ *  every page of every image (which `heldBytes` walks). An image may be added more than once, and is held until taken
+ *  away as many times. */
+export class Holding {
+    /** How many held images have each chunk. */
+    readonly #chunks = new Map<Chunk, number>();
+    /** How many held chunks and deltas refer to each page. */
+    readonly #pages = new Map<Page, number>();
+    #bytes = 0;
+
+    /** Equals `heldBytes` of the images held. */
+    get bytes(): number {
+        return this.#bytes + this.#chunks.size * CHUNK * 8;
+    }
+
+    add(image: MemoryImage): void {
+        for (const chunk of image.chunks) {
+            if (chunk === ZERO_CHUNK) continue;
+            const n = this.#chunks.get(chunk) ?? 0;
+            this.#chunks.set(chunk, n + 1);
+            if (n === 0) for (const page of chunk) this.#hold(page);
+        }
+    }
+
+    /** Takes away an image added before. Precondition: `image` is held. */
+    delete(image: MemoryImage): void {
+        for (const chunk of image.chunks) {
+            if (chunk === ZERO_CHUNK) continue;
+            const n = this.#chunks.get(chunk);
+            if (n === undefined) throw new Error('the image is not held');
+            if (n > 1) this.#chunks.set(chunk, n - 1);
+            else {
+                this.#chunks.delete(chunk);
+                for (const page of chunk) this.#release(page);
+            }
+        }
+    }
+
+    /** A reference to `page` more: when it is the first, the page's bytes count, and it refers to the page under it. */
+    #hold(page: Page): void {
+        for (let p: Page | null = page; p !== null && p !== ZERO; p = p instanceof Uint32Array ? null : p.base) {
+            const n = this.#pages.get(p) ?? 0;
+            this.#pages.set(p, n + 1);
+            if (n > 0) return;
+            this.#bytes += pageBytes(p);
+        }
+    }
+
+    #release(page: Page): void {
+        for (let p: Page | null = page; p !== null && p !== ZERO; p = p instanceof Uint32Array ? null : p.base) {
+            const n = this.#pages.get(p) ?? 0;
+            if (n > 1) {
+                this.#pages.set(p, n - 1);
+                return;
+            }
+            this.#pages.delete(p);
+            this.#bytes -= pageBytes(p);
+        }
+    }
 }
