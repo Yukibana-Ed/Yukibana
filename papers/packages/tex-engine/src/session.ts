@@ -37,6 +37,8 @@ export class Session {
      *  slices asks after every slice. */
     readonly #holding = new Holding();
     #run: Run | null = null;
+    /** Engine time of the latest run that ended: how long the job is. */
+    #job = 0;
 
     constructor(options: SessionOptions) {
         this.machine = new Machine(options.module, { verify: options.verify ?? false });
@@ -65,6 +67,8 @@ export class Session {
     /** Makes `project` the current project: its run goes on from the furthest kept snapshot that fits it, or starts
      *  the job when none does. The run is not advanced. */
     edit(project: Project): Resumption {
+        // Where the run stands may be the furthest that fits.
+        this.#run?.keep();
         this.#collect();
         const memo = new FitMemo();
         let from: Snapshot | null = null;
@@ -80,7 +84,7 @@ export class Session {
             machine: this.machine,
             job: this.job,
             project,
-            snapshotEvery: this.#every,
+            snapshotEvery: this.#spacing(),
             ...(from === null ? {} : { from }),
             ...(this.#now === undefined ? {} : { now: this.#now }),
         });
@@ -90,9 +94,21 @@ export class Session {
     /** Advances the current run: see `Run.go`. Precondition: `edit` was called and the run has not ended. */
     advance(limits: { readonly untilPage?: number; readonly deadline?: number } = {}): Stop {
         const stop = this.run.go(limits);
+        if (stop === 'done') this.#job = this.run.cpu;
         this.#collect();
         this.#prune(this.run.last);
+        this.run.space(this.#spacing());
         return stop;
+    }
+
+    /** Milliseconds of engine time between snapshots of the current run: `snapshotEvery`, or more once the budget
+     *  holds fewer snapshots than that would take over the whole job, about as many as the budget holds over the job
+     *  (at the bytes a kept snapshot holds now), since pruning would leave no more. */
+    #spacing(): number {
+        const n = this.#kept.size;
+        if (n === 0 || this.#job === 0) return this.#every;
+        const fit = this.#budget / (this.held / n);
+        return Math.max(this.#every, this.#job / fit);
     }
 
     #collect(): void {

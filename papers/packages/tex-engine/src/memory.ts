@@ -91,6 +91,8 @@ export class Machine {
     readonly #module: WebAssembly.Module;
     readonly #verify: boolean;
     #owner: unknown = null;
+    /** What the owner does before another takes the machine: capture the state it has not captured yet. */
+    #leaving: (() => void) | null = null;
     #host: HostImports | null = null;
     #exports: EngineExports | null = null;
     /** The image the memory equals, except in the pages marked written since. */
@@ -151,8 +153,23 @@ export class Machine {
         return x;
     }
 
+    /** Has `leave` called before anyone but `owner` next calls `start` or `restore` (while the memory is still as
+     *  `owner` left it), once; a later call replaces it. Precondition: `owner` owns the machine. */
+    beforeLeaving(owner: unknown, leave: () => void): void {
+        if (owner !== this.#owner) throw new Error('only the owner of the machine can say what to do before it is left');
+        this.#leaving = leave;
+    }
+
+    /** Calls what the owner asked to be called before another takes the machine, when `owner` is another. */
+    #takenBy(owner: unknown): void {
+        const leave = this.#leaving;
+        this.#leaving = null;
+        if (leave !== null && owner !== this.#owner) leave();
+    }
+
     /** Makes the memory a new module's, for a run from its start, with `host` answering its imports. */
     start(owner: unknown, host: HostImports): void {
+        this.#takenBy(owner);
         this.#owner = owner;
         this.#host = host;
         this.#instantiate();
@@ -269,6 +286,7 @@ export class Machine {
     /** Makes the memory equal to `image`, with `host` answering the module's imports from now on. Pages the memory has
      *  beyond the image's size become zero, as they are in a memory that has just grown. */
     restore(owner: unknown, host: HostImports, image: MemoryImage): void {
+        this.#takenBy(owner);
         const t0 = performance.now();
         this.#owner = owner;
         this.#host = host;

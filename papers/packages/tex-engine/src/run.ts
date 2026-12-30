@@ -131,13 +131,16 @@ export class Run {
     /** The engine's exit code once the job ended. */
     exitCode: number | null = null;
 
-    readonly #every: number;
+    #every: number;
     readonly #now: () => number;
     /** The snapshot the run goes on from, until it has started: then the run no longer holds it (nor, through it, the
      *  run it was taken from). */
     #from: Snapshot | null;
     /** The latest snapshot taken, else `#from`. */
     #last: Snapshot | null;
+    /** The run paused where no snapshot was due, and took none: the machine's memory is where it stands, and is
+     *  captured only when something needs it (`keep`, `preview`, another owner of the machine). */
+    #uncaptured = false;
     #released = false;
     readonly #observations: Observation[];
     #files: Map<string, FileSeen>;
@@ -199,8 +202,9 @@ export class Run {
         this.#host = this.#imports();
     }
 
-    /** The latest state of this run that can be gone on from: null before the first pause of a run from the start, once
-     *  the job ended, and after `release`. */
+    /** The latest snapshot of this run that can be gone on from: null before its first snapshot of a run from the
+     *  start, once the job ended, and after `release`. A pause for the deadline takes none unless one is due (see
+     *  `keep`). */
     get last(): Snapshot | null {
         return this.#last;
     }
@@ -211,9 +215,23 @@ export class Run {
         return this.snapshots.splice(0);
     }
 
+    /** Milliseconds of engine time between two snapshots from now on (see `snapshotEvery`). */
+    space(every: number): void {
+        this.#every = every;
+    }
+
+    /** Takes a snapshot of where the run stands when it paused for the deadline without one, so that `last` is where
+     *  it stands. */
+    keep(): void {
+        if (!this.#uncaptured) return;
+        this.#uncaptured = false;
+        this.#snapshot();
+    }
+
     /** Lets go of where the run stands, for a run that will not be gone on with: it holds no snapshot then (those
      *  handed out by `take` are the caller's), and cannot `go` or `preview` again. */
     release(): void {
+        this.#uncaptured = false;
         this.#last = null;
         this.#from = null;
         this.#released = true;
@@ -264,14 +282,22 @@ export class Run {
                         paused = this.#resume();
                     }
                 } else {
-                    // Where this run stands is its last snapshot: every return from the engine took one.
+                    // Where this run stands is the machine's memory while it owns it, else its last snapshot: the
+                    // machine had it taken before another owner took over.
                     const at = this.last;
                     if (first && machine.owner !== this && at !== null) machine.restore(this, this.#host, at.memory);
+                    this.#uncaptured = false;
                     this.#clock = this.#now();
                     paused = this.#resume();
                 }
                 if (paused !== 1) throw new Error('the engine returned without pausing or ending');
-                this.#snapshot();
+                this.#tock();
+                if (this.#stop || this.#cpu - this.#lastSnapshot >= this.#every || this.#now() < this.#deadline) this.#snapshot();
+                else {
+                    // Only the deadline: the snapshot waits until something needs it.
+                    this.#uncaptured = true;
+                    machine.beforeLeaving(this, () => this.keep());
+                }
                 if (this.#stop) return 'held';
                 if (this.#now() >= this.#deadline) return 'paused';
             }
@@ -288,6 +314,7 @@ export class Run {
     /** The outputs the job would have if it ended where this run stands: the PDF then has its fonts, page tree and
      *  cross-reference table, so it can be shown. The run is not disturbed. Precondition: the run has paused. */
     preview(): Map<string, Uint8Array> {
+        this.keep();
         const at = this.last;
         if (at === null) throw new Error('the run has not paused');
         const copy = new Run({ machine: this.machine, job: this.job, project: this.project, from: at, now: this.#now });
@@ -314,8 +341,8 @@ export class Run {
         this.#clock = t;
     }
 
+    /** Takes a snapshot of where the run stands. Precondition: the engine time is counted up to the pause (`#tock`). */
     #snapshot(): void {
-        this.#tock();
         const outputs = new Map<string, { bytes: Uint8Array; length: number }>();
         for (const [path, o] of this.#outputs) {
             o.shared = Math.max(o.shared, o.length);
