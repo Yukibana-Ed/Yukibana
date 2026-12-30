@@ -268,6 +268,9 @@ const builders = new Map<Flavor, { readonly latex: Latex; readonly day: string; 
 let current = 0;
 let wanted = false;
 let working = false;
+/** How many passes were sent, and the builder and number (`LatexResult.serial`) of the one sent last. */
+let sent = 0;
+let lastSent: { readonly latex: Latex; readonly serial: number } | null = null;
 /** A build asked for before the engine was loaded. */
 let waiting: Extract<ToLatexWorker, { type: 'build' }> | null = null;
 
@@ -307,6 +310,8 @@ async function work(): Promise<void> {
             }
             const result = engineNow.result;
             if (finished && result !== null) {
+                const previous = lastSent;
+                lastSent = { latex: engineNow, serial: result.serial };
                 const pdf = result.pdf;
                 post(
                     {
@@ -315,6 +320,10 @@ async function work(): Promise<void> {
                         ok: result.ok,
                         partial: result.partial,
                         pages: result.pages,
+                        serial: ++sent,
+                        // Pages alike are counted from the builder's result before, which is what was sent last only
+                        // when this builder sent it.
+                        same: previous?.latex === engineNow && previous.serial === result.serial - 1 ? result.same : 0,
                         pdf,
                         synctex: result.synctex === null ? null : decoder.decode(result.synctex),
                         log: result.log || result.terminal,

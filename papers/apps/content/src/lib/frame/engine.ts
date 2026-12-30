@@ -16,6 +16,10 @@ export interface BuildOutput {
     readonly failure?: string;
     /** The TeX Live files the engine fetched one at a time so far (our pdfTeX's), from TeX Live's root. */
     readonly fetched?: readonly string[];
+    /** Our pdfTeX's: the build's number among those of its engine, and how many of its first pages are those of the
+     *  build numbered one less, page for page (`LatexResult.same`). */
+    readonly serial?: number;
+    readonly same?: number;
 }
 
 /** Where the engine's files and the TeX Live store are served, on this origin. */

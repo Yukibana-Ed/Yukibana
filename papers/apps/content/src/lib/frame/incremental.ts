@@ -82,7 +82,16 @@ export class IncrementalTex {
         if (m.type === 'failed') return this.#end({ ok: false, pdf: null, synctex: null, log: `! ${m.message}`, ms: 0, failure: m.message });
         this.#crashes = 0;
         const ok = m.ok && m.pdf !== null;
-        const out: BuildOutput = { ok, pdf: ok ? m.pdf : null, synctex: ok ? m.synctex : null, log: m.log, ms: performance.now() - pending.t0, fetched: m.fetched };
+        const out: BuildOutput = {
+            ok,
+            pdf: ok ? m.pdf : null,
+            synctex: ok ? m.synctex : null,
+            log: m.log,
+            ms: performance.now() - pending.t0,
+            fetched: m.fetched,
+            serial: m.serial,
+            same: m.same,
+        };
         if (m.biberUnsupported !== null) this.#end('unsupported');
         else if (m.settled && !m.partial) this.#end(out);
         else if (ok) pending.shown(out, m.partial);

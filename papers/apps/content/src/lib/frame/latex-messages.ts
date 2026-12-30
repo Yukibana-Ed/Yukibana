@@ -35,6 +35,10 @@ export type FromLatexWorker =
           readonly ok: boolean;
           readonly partial: boolean;
           readonly pages: number;
+          /** The pass's number among those the worker sent (`LatexResult.serial`), and how many first pages of `pdf`
+           *  are those of the one numbered one less (`LatexResult.same`). */
+          readonly serial: number;
+          readonly same: number;
           readonly pdf: Uint8Array | null;
           /** The SyncTeX of `pdf`, as text. */
           readonly synctex: string | null;

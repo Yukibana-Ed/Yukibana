@@ -18,8 +18,15 @@ import { isServerText, type FileChange, type WorkerInput } from '#lib/lsp/latex-
 
 /** How long the frame waits after the last change before building. */
 const DEBOUNCE_MS = 300;
-/** The same when the build goes on from where the last one was: long enough to take a burst of changes as one. */
-const INCREMENTAL_DEBOUNCE_MS = 40;
+/** The same when the build goes on from where the last one was: none, as such a build costs only the text after the
+ *  change, and a newer change stops it at the engine's next slice. Changes that come together (in one task) still make
+ *  one build. */
+const INCREMENTAL_DEBOUNCE_MS = 0;
+
+/** What the viewer is told of the pages of `out` that look as those of the build before it (`Viewer.show`). */
+function alikeOf(out: BuildOutput): { readonly serial: number; readonly same: number } | null {
+    return out.serial === undefined ? null : { serial: out.serial, same: out.same ?? 0 };
+}
 
 /** The content frame: the bridge to the app, the project's files, the engine and the viewer, wired together.
  *
@@ -313,7 +320,9 @@ export class Frame {
      *  build's report waits for the last. */
     async #showPass(out: BuildOutput, partial: boolean): Promise<void> {
         if (out.pdf !== null) this.#shownBuilt = true;
-        if (out.pdf !== null) await this.#viewer.show(out.pdf, out.synctex === null ? null : syncTexMap(parseSynctex(out.synctex)), null, false, partial);
+        const synctex = out.synctex;
+        // SyncTeX is read once the pages in view are painted: on a long document it takes the main thread a while.
+        if (out.pdf !== null) await this.#viewer.show(out.pdf, synctex === null ? null : () => syncTexMap(parseSynctex(synctex)), null, false, partial, alikeOf(out));
     }
 
     /** A TeX build that ran: its pages are shown when it made any, and the app is told how it went. */
@@ -323,7 +332,8 @@ export class Frame {
         if (out.ok && out.pdf !== null) {
             this.#shownBuilt = true;
             if (this.#key !== null) void keepBuild(`${this.#key}\0${root}`, { pdf: out.pdf, synctex: out.synctex });
-            await this.#viewer.show(out.pdf, out.synctex === null ? null : syncTexMap(parseSynctex(out.synctex)));
+            const synctex = out.synctex;
+            await this.#viewer.show(out.pdf, synctex === null ? null : () => syncTexMap(parseSynctex(synctex)), null, true, false, alikeOf(out));
         }
         this.#bridge.send({
             type: 'built',

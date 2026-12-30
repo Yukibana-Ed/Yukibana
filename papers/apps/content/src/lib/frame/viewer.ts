@@ -53,15 +53,18 @@ GlobalWorkerOptions.rendererSrc = rendererUrl;
 let reader: PDFWorker | null = null;
 
 /** The PDF.js worker that reads every build's PDF: one for the frame's life, as starting one (and loading its script)
- *  for each build adds some 80 ms to it. Made on first use, with the two drawing workers that are kept likewise (the
- *  shown build's and the next one's, while it replaces the shown one); a third document at once draws on a worker of
- *  its own. */
+ *  for each build adds some 80 ms to it. Made on first use, with the `DRAWERS` drawing workers that are kept likewise;
+ *  a document beyond those at once draws on a worker of its own, which costs as much again. */
 function readerWorker(): PDFWorker {
     if (reader !== null) return reader;
     reader = new PDFWorker();
-    if (typeof OffscreenCanvas !== 'undefined') GlobalWorkerOptions.rendererPorts = [0, 1].map(() => new Worker(rendererUrl, { type: 'module' }));
+    if (typeof OffscreenCanvas !== 'undefined') GlobalWorkerOptions.rendererPorts = Array.from({ length: DRAWERS }, () => new Worker(rendererUrl, { type: 'module' }));
     return reader;
 }
+
+/** Documents drawn at once while typing: the whole build whose later pages are still shown, the first pages of the
+ *  pass shown over them (`show`'s `partial`), and those of the next pass, while they replace them. */
+const DRAWERS = 3;
 
 /** The space between pages, and above the first, in CSS pixels (as in the frame's styles). */
 const PAGE_GAP = 20;
@@ -207,6 +210,11 @@ export class Viewer {
     readonly #events: ViewerEvents;
     /** The shown build's loading task, which owns its document. */
     #task: PDFDocumentLoadingTask | null = null;
+    /** The text runs of a page with their glyphs' boxes (`pageTexts(true)`), once read: a page that looks as the one
+     *  it replaces (`show`'s `alike`) has its runs. */
+    readonly #glyphTexts = new WeakMap<PDFPageProxy, readonly PageText[]>();
+    /** The number of the shown build among those of its engine (`show`'s `alike`); null when it has none. */
+    #serial: number | null = null;
     /** The documents of earlier builds that pages after a partial build's still show (see `show`). */
     readonly #behind: PDFDocumentLoadingTask[] = [];
     readonly #taskOf = new WeakMap<PDFPageProxy, PDFDocumentLoadingTask>();
@@ -377,8 +385,13 @@ export class Viewer {
         const sync = this.#sync;
         if (sync === null) return;
         const task = this.#task;
-        const words = docWords(await this.pageTexts(true));
+        const texts = await this.#pageTexts(true, task);
+        if (texts === null || this.#sync !== sync || this.#task !== task) return;
+        // Reading the words takes the main thread for a while on a long document: the pages just drawn are painted
+        // first, and a build that came meanwhile makes its own.
+        await painted();
         if (this.#sync !== sync || this.#task !== task) return;
+        const words = docWords(texts);
         this.#words = words;
         this.#wordsTask = task;
         for (const p of this.#pages) if (p.textOf === p.proxy) this.#refine(p);
@@ -403,8 +416,20 @@ export class Viewer {
      *  `glyphs`, each run has the boxes of its characters' glyphs (`PageText.chars`), from the page's drawing
      *  instructions; a page whose instructions cannot be read has none. */
     async pageTexts(glyphs = false): Promise<PageText[]> {
+        return (await this.#pageTexts(glyphs, null)) ?? [];
+    }
+
+    /** `pageTexts`, or null as soon as the shown build is no longer that of `task` (when given): a newer build's pages
+     *  are drawn meanwhile, and this build's texts are no longer wanted. */
+    async #pageTexts(glyphs: boolean, task: PDFDocumentLoadingTask | null): Promise<PageText[] | null> {
         const out: PageText[] = [];
         for (const [i, p] of this.#pages.entries()) {
+            if (task !== null && this.#task !== task) return null;
+            const known = glyphs ? this.#glyphTexts.get(p.proxy) : undefined;
+            if (known !== undefined && known[0]?.page === i + 1) {
+                out.push(...known);
+                continue;
+            }
             const content = await p.proxy.getTextContent();
             const texts: PageText[] = [];
             // `run` counts the items with a string, empty or not, as PDF.js's text layer numbers its spans (`data-run`).
@@ -423,7 +448,10 @@ export class Viewer {
                       .then(g => charBoxes(texts, g))
                       .catch(() => null)
                 : null;
-            for (const [k, t] of texts.entries()) out.push(boxes === null ? t : { ...t, chars: boxes[k] ?? [] });
+            const page: PageText[] = [];
+            for (const [k, t] of texts.entries()) page.push(boxes === null ? t : { ...t, chars: boxes[k] ?? [] });
+            if (glyphs && page.length > 0) this.#glyphTexts.set(p.proxy, page);
+            out.push(...page);
         }
         return out;
     }
@@ -447,20 +475,34 @@ export class Viewer {
      *  build's words with the sources. `settled` is false for a pass that the same build will replace with a later
      *  one (browser tests are told only of a settled build that it is ready). `partial`: `pdf` is the first pages of a
      *  pass still running, which take the place of as many pages shown; the pages after them stay as they are until a
-     *  build that is not partial (the download keeps the last such build's PDF). Resolves once the new pages are laid
-     *  out and SyncTeX is in use; the pages in view draw after that. */
-    async show(pdf: Uint8Array, sync: SourceMap | null, exact: PreciseMap | null = null, settled = true, partial = false): Promise<void> {
+     *  build that is not partial (the download keeps the last such build's PDF). `alike`: the build's number among
+     *  those of its engine, and how many of its first pages look exactly as those of the build numbered one less: when
+     *  that build is the one shown, those pages are not drawn again. `sync` may be given as the function that makes
+     *  it: it is then made once the pages in view are drawn and painted (the previous build's map is in use
+     *  meanwhile), and not at all when a newer build is shown first. Resolves once the new pages are laid out, and
+     *  SyncTeX is in use when it was given made; the pages in view draw after that. */
+    async show(
+        pdf: Uint8Array,
+        sync: SourceMap | null | (() => SourceMap | null),
+        exact: PreciseMap | null = null,
+        settled = true,
+        partial = false,
+        alike: { readonly serial: number; readonly same: number } | null = null,
+    ): Promise<void> {
         const task = getDocument({ data: pdf.slice(), worker: readerWorker() });
         const doc = await task.promise;
         const proxies = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)));
         const old = this.#task;
         this.#task = task;
+        const same = alike !== null && this.#serial !== null && alike.serial === this.#serial + 1 ? alike.same : 0;
+        this.#serial = alike?.serial ?? null;
         this.#doc = doc;
         this.#offLink();
         this.#previews.reset();
         this.#back = [];
         if (!partial) this.#pdf = pdf.slice();
-        this.#sync = sync;
+        const later = typeof sync === 'function' ? sync : null;
+        if (typeof sync !== 'function') this.#sync = sync;
         this.#exact = exact;
         this.#settled = settled;
         if (exact !== null) this.#precise = exact;
@@ -472,31 +514,49 @@ export class Viewer {
         const behind = this.#behind.filter(t => !still.has(t));
         this.#behind.splice(0, Infinity, ...this.#behind.filter(t => still.has(t)));
         if (!partial) for (const gone of this.#pages.splice(proxies.length)) gone.el.remove();
+        const fresh: PageView[] = [];
         proxies.forEach((proxy, i) => {
             const vp = proxy.getViewport({ scale: 1 });
             const existing = this.#pages[i];
             if (existing !== undefined) {
+                // A page that looks as the one it replaces keeps its drawing and its text, now of the new build.
+                const kept = i < same && existing.drawnOf === existing.proxy;
+                const keptText = i < same && existing.textOf === existing.proxy;
+                const texts = i < same ? this.#glyphTexts.get(existing.proxy) : undefined;
+                if (texts !== undefined) this.#glyphTexts.set(proxy, texts);
                 existing.proxy = proxy;
                 existing.width = vp.width;
                 existing.height = vp.height;
-                existing.drawn = 0;
+                existing.drawn = kept ? existing.drawn : 0;
+                if (kept) existing.drawnOf = proxy;
+                if (keptText) existing.textOf = proxy;
                 existing.links = [];
                 this.#dropReserve(existing);
-                void this.#readLinks(existing);
+                fresh.push(existing);
                 return;
             }
             const view = this.#createPage(proxy, vp.width, vp.height, i + 1);
             this.#pages.push(view);
             this.#column.append(view.el);
-            void this.#readLinks(view);
+            fresh.push(view);
         });
         this.#relayout();
         this.#drawOverlays();
-        void this.#makePrecise();
         // Not awaited: PDF.js draws in animation frames, which a hidden page does not get, and the build's result must
-        // not wait for the page to be seen. The old documents go once the new pages are drawn.
-        void this.#renderVisible().then(() => {
+        // not wait for the page to be seen. The old documents go once the new pages are drawn, and the pages' links
+        // and the sync to the word are read then: they read every page, which would hold up the drawing of those in
+        // view (the previous build's map is in use meanwhile).
+        void this.#renderVisible().then(async () => {
             for (const t of behind) void t.destroy();
+            if (this.#task !== task) return;
+            void this.#readLinksOf(fresh, task);
+            if (later !== null) {
+                await painted();
+                if (this.#task !== task) return;
+                this.#sync = later();
+                this.#drawOverlays();
+            }
+            void this.#makePrecise();
         });
     }
 
@@ -1001,7 +1061,11 @@ export class Viewer {
         const todo = this.#pages.filter(
             p => p.el.offsetTop < bottom && p.el.offsetTop + p.el.offsetHeight > top && (p.drawn !== s || p.textOf !== p.proxy || this.#detailWanted(p) !== null),
         );
-        await Promise.all(todo.map(p => this.#render(p)));
+        // Those in view first: PDF.js reads pages one after another, and the others would hold them up.
+        const seen = this.#scroller.scrollTop;
+        const inView = (p: PageView): boolean => p.el.offsetTop < seen + this.#scroller.clientHeight && p.el.offsetTop + p.el.offsetHeight > seen;
+        await Promise.all(todo.filter(inView).map(p => this.#render(p)));
+        await Promise.all(todo.filter(p => !inView(p)).map(p => this.#render(p)));
         if (s === this.#scale) this.#scheduleReserve();
     }
 
@@ -1109,6 +1173,10 @@ export class Viewer {
         const vp = proxy.getViewport({ scale: s });
         let canvas: HTMLCanvasElement | null = null;
         let density = view.density;
+        // The text is asked for with the drawing, so that PDF.js reads it in its worker while the page is drawn.
+        const content = view.textOf !== proxy && this.#touch === null ? proxy.getTextContent() : null;
+        // Not read when the drawing fails: then its failure is no one's.
+        void content?.catch(() => undefined);
         if (view.drawn !== s || view.drawnOf !== proxy) {
             density = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (vp.width * vp.height)));
             canvas = document.createElement('canvas');
@@ -1117,10 +1185,10 @@ export class Viewer {
             await proxy.render({ canvas, viewport: vp, transform: density === 1 ? undefined : [density, 0, 0, density, 0, 0] }).promise;
         }
         let text: HTMLDivElement | null = null;
-        if (view.textOf !== proxy && this.#touch === null) {
+        if (content !== null) {
             text = document.createElement('div');
             text.className = 'textLayer';
-            const layer = new TextLayer({ textContentSource: await proxy.getTextContent(), container: text, viewport: vp });
+            const layer = new TextLayer({ textContentSource: await content, container: text, viewport: vp });
             await layer.render();
             // Each span knows its item (spans for empty items are not in the page, so the order alone does not say).
             layer.textDivs.forEach((d, i) => (d.dataset['run'] = String(i)));
@@ -1306,6 +1374,17 @@ export class Viewer {
 
     /** Reads `view`'s links from its page's annotations: the PDF's own, so the preview has exactly the links the
      *  exported PDF has (a LaTeX document without hyperref has none). */
+    /** Reads the links of `views`, one page after another, the pages nearest the one in view first, while the shown
+     *  build is that of `task`. */
+    async #readLinksOf(views: readonly PageView[], task: PDFDocumentLoadingTask): Promise<void> {
+        const current = this.#current;
+        for (const view of views.toSorted((a, b) => Math.abs(a.proxy.pageNumber - current) - Math.abs(b.proxy.pageNumber - current))) {
+            if (this.#task !== task) return;
+            // oxlint-disable-next-line no-await-in-loop -- one page at a time, so that a newer build's pages go first
+            await this.#readLinks(view);
+        }
+    }
+
     async #readLinks(view: PageView): Promise<void> {
         const proxy = view.proxy;
         const annotations: unknown[] = await proxy.getAnnotations({ intent: 'display' }).catch(() => []);
@@ -2339,4 +2418,9 @@ function textChars(root: Node, range: Range): { node: Text; offset: number }[] {
         for (let i = from; i < to; i++) out.push({ node: n, offset: i });
     }
     return out;
+}
+
+/** Resolves once the browser has painted the current frame (after the next animation frame's task). */
+function painted(): Promise<void> {
+    return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
