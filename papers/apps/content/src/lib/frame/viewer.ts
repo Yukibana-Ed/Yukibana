@@ -1064,9 +1064,23 @@ export class Viewer {
         // Those in view first: PDF.js reads pages one after another, and the others would hold them up.
         const seen = this.#scroller.scrollTop;
         const inView = (p: PageView): boolean => p.el.offsetTop < seen + this.#scroller.clientHeight && p.el.offsetTop + p.el.offsetHeight > seen;
+        if (!zooming) for (const p of this.#pages) this.#placeText(p, inView(p));
         await Promise.all(todo.filter(inView).map(p => this.#render(p)));
         await Promise.all(todo.filter(p => !inView(p)).map(p => this.#render(p)));
         if (s === this.#scale) this.#scheduleReserve();
+    }
+
+    /** Shows `view`'s text layer when the page is in view (`near`) and the layer holds the text of the page shown, or
+     *  when the selection is in it, and leaves it out of the layout otherwise: every font a build adds to the document
+     *  lays out all text shown again, which held up the drawing of the page in view by tens of milliseconds (a layer
+     *  fitted to the words has a span for each). A layer shown again gets its words' boxes then. */
+    #placeText(view: PageView, near: boolean): void {
+        const selection = window.getSelection();
+        const selected = selection !== null && selection.rangeCount > 0 && !selection.isCollapsed && selection.containsNode(view.text, true);
+        const far = !(near && view.textOf === view.proxy) && !selected;
+        if (view.text.hidden === far) return;
+        view.text.hidden = far;
+        if (!far && view.textOf === view.proxy) this.#refine(view);
     }
 
     /** Draws the reserves (see `#drawReserves`) once the view has rested `RESERVE_MS`, unless it is drawn again
@@ -2141,7 +2155,8 @@ export class Viewer {
     /** Gives the shown build's words on `view`'s page the boxes its text layer draws them in. */
     #refine(view: PageView): void {
         const n = this.#pages.indexOf(view) + 1;
-        if (n === 0 || this.#words.length === 0 || this.#wordsTask !== this.#task) return;
+        // A layer out of the layout has no boxes: it gets them when it is shown again (`#placeText`).
+        if (n === 0 || view.text.hidden || this.#words.length === 0 || this.#wordsTask !== this.#task) return;
         const page = view.el.getBoundingClientRect();
         const s = this.scale;
         const spans = new Map<number, HTMLElement>();
