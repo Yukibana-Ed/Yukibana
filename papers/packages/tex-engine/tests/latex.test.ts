@@ -110,9 +110,13 @@ describe.runIf(engine !== null && bibtex !== null)('a LaTeX document', { timeout
             expect(r.settled).toBe(false);
             expect(r.pages).toBe(9);
             expect(pdfPages(r.pdf ?? undefined)).toBe(9);
+            // Its first six pages are those of the pass before, which went no further alike.
+            expect(r.same).toBe(6);
         }
         const last = results.at(-1);
         expect(last?.partial).toBe(false);
+        // The pass that ends is the one that gave the nine pages.
+        expect(last?.same).toBe(9);
         expect(last?.pdf).toEqual(built(changed).pdf);
         // Watching a page the pass takes over unchanged: the first page it makes itself is given first.
         l.watch(1);
@@ -121,6 +125,8 @@ describe.runIf(engine !== null && bibtex !== null)('a LaTeX document', { timeout
         while (l.working) if (l.work(Infinity) && l.result !== null) first.push(l.result);
         const early = first.find(r => r.partial);
         expect(early?.pages).toBe(7);
+        expect(early?.same).toBe(6);
+        expect(early?.serial).toBe((last?.serial ?? 0) + 1);
         expect(first.at(-1)?.pdf).toEqual(built(edited(sources, 'main.tex', doc(4))).pdf);
     });
 

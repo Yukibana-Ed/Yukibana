@@ -88,6 +88,12 @@ export interface LatexResult {
     readonly partial: boolean;
     /** The pages in `pdf`. */
     readonly pages: number;
+    /** Results are numbered from 1, in the order they are made, for the document of a `Latex`. */
+    readonly serial: number;
+    /** The first `same` pages of `pdf` are those of the result before this one (`serial` one less), page for page: the
+     *  pass made them in the same state as the pass of that result did, so they look alike (their links may lead
+     *  elsewhere: to a page that moved). A reader that shows that result need not draw them again. 0 for XeLaTeX. */
+    readonly same: number;
     /** The engine did not run for this pass: every file the latest pass that finished had read was as it was, so this
      *  pass would have been that one again, byte for byte (`Run.repeats`), and its outputs are that pass's. */
     readonly repeated: boolean;
@@ -201,6 +207,8 @@ export class Latex {
     #working = false;
     #ms = 0;
     #result: LatexResult | null = null;
+    /** The run of the latest result, and where it stood then. */
+    #resultOf: { readonly run: Run; readonly cpu: number } | null = null;
 
     /** Precondition: `settings.xdvipdfmx` is given when the flavor is XeLaTeX. */
     constructor(settings: LatexSettings) {
@@ -281,6 +289,7 @@ export class Latex {
                     : null;
             this.#root = root;
             this.#last = null;
+            this.#resultOf = null;
             // The cache is good for every document.
             this.#generated = new Map([...this.#generated].filter(([rel]) => rel.startsWith(`${CACHE_DIR}/`)));
             this.#over = new Map();
@@ -362,6 +371,7 @@ export class Latex {
             this.#working = again;
             const driver = this.#driver(out, next);
             const pdf = driver === null ? (out.get(`${base}.pdf`)?.slice() ?? null) : driver.pdf;
+            const same = this.#same(run, run.pages.length, driver === null);
             this.#result = {
                 ok: run.exitCode === 0 && pdf !== null && (driver === null || driver.ok),
                 pdf,
@@ -375,6 +385,8 @@ export class Latex {
                 pass: this.#pass,
                 partial: false,
                 pages: run.pages.length,
+                serial: (this.#result?.serial ?? 0) + 1,
+                same,
                 repeated,
                 settled: !again,
                 ms: this.#ms + (this.#now() - t0),
@@ -393,6 +405,7 @@ export class Latex {
         const out = run.preview();
         const base = `${run.job.cwd}/${this.#name()}`;
         const pdf = out.get(`${base}.pdf`)?.slice() ?? null;
+        const same = this.#same(run, run.pages.length, true);
         this.#result = {
             ok: pdf !== null,
             pdf,
@@ -406,11 +419,23 @@ export class Latex {
             pass: this.#pass + 1,
             partial: true,
             pages: run.pages.length,
+            serial: (this.#result?.serial ?? 0) + 1,
+            same,
             repeated: false,
             settled: false,
             ms: this.#ms + (this.#now() - t0),
         };
         return true;
+    }
+
+    /** How many of its first `pages` pages a result of `run`, where it stands, has the same as the latest result (see
+     *  `LatexResult.same`), and notes that result as the latest; 0 unless `alike` (the PDF is the engine's own). */
+    #same(run: Run, pages: number, alike: boolean): number {
+        const before = this.#resultOf;
+        const pagesBefore = this.#result?.pages ?? 0;
+        this.#resultOf = { run, cpu: run.cpu };
+        if (!alike || before === null) return 0;
+        return Math.min(pages, pagesBefore, Run.samePages(run, run.cpu, before.run, before.cpu));
     }
 
     /** For XeLaTeX, the PDF that xdvipdfmx makes of the XDV file of a pass, with XeTeX's own command for it, whose

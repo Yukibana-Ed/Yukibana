@@ -107,7 +107,20 @@ export interface RunOptions {
     readonly from?: Snapshot;
     /** The clock that engine time is measured with, in milliseconds. */
     readonly now?: () => number;
+    /** Where `project` differs from the project of the run before it, by absolute path of a file: the offset of its
+     *  first byte that differs (0 for a file that is new). A run takes a snapshot just before it reads the line of such
+     *  an offset, and a few lines before (the next edit there, as typing makes, goes on from one of those), and while it
+     *  is held back for a page (`go`'s `untilPage`) takes none but those it must for `QUIET_AFTER_CHANGE` after reading
+     *  such a line (what it does then depends on the line, which the next edit there changes again). Only a matter of where
+     *  the run pauses: its outputs are the same whatever is given. */
+    readonly changes?: ReadonlyMap<string, number>;
 }
+
+/** Lines before the line of a change (`RunOptions.changes`) whose reading asks for a snapshot. */
+const BEFORE_CHANGE = 3;
+/** Milliseconds of engine time after reading a change in which a run held back for a page takes no snapshot on time:
+ *  about what typing up to the page in view takes. */
+const QUIET_AFTER_CHANGE = 250;
 
 class Exit extends Error {
     readonly code: number;
@@ -119,6 +132,25 @@ class Exit extends Error {
 
 /** Why `Run.go` returned: the job ended, the page asked for is out, or the time was up. */
 export type Stop = 'done' | 'held' | 'paused';
+
+/** Where the states of a run came from: runs, by number, each until an engine time, the last to where the run stands.
+ *  Two runs with the same history up to an engine time were in the same state there. Immutable. */
+type Lineage = readonly (readonly [run: number, until: number])[];
+
+/** The lineage `lineage` up to engine time `cpu`. */
+function upTo(lineage: Lineage, cpu: number): Lineage {
+    const out: (readonly [number, number])[] = [];
+    for (const [run, until] of lineage) {
+        if (until >= cpu) {
+            out.push([run, cpu]);
+            break;
+        }
+        out.push([run, until]);
+    }
+    return out;
+}
+
+let runs = 0;
 
 export class Run {
     readonly machine: Machine;
@@ -133,6 +165,7 @@ export class Run {
 
     #every: number;
     readonly #now: () => number;
+    readonly #lineage: Lineage;
     /** The snapshot the run goes on from, until it has started: then the run no longer holds it (nor, through it, the
      *  run it was taken from). */
     #from: Snapshot | null;
@@ -155,6 +188,13 @@ export class Run {
     #until = Infinity;
     #deadline = Infinity;
     #stop = false;
+    /** For each file of `changes` that this run reads line by line: from where a read asks for a snapshot (the start
+     *  of the line `BEFORE_CHANGE` lines before the change's), and the change's offset. */
+    readonly #changes: ReadonlyMap<string, { readonly from: number; readonly at: number }>;
+    /** A read asked for a snapshot at the next pause point. */
+    #soon = false;
+    /** The engine time at which the run first read a line with a change in it; null before that. */
+    #changedAt: number | null = null;
     readonly #host: HostImports;
 
     constructor(options: RunOptions) {
@@ -166,6 +206,8 @@ export class Run {
         const from = options.from ?? null;
         this.#from = from;
         this.#last = from;
+        const id = ++runs;
+        this.#lineage = from === null ? [[id, Infinity]] : [...upTo(from.run.#lineage, from.cpu), [id, Infinity]];
         if (from === null) {
             this.#descriptors = new Map<number, Descriptor>([
                 [0, { kind: 'null' }],
@@ -199,7 +241,43 @@ export class Run {
             this.pages = from.run.pages.slice(0, from.pages);
         }
         this.#lastSnapshot = this.#cpu;
+        const changes = new Map<string, { from: number; at: number }>();
+        for (const [path, at] of options.changes ?? []) {
+            const data = readAt(options.job, options.project, path);
+            if (data === null || BINARY.test(path)) continue;
+            // The start of the line of the change, then of each line before it.
+            let start = lineStart(data, at);
+            for (let line = 0; line < BEFORE_CHANGE && start > 0; line++) start = lineStart(data, start - 1);
+            changes.set(path, { from: start, at });
+        }
+        this.#changes = changes;
         this.#host = this.#imports();
+    }
+
+    /** How many first pages the job's output has the same in run `a` where it stood at engine time `atA` and in run `b`
+     *  where it stood at `atB` (each no further than where it stands): those both had shipped out by the latest
+     *  engine time to which their states were the same (one went on from the other's snapshot, or both from a third
+     *  run's), so they shipped them out alike. */
+    static samePages(a: Run, atA: number, b: Run, atB: number): number {
+        let shared = 0;
+        const la = upTo(a.#lineage, Math.min(atA, a.#cpu));
+        const lb = upTo(b.#lineage, Math.min(atB, b.#cpu));
+        for (let i = 0; i < la.length && i < lb.length; i++) {
+            const [ra, ua] = la[i] ?? [0, 0];
+            const [rb, ub] = lb[i] ?? [0, 0];
+            if (ra !== rb) break;
+            shared = Math.min(ua, ub);
+            if (ua !== ub) break;
+        }
+        let n = 0;
+        for (const [, cpu] of a.pages) if (cpu <= shared) n++;
+        return n;
+    }
+
+    /** The engine time at which this run first read a line in which its project differs from the one before
+     *  (`RunOptions.changes`); null when it has not, so far. */
+    get changedAt(): number | null {
+        return this.#changedAt;
     }
 
     /** The latest snapshot of this run that can be gone on from: null before its first snapshot of a run from the
@@ -292,7 +370,7 @@ export class Run {
                 }
                 if (paused !== 1) throw new Error('the engine returned without pausing or ending');
                 this.#tock();
-                if (this.#stop || this.#cpu - this.#lastSnapshot >= this.#every || this.#now() < this.#deadline) this.#snapshot();
+                if (this.#stop || this.#due() || this.#now() < this.#deadline) this.#snapshot();
                 else {
                     // Only the deadline: the snapshot waits until something needs it.
                     this.#uncaptured = true;
@@ -341,8 +419,16 @@ export class Run {
         this.#clock = t;
     }
 
+    /** Whether a periodic snapshot is due where the run stands: `snapshotEvery` has passed since the last one, and the
+     *  run is not typesetting towards a page it is held back for just after reading a change (`QUIET_AFTER_CHANGE`). */
+    #due(): boolean {
+        const quiet = this.#until !== Infinity && this.#changedAt !== null && this.#cpu - this.#changedAt < QUIET_AFTER_CHANGE;
+        return this.#cpu - this.#lastSnapshot >= this.#every && !quiet;
+    }
+
     /** Takes a snapshot of where the run stands. Precondition: the engine time is counted up to the pause (`#tock`). */
     #snapshot(): void {
+        this.#soon = false;
         const outputs = new Map<string, { bytes: Uint8Array; length: number }>();
         for (const [path, o] of this.#outputs) {
             o.shared = Math.max(o.shared, o.length);
@@ -457,7 +543,8 @@ export class Run {
         const inc = {
             tick: (): number => {
                 this.#tock();
-                return this.#stop || this.#cpu - this.#lastSnapshot >= this.#every || this.#clock >= this.#deadline ? 1 : 0;
+                // Just past a change, while held back for a page, a snapshot would hardly fit the next edit: none on time.
+                return this.#stop || this.#soon || this.#due() || this.#clock >= this.#deadline ? 1 : 0;
             },
             page: (n: number): void => {
                 this.#tock();
@@ -678,6 +765,15 @@ export class Run {
                     }
                     m.set(data.subarray(d.pos, d.pos + n), p);
                     machine.mark(p, n);
+                    const change = lines ? this.#changes.get(d.path) : undefined;
+                    if (change !== undefined) {
+                        if (d.pos + n > change.at) {
+                            if (this.#changedAt === null) {
+                                this.#tock();
+                                this.#changedAt = this.#cpu;
+                            }
+                        } else if (d.pos + n >= change.from) this.#soon = true;
+                    }
                     if (observed) {
                         const seen = this.#files.get(d.path);
                         const read = seen?.read ?? 0;
@@ -787,6 +883,12 @@ export class FitMemo {
     readonly failing = new Map<Run, number>();
     /** Bytes read by a run, then bytes of the project asked about: how many leading bytes the two share. */
     readonly common = new Map<Uint8Array, Map<Uint8Array, number>>();
+}
+
+/** The offset of the start of the line of `data` that byte `i` is in (`i` may be the length: the line after the last
+ *  newline). */
+function lineStart(data: Uint8Array, i: number): number {
+    return i <= 0 ? 0 : data.lastIndexOf(10, i - 1) + 1;
 }
 
 function listing(entries: readonly DirEntry[]): string {
