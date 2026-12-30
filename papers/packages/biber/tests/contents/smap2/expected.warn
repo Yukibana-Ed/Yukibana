@@ -1,0 +1,2 @@
+WARN - Cannot use sourcemap replacement '$' for 'Hello World49', leaving it unchanged: Final $ should be \$ or $name at (eval N) line 1, within string
+WARN - Cannot use sourcemap replacement 'q"x' for 'Hello World30', leaving it unchanged: Can't find string terminator '"' anywhere before EOF at (eval N) line 1.

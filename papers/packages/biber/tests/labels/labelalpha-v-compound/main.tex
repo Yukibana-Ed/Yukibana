@@ -1,0 +1,7 @@
+\documentclass{article}
+\usepackage{fontspec}
+
+\usepackage[backend=biber,style=alphabetic,useprefix=true]{biblatex}
+\DeclareLabelalphaNameTemplate{\namepart[use=true,pre=true,strwidth=2,compound=true]{prefix}\namepart[compound=true,strwidth=2]{family}}\DeclareLabelalphaTemplate{\labelelement{\field[names=2,namessep=+]{labelname}}\labelelement{\field[strwidth=v,strwidthmax=4]{title}}}
+\addbibresource{names-s.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}

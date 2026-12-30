@@ -1,0 +1,517 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{aubert}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=a762bf0c379984cd1e9951012f3ea1cd}{%
+           family={Aubert},
+           familyi={A\bibinitperiod},
+           given={Joseph},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{origlocation}{1}{%
+        {Lyon}%
+      }
+      \list{origpublisher}{1}{%
+        {Gryphe}%
+      }
+      \strng{namehash}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{fullhash}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{fullhashraw}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{bibnamehash}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{authorbibnamehash}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{authornamehash}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{authorfullhash}{a762bf0c379984cd1e9951012f3ea1cd}
+      \strng{authorfullhashraw}{a762bf0c379984cd1e9951012f3ea1cd}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Recueil}
+      \field{origendyear}{1550}
+      \field{origyear}{1500}
+      \field{title}{Le livre}
+      \field{year}{1990}
+      \true{datecirca}
+      \field{dateera}{ce}
+      \field{origenddateera}{ce}
+      \field{origdateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{bedier1913}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=397b36f9416317c69696141c5996a837}{%
+           family={Bédier},
+           familyi={B\bibinitperiod},
+           given={Joseph},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \list{publisher}{1}{%
+        {Champion}%
+      }
+      \strng{namehash}{397b36f9416317c69696141c5996a837}
+      \strng{fullhash}{397b36f9416317c69696141c5996a837}
+      \strng{fullhashraw}{397b36f9416317c69696141c5996a837}
+      \strng{bibnamehash}{397b36f9416317c69696141c5996a837}
+      \strng{authorbibnamehash}{397b36f9416317c69696141c5996a837}
+      \strng{authornamehash}{397b36f9416317c69696141c5996a837}
+      \strng{authorfullhash}{397b36f9416317c69696141c5996a837}
+      \strng{authorfullhashraw}{397b36f9416317c69696141c5996a837}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{langid}{french}
+      \field{number}{54}
+      \field{pagetotal}{xii-245}
+      \field{series}{Romania}
+      \field{title}{La Tradition manuscrite du \emph{Lai de l'ombre}~: réflexions sur l'art d'éditer les anciens textes}
+      \field{year}{1929}
+      \field{dateera}{ce}
+    \endentry
+    \entry{bnf}{misc}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=c1c96ddd7574e485e8b9bac06a89cbdf}{%
+           family={{Bibliothèque nationale de France}},
+           familyi={B\bibinitperiod}}}%
+      }
+      \strng{namehash}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{fullhash}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{fullhashraw}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{bibnamehash}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{authorbibnamehash}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{authornamehash}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{authorfullhash}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \strng{authorfullhashraw}{c1c96ddd7574e485e8b9bac06a89cbdf}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{XIII\textsuperscript{e} s.}
+      \field{title}{Français 1450}
+      \field{year}{1201}
+      \true{dateuncertain}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{camps2016}{incollection}{}{}
+      \name{author}{2}{}{%
+        {{un=0,uniquepart=base,hash=16d4f02e5493261103bfb3611317d21d}{%
+           family={Camps},
+           familyi={C\bibinitperiod},
+           given={Jean-Baptiste},
+           giveni={J\bibinithyphendelim B\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=2d2f433a9d358886dc3eb6813d034fd3}{%
+           family={Cafiero},
+           familyi={C\bibinitperiod},
+           given={Florian},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+      }
+      \name{editor}{2}{}{%
+        {{hash=62cd86eb8a521c9873d86003ddcfca30}{%
+           family={Duval},
+           familyi={D\bibinitperiod},
+           given={Frédéric},
+           giveni={F\bibinitperiod}}}%
+        {{hash=d47690013df70627705b86c51308331c}{%
+           family={Œhler},
+           familyi={Œ\bibinitperiod},
+           given={Ç.},
+           giveni={Ç\bibinitperiod}}}%
+      }
+      \strng{namehash}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{fullhash}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{fullhashraw}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{bibnamehash}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{authorbibnamehash}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{authornamehash}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{authorfullhash}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{authorfullhashraw}{02afc1834ac4ffb95b36a6955913b833}
+      \strng{editorbibnamehash}{853aa9098eb1b27d4601c8c7b4396457}
+      \strng{editornamehash}{853aa9098eb1b27d4601c8c7b4396457}
+      \strng{editorfullhash}{853aa9098eb1b27d4601c8c7b4396457}
+      \strng{editorfullhashraw}{853aa9098eb1b27d4601c8c7b4396457}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Analyse de données}
+      \field{month}{3}
+      \field{title}{Genealogical variant locations and simplified stemma}
+      \field{urlday}{15}
+      \field{urlmonth}{1}
+      \field{urlyear}{2017}
+      \field{year}{2016}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \field{pages}{65\bibrangedash 84}
+      \range{pages}{20}
+      \verb{doi}
+      \verb 10.4000/books.enc.1234
+      \endverb
+      \verb{urlraw}
+      \verb https://books.openedition.org/enc/1234
+      \endverb
+      \verb{url}
+      \verb https://books.openedition.org/enc/1234
+      \endverb
+    \endentry
+    \entry{ms1}{manuscript}{}{}
+      \list{location}{1}{%
+        {Oxford}%
+      }
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labeltitlesource}{title}
+      \field{library}{Bodleian Library}
+      \field{number}{Digby 23}
+      \field{title}{Chanson de Roland}
+      \true{nocite}
+    \endentry
+    \entry{these}{thesis}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=b3adf388a28ffb08bbacc8cfe65eb1fd}{%
+           family={Dupont},
+           familyi={D\bibinitperiod},
+           given={Marie-Hélène},
+           giveni={M\bibinithyphendelim H\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{institution}{1}{%
+        {École nationale des chartes}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \strng{namehash}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{fullhash}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{fullhashraw}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{bibnamehash}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{authorbibnamehash}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{authornamehash}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{authorfullhash}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \strng{authorfullhashraw}{b3adf388a28ffb08bbacc8cfe65eb1fd}
+      \field{sortinit}{D}
+      \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Le scriptorium de Saint-Martin de Tours (\textsc{ix}\textsuperscript{e}-\textsc{x}\textsuperscript{e} siècle)}
+      \field{type}{Thèse d'École des chartes}
+      \field{year}{2005}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{gallica}{online}{}{}
+      \list{organization}{1}{%
+        {BnF}%
+      }
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labeltitlesource}{title}
+      \field{title}{Gallica}
+      \field{urlday}{12}
+      \field{urlmonth}{5}
+      \field{urlyear}{2019}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://gallica.bnf.fr/ark:/12148/btv1b8447295j/f7.image
+      \endverb
+      \verb{url}
+      \verb http://gallica.bnf.fr/ark:/12148/btv1b8447295j/f7.image
+      \endverb
+    \endentry
+    \entry{gautier}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=cf7135788e9d60c471632b0024ae8fc1}{%
+           family={Gautier},
+           familyi={G\bibinitperiod},
+           given={Léon},
+           giveni={L\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \strng{namehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{fullhash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{fullhashraw}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{bibnamehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authorbibnamehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authornamehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authorfullhash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authorfullhashraw}{cf7135788e9d60c471632b0024ae8fc1}
+      \field{extraname}{1}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{edition}{2\textsuperscript{e}}
+      \field{title}{Les Épopées françaises}
+      \field{volume}{1}
+      \field{year}{1878}
+      \field{dateera}{ce}
+    \endentry
+    \entry{gautier2}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=cf7135788e9d60c471632b0024ae8fc1}{%
+           family={Gautier},
+           familyi={G\bibinitperiod},
+           given={Léon},
+           giveni={L\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \strng{namehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{fullhash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{fullhashraw}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{bibnamehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authorbibnamehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authornamehash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authorfullhash}{cf7135788e9d60c471632b0024ae8fc1}
+      \strng{authorfullhashraw}{cf7135788e9d60c471632b0024ae8fc1}
+      \field{extraname}{2}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Les Épopées françaises}
+      \field{volume}{2}
+      \field{year}{1892}
+      \field{dateera}{ce}
+    \endentry
+    \entry{lebeuf2}{book}{}{}
+      \name{author}{2}{}{%
+        {{un=2,uniquepart=given,hash=b180e50ec91a161e83adcbb1722fe553}{%
+           family={Le\bibnamedelima Bœuf},
+           familyi={L\bibinitperiod\bibinitdelim B\bibinitperiod},
+           given={J.},
+           giveni={J\bibinitperiod},
+           givenun=2}}%
+        {{un=1,uniquepart=given,hash=3c07e95537fe3707d5907115deb18d80}{%
+           family={La\bibnamedelima Fontaine},
+           familyi={L\bibinitperiod\bibinitdelim F\bibinitperiod},
+           given={J.\bibnamedelimi de},
+           giveni={J\bibinitperiod\bibinitdelim d\bibinitperiod},
+           givenun=1}}%
+      }
+      \strng{namehash}{d80991d2d12c07612043f95f0e459750}
+      \strng{fullhash}{d80991d2d12c07612043f95f0e459750}
+      \strng{fullhashraw}{d80991d2d12c07612043f95f0e459750}
+      \strng{bibnamehash}{d80991d2d12c07612043f95f0e459750}
+      \strng{authorbibnamehash}{d80991d2d12c07612043f95f0e459750}
+      \strng{authornamehash}{d80991d2d12c07612043f95f0e459750}
+      \strng{authorfullhash}{d80991d2d12c07612043f95f0e459750}
+      \strng{authorfullhashraw}{d80991d2d12c07612043f95f0e459750}
+      \field{sortinit}{L}
+      \field{sortinithash}{7c47d417cecb1f4bd38d1825c427a61a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Œuvres II}
+      \field{year}{1751}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{lebeuf}{book}{}{}
+      \name{author}{3}{}{%
+        {{un=2,uniquepart=given,hash=6c32da04fadf365961b1c89a498ec058}{%
+           family={Le\bibnamedelima Bœuf},
+           familyi={L\bibinitperiod\bibinitdelim B\bibinitperiod},
+           given={Jean},
+           giveni={J\bibinitperiod},
+           givenun=2}}%
+        {{un=1,uniquepart=given,hash=f459cfab96160a938e68c6f74357ec02}{%
+           family={La\bibnamedelima Fontaine},
+           familyi={L\bibinitperiod\bibinitdelim F\bibinitperiod},
+           given={Jean},
+           giveni={J\bibinitperiod},
+           givenun=1,
+           prefix={de},
+           prefixi={d\bibinitperiod},
+           prefixun=0}}%
+        {{un=0,uniquepart=base,hash=c6a68244ca6c185048953745461f0745}{%
+           family={d'Alembert},
+           familyi={d\bibinitperiod},
+           given={Jean\bibnamedelimb Le\bibnamedelima Rond},
+           giveni={J\bibinitperiod\bibinitdelim L\bibinitperiod\bibinitdelim R\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{fullhash}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{fullhashraw}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{bibnamehash}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{authorbibnamehash}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{authornamehash}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{authorfullhash}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \strng{authorfullhashraw}{5c967f6ae1188b7fd56bd0a0591bebd9}
+      \field{sortinit}{L}
+      \field{sortinithash}{7c47d417cecb1f4bd38d1825c427a61a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Œuvres}
+      \field{year}{1750}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{meyer1886}{article}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=9c3bc48203caf3718af583da037b446e}{%
+           family={Meyer},
+           familyi={M\bibinitperiod},
+           given={Paul},
+           giveni={P\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{9c3bc48203caf3718af583da037b446e}
+      \strng{fullhash}{9c3bc48203caf3718af583da037b446e}
+      \strng{fullhashraw}{9c3bc48203caf3718af583da037b446e}
+      \strng{bibnamehash}{9c3bc48203caf3718af583da037b446e}
+      \strng{authorbibnamehash}{9c3bc48203caf3718af583da037b446e}
+      \strng{authornamehash}{9c3bc48203caf3718af583da037b446e}
+      \strng{authorfullhash}{9c3bc48203caf3718af583da037b446e}
+      \strng{authorfullhashraw}{9c3bc48203caf3718af583da037b446e}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Notices et extraits des manuscrits de la Bibliothèque nationale}
+      \field{number}{2}
+      \field{title}{Notice sur un manuscrit d'Orléans contenant d'anciens miracles de la Vierge en vers français}
+      \field{volume}{34}
+      \field{year}{1886}
+      \field{dateera}{ce}
+      \field{pages}{31\bibrangedash 56}
+      \range{pages}{26}
+    \endentry
+    \entry{paris1865}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=5153c31f5a7fef20f53f419ad2435863}{%
+           family={Paris},
+           familyi={P\bibinitperiod},
+           given={Gaston},
+           giveni={G\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \list{publisher}{1}{%
+        {A. Franck}%
+      }
+      \strng{namehash}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{fullhash}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{fullhashraw}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{bibnamehash}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{authorbibnamehash}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{authornamehash}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{authorfullhash}{5153c31f5a7fef20f53f419ad2435863}
+      \strng{authorfullhashraw}{5153c31f5a7fef20f53f419ad2435863}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{edition}{2}
+      \field{note}{Réimpr. Genève, Slatkine, 1974}
+      \field{title}{Histoire poétique de Charlemagne}
+      \field{year}{1865}
+    \endentry
+    \entry{anon}{book}{}{}
+      \name{editor}{1}{}{%
+        {{un=0,uniquepart=base,hash=47f14c58c3abba8647e3ea72dfab2132}{%
+           family={Roques},
+           familyi={R\bibinitperiod},
+           given={Mario},
+           giveni={M\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \strng{namehash}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{fullhash}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{fullhashraw}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{bibnamehash}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{editorbibnamehash}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{editornamehash}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{editorfullhash}{47f14c58c3abba8647e3ea72dfab2132}
+      \strng{editorfullhashraw}{47f14c58c3abba8647e3ea72dfab2132}
+      \field{sortinit}{R}
+      \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
+      \field{labelnamesource}{editor}
+      \field{labeltitlesource}{title}
+      \field{editortype}{editor}
+      \field{endyear}{1963}
+      \field{number}{78, 79, 81, 85, 88, 90}
+      \field{series}{CFMA}
+      \field{title}{Le Roman de Renart}
+      \field{year}{1948}
+      \field{enddateera}{ce}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{chroniques}{collection}{}{}
+      \name{editor}{1}{}{%
+        {{un=0,uniquepart=base,hash=2283c591c42cf59f199e41d4fe488e0f}{%
+           family={Viard},
+           familyi={V\bibinitperiod},
+           given={Jules},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Paris}%
+      }
+      \list{publisher}{1}{%
+        {Société de l'histoire de France}%
+      }
+      \strng{namehash}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{fullhash}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{fullhashraw}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{bibnamehash}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{editorbibnamehash}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{editornamehash}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{editorfullhash}{2283c591c42cf59f199e41d4fe488e0f}
+      \strng{editorfullhashraw}{2283c591c42cf59f199e41d4fe488e0f}
+      \field{sortinit}{V}
+      \field{sortinithash}{afb52128e5b4dc4b843768c0113d673b}
+      \field{labelnamesource}{editor}
+      \field{labeltitlesource}{title}
+      \field{endyear}{1953}
+      \field{title}{Les Grandes Chroniques de France}
+      \field{volumes}{10}
+      \field{year}{1920}
+      \field{enddateera}{ce}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

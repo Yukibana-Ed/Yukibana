@@ -75,7 +75,11 @@ describe.runIf(engine !== null && bibtex !== null)('a LaTeX document', { timeout
         // The bibliography's database changes: BibTeX again, and a pass that reads its new .bbl.
         const second = edited(sources, 'refs.bib', bib(4));
         l.set(second, 'main.tex');
+        expect(l.work(Infinity)).toBe(true);
+        // The engine does not read the database: its first pass would be the last one again, and is not run.
+        expect(l.result?.repeated).toBe(true);
         const afterBib = settle(l);
+        expect(afterBib.repeated).toBe(false);
         expect(pdfPages(afterBib.pdf ?? undefined)).toBe(6);
         expect(afterBib.pdf).toEqual(built(second).pdf);
         // The text changes after everything it reads: one pass, from a snapshot, settles it.
@@ -85,6 +89,45 @@ describe.runIf(engine !== null && bibtex !== null)('a LaTeX document', { timeout
         expect(afterText.pass).toBe(1);
         expect(afterText.pdf).toEqual(built(third).pdf);
         expect(afterText.log).toBe(built(third).log);
+    });
+
+    it('gives the pages so far of a pass once it has made the page the reader looks at, and then the pass', () => {
+        if (engine === null) throw new Error('no engine');
+        const doc = (n: number): string => MAIN.replace('\\pages{2}', `\\pages{6}\n\\pages{${n}}\n\\pages{6}`);
+        const l = new Latex({ engine, bibtex, tree: tree({ '/fmt/test.fmt': format() }), program: '/bin/pdftex', format: 'test', time: job.time, zone: 0, snapshotEvery: 0 });
+        l.set(edited(sources, 'main.tex', doc(2)), 'main.tex');
+        settle(l);
+        l.watch(9);
+        const changed = edited(sources, 'main.tex', doc(3));
+        l.set(changed, 'main.tex');
+        const results: LatexResult[] = [];
+        while (l.working) if (l.work(Infinity) && l.result !== null) results.push(l.result);
+        const partial = results.filter(r => r.partial);
+        // The pass goes on from after the first six pages, and gives nine before it ends.
+        expect(partial.length).toBe(1);
+        for (const r of partial) {
+            expect(r.ok).toBe(true);
+            expect(r.settled).toBe(false);
+            expect(r.pages).toBe(9);
+            expect(pdfPages(r.pdf ?? undefined)).toBe(9);
+            // Its first six pages are those of the pass before, which went no further alike.
+            expect(r.same).toBe(6);
+        }
+        const last = results.at(-1);
+        expect(last?.partial).toBe(false);
+        // The pass that ends is the one that gave the nine pages.
+        expect(last?.same).toBe(9);
+        expect(last?.pdf).toEqual(built(changed).pdf);
+        // Watching a page the pass takes over unchanged: the first page it makes itself is given first.
+        l.watch(1);
+        l.set(edited(sources, 'main.tex', doc(4)), 'main.tex');
+        const first: LatexResult[] = [];
+        while (l.working) if (l.work(Infinity) && l.result !== null) first.push(l.result);
+        const early = first.find(r => r.partial);
+        expect(early?.pages).toBe(7);
+        expect(early?.same).toBe(6);
+        expect(early?.serial).toBe((last?.serial ?? 0) + 1);
+        expect(first.at(-1)?.pdf).toEqual(built(edited(sources, 'main.tex', doc(4))).pdf);
     });
 
     it('takes the bibliography the project brings when what it was made from is not there', () => {

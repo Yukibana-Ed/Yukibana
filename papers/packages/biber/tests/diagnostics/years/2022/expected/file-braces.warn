@@ -1,0 +1,2 @@
+ERROR - BibTeX subsystem: <TMP>, line 3, syntax error: found "@book", expected end of entry ("}" or ")") (skipping to next "@")
+WARN - BibTeX subsystem: <TMP>, line 2, warning: 11 characters of junk seen at toplevel

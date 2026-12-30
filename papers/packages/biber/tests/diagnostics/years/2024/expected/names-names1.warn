@@ -1,0 +1,4 @@
+ERROR - BibTeX subsystem: <TMP>, line 7, syntax error: found "@book", expected end of entry ("}" or ")") (skipping to next "@")
+ERROR - Name "Smith, John, Jr, X" has too many commas, skipping entry 'd'
+ERROR - Name "Smith,, John" is malformed (consecutive commas): skipping entry 'x2'
+WARN - BibTeX subsystem: <TMP>, line 6, warning: 12 characters of junk seen at toplevel

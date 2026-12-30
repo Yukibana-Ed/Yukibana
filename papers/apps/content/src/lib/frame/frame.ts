@@ -3,7 +3,8 @@ import { syncTexMap, textMap } from '#lib/sourcemap.ts';
 import { parseSynctex } from '@yukibana/papers-tex';
 import { parseTexLog } from '#lib/texlog.ts';
 import { Bridge } from './bridge.ts';
-import { bibliographyTool, TexEngine, type BuildOutput } from './engine.ts';
+import { bibliographyTool } from '@yukibana/papers-tex';
+import { TexEngine, type BuildOutput } from './engine.ts';
 import { keepBuild, lastBuild } from './last-build.ts';
 import { IncrementalTex } from './incremental.ts';
 import { FORMAT_FILE, pdftexUrl } from '#lib/pdftex-assets.ts';
@@ -17,8 +18,15 @@ import { isServerText, type FileChange, type WorkerInput } from '#lib/lsp/latex-
 
 /** How long the frame waits after the last change before building. */
 const DEBOUNCE_MS = 300;
-/** The same when the build goes on from where the last one was: long enough to take a burst of changes as one. */
-const INCREMENTAL_DEBOUNCE_MS = 40;
+/** The same when the build goes on from where the last one was: none, as such a build costs only the text after the
+ *  change, and a newer change stops it at the engine's next slice. Changes that come together (in one task) still make
+ *  one build. */
+const INCREMENTAL_DEBOUNCE_MS = 0;
+
+/** What the viewer is told of the pages of `out` that look as those of the build before it (`Viewer.show`). */
+function alikeOf(out: BuildOutput): { readonly serial: number; readonly same: number } | null {
+    return out.serial === undefined ? null : { serial: out.serial, same: out.same ?? 0 };
+}
 
 /** The content frame: the bridge to the app, the project's files, the engine and the viewer, wired together.
  *
@@ -38,6 +46,8 @@ export class Frame {
     #shownBuilt = false;
     /** Whether the user wants builds to go on from where the last one was: the app says so. */
     #incrementalOn = false;
+    /** The document whose bibliography our biber cannot make (`NoBuild` unsupported): it is built by busytex. */
+    #biberRefused: string | null = null;
     #typst = new TypstEngine();
     /** The part of the build service that last failed to start, until a build works again. */
     #failure: ServiceFailure | null = null;
@@ -230,11 +240,13 @@ export class Frame {
         this.#timer = window.setTimeout(() => void this.#build(), delay);
     }
 
-    /** Whether the document is one our pdfTeX, LuaTeX or XeTeX keeps built: pdfLaTeX, LuaLaTeX or XeLaTeX, without
-     *  biber, while the user wants it and the engine could be loaded. */
+    /** Whether the document is one our pdfTeX, LuaTeX or XeTeX keeps built: pdfLaTeX, LuaLaTeX or XeLaTeX, with BibTeX,
+     *  biber or neither, while the user wants it and the engine could be loaded. A document whose biblatex our biber is
+     *  not paired with (its control file says so after a pass) is built by busytex until another document is opened. */
     #incrementally(): boolean {
         const flavor = this.#engineName;
         if (!this.#incrementalOn || (flavor !== 'pdflatex' && flavor !== 'lualatex' && flavor !== 'xelatex') || !this.#incremental.available(flavor)) return false;
+        if (this.#biberRefused === null || this.#biberRefused !== this.#root) return true;
         const sources: string[] = [];
         for (const c of this.#files.values()) if (typeof c === 'string') sources.push(c);
         return bibliographyTool(sources) !== 'biber';
@@ -261,9 +273,11 @@ export class Frame {
             }
             if (this.#incrementally()) {
                 const flavor = this.#engineName === 'lualatex' || this.#engineName === 'xelatex' ? this.#engineName : 'pdflatex';
-                const out = await this.#incremental.build(files, root, flavor, pass => void this.#showPass(pass));
+                const view = this.#viewer.currentPage;
+                const out = await this.#incremental.build(files, root, flavor, (pass, partial) => void this.#showPass(pass, partial), view > 0 ? view : null);
                 if (out === 'superseded') return;
-                if (out !== 'unavailable') {
+                if (out === 'unsupported') this.#biberRefused = root;
+                if (out !== 'unavailable' && out !== 'unsupported') {
                     if (out.failure !== undefined)
                         await this.#fail(
                             'tex-engine',
@@ -302,10 +316,13 @@ export class Frame {
         await this.#viewer.show(kept.pdf, kept.synctex === null ? null : syncTexMap(parseSynctex(kept.synctex)), null, false);
     }
 
-    /** A pass that is not the build's last: its pages are shown, and the build's report waits for the last. */
-    async #showPass(out: BuildOutput): Promise<void> {
+    /** A pass that is not the build's last, or the first pages of a pass (`partial`): its pages are shown, and the
+     *  build's report waits for the last. */
+    async #showPass(out: BuildOutput, partial: boolean): Promise<void> {
         if (out.pdf !== null) this.#shownBuilt = true;
-        if (out.pdf !== null) await this.#viewer.show(out.pdf, out.synctex === null ? null : syncTexMap(parseSynctex(out.synctex)), null, false);
+        const synctex = out.synctex;
+        // SyncTeX is read once the pages in view are painted: on a long document it takes the main thread a while.
+        if (out.pdf !== null) await this.#viewer.show(out.pdf, synctex === null ? null : () => syncTexMap(parseSynctex(synctex)), null, false, partial, alikeOf(out));
     }
 
     /** A TeX build that ran: its pages are shown when it made any, and the app is told how it went. */
@@ -315,7 +332,8 @@ export class Frame {
         if (out.ok && out.pdf !== null) {
             this.#shownBuilt = true;
             if (this.#key !== null) void keepBuild(`${this.#key}\0${root}`, { pdf: out.pdf, synctex: out.synctex });
-            await this.#viewer.show(out.pdf, out.synctex === null ? null : syncTexMap(parseSynctex(out.synctex)));
+            const synctex = out.synctex;
+            await this.#viewer.show(out.pdf, synctex === null ? null : () => syncTexMap(parseSynctex(synctex)), null, true, false, alikeOf(out));
         }
         this.#bridge.send({
             type: 'built',

@@ -1,0 +1,35 @@
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\DeclareSortingTemplate{t1}{
+  \sort[locale=sv]{\field{presort}}
+  \sort[direction=descending,sortcase=false]{\field[strside=right,strwidth=3]{sortname}\name{author}\name{editor}}
+  \sort[locale=de_phonebook,sortupper=false]{\field{sorttitle}\field{title}}
+  \sort{\field[padside=left,padwidth=4,padchar=0]{volume}\literal{0}}
+  \sort{\citeorder}
+}
+\DeclareSortingTemplate{t2}{
+  \sort{\citecount}
+  \sort[direction=descending]{\field{year}}
+  \sort{\intciteorder}
+  \sort{\name[strwidth=4]{author}}
+}
+\DeclareSortingTemplate{t3}{
+  \sort{\field{labelalpha}}
+  \sort{\field{volume}}
+  \sort{\field{number}}
+  \sort{\field{pages}}
+  \sort{\entrykey}
+}
+\addbibresource{names-s.bib}
+
+\begin{document}
+\cite{same1,same2,vonb1}\cite{same1}\cite{many1,vonb2}
+\nocite{*}
+\printbibliography
+\newrefcontext[sorting=t1,sortlocale=fr_FR]\printbibliography
+\newrefcontext[sorting=t2]\printbibliography
+\newrefcontext[sorting=t3,labelprefix=X]\printbibliography
+\newrefcontext[sorting=ynt,sortlocale=tr_TR]\printbibliography
+\newrefcontext[sorting=anyvt,sortlocale=pl]\printbibliography
+\end{document}

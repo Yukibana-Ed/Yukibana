@@ -1,0 +1,3 @@
+replace
+<bcf:citekey order="1" intorder="1" nocite="1">*</bcf:citekey>
+<bcf:citekey order="1" intorder="1" nocite="1">a&nbsp;b</bcf:citekey>

@@ -80,8 +80,13 @@ async function build(
     const project = openProject(dir);
     const d = pickDocument(project, doc);
     const toolchain = resolveToolchain(project.environment, tex);
-    if (incremental !== null && incrementalFits(d, toolchain, shellEscape)) {
-        const r = incremental.build(dir, project.files.list(), d, toolchain, p => process.stderr.write(`  ${p}\n`));
+    const r0 =
+        incremental !== null && incrementalFits(d, toolchain, shellEscape, incremental.biber)
+            ? incremental.build(dir, project.files.list(), d, toolchain, p => process.stderr.write(`  ${p}\n`))
+            : null;
+    if (r0 !== null && r0.unsupported !== null) process.stderr.write(`  biber: not for ${r0.unsupported}\n`);
+    if (r0 !== null && r0.unsupported === null) {
+        const r = r0;
         for (const x of r.diagnostics) if (x.severity !== 'info') console.log(line(x));
         const boxes = r.diagnostics.filter(x => x.severity === 'info').length;
         console.log(
@@ -206,8 +211,11 @@ async function main(argv: string[]): Promise<number> {
                     const project = readProject(files);
                     const d = pickDocument(project, root);
                     const toolchain = resolveToolchain(project.environment, values.tex);
-                    if (incremental !== null && !native.has(workDir) && incrementalFits(d, toolchain, values['shell-escape'] === true)) {
-                        const r = incremental.build(workDir, files.list(), d, toolchain, onStep);
+                    const r =
+                        incremental !== null && !native.has(workDir) && incrementalFits(d, toolchain, values['shell-escape'] === true, incremental.biber)
+                            ? incremental.build(workDir, files.list(), d, toolchain, onStep)
+                            : null;
+                    if (r !== null && r.unsupported === null) {
                         return { ok: r.ok, pages: r.pages, ms: r.ms, diagnostics: r.diagnostics, ...putOutputs(workDir, d.root, r) };
                     }
                     native.add(workDir);

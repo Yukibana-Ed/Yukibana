@@ -1,0 +1,2 @@
+ERROR - BibTeX subsystem: test.bib, line 1, syntax error: invalid field name "2field": cannot start with digit
+WARN - Entry a does not parse correctly

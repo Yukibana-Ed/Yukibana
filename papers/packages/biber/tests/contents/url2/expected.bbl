@@ -1,0 +1,579 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{v01}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/a\%20b\&c=d
+      \endverb
+      \verb{url}
+      \verb http://example.com/a%5C%20b%5C&c=d
+      \endverb
+    \endentry
+    \entry{v02}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/a{\_}b
+      \endverb
+      \verb{url}
+      \verb http://example.com/a%7B%5C_%7Db
+      \endverb
+    \endentry
+    \entry{v03}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/$\sim$user
+      \endverb
+      \verb{url}
+      \verb http://example.com/$%5Csim$user
+      \endverb
+    \endentry
+    \entry{v04}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/\~{}user
+      \endverb
+      \verb{url}
+      \verb http://example.com/%5C~%7B%7Duser
+      \endverb
+    \endentry
+    \entry{v05}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/very/long/ wrapped/url
+      \endverb
+      \verb{url}
+      \verb http://example.com/very/long/%20wrapped/url
+      \endverb
+    \endentry
+    \entry{v06}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{file}
+      \verb :C$\backslash$:/Users/me/Documents/Mendeley Desktop/Smith - 2001 - Title.pdf:pdf
+      \endverb
+    \endentry
+    \entry{v07}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb \url{http://example.com/x}
+      \endverb
+      \verb{url}
+      \verb %5Curl%7Bhttp://example.com/x%7D
+      \endverb
+    \endentry
+    \entry{v08}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{doi}
+      \verb https://doi.org/10.1000/182
+      \endverb
+    \endentry
+    \entry{v09}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{doi}
+      \verb doi:10.1000/182
+      \endverb
+    \endentry
+    \entry{v10}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/\#anchor
+      \endverb
+      \verb{url}
+      \verb http://example.com/%5C#anchor
+      \endverb
+    \endentry
+    \entry{v11}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/a--b---c
+      \endverb
+      \verb{url}
+      \verb http://example.com/a--b---c
+      \endverb
+    \endentry
+    \entry{v12}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/q
+      \endverb
+      \verb{url}
+      \verb http://example.com/q
+      \endverb
+    \endentry
+    \entry{v13}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/sp
+      \endverb
+      \verb{url}
+      \verb http://example.com/sp
+      \endverb
+    \endentry
+    \entry{v14}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{eprintclass}{hep-th}
+      \field{eprinttype}{arXiv}
+      \field{title}{A}
+      \true{nocite}
+      \verb{eprint}
+      \verb hep-th/9901001
+      \endverb
+    \endentry
+    \entry{v15}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/a	b
+      \endverb
+      \verb{url}
+      \verb http://example.com/a%09b
+      \endverb
+    \endentry
+    \entry{v16}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/«x»
+      \endverb
+      \verb{url}
+      \verb http://example.com/%C2%ABx%C2%BB
+      \endverb
+    \endentry
+    \entry{v17}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/a%2
+      \endverb
+      \verb{url}
+      \verb http://example.com/a%2
+      \endverb
+    \endentry
+    \entry{v18}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \field{urlday}{4}
+      \field{urlmonth}{3}
+      \field{urlyear}{2021}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://example.com/ü?ä=ö
+      \endverb
+      \verb{url}
+      \verb https://example.com/%C3%BC?%C3%A4=%C3%B6
+      \endverb
+    \endentry
+    \entry{v19}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://www.zotero.org/~foo/{bar}
+      \endverb
+      \verb{url}
+      \verb https://www.zotero.org/~foo/%7Bbar%7D
+      \endverb
+    \endentry
+    \entry{v20}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://example.com/{\%}7E
+      \endverb
+      \verb{url}
+      \verb http://example.com/%7B%5C%%7D7E
+      \endverb
+    \endentry
+    \entry{v21}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{verba}
+      \verb x\par y
+      \endverb
+      \verb{verbb}
+      \verb lead
+      \endverb
+      \verb{verbc}
+      \verb a b c
+      \endverb
+    \endentry
+    \entry{v22}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+    \endentry
+    \entry{v23}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+    \endentry
+    \entry{v24}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://ex.com/y
+      \endverb
+      \verb{url}
+      \verb http://ex.com/y
+      \endverb
+    \endentry
+    \entry{v25}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{doi}
+      \verb 10.1000/def
+      \endverb
+    \endentry
+    \entry{v26}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb HTTPS://Ex.Com/X
+      \endverb
+      \verb{url}
+      \verb HTTPS://Ex.Com/X
+      \endverb
+    \endentry
+    \entry{v27}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://user:pass@[2001:db8::1]:80/x[y]
+      \endverb
+      \verb{url}
+      \verb http://user:pass@[2001:db8::1]:80/x%5By%5D
+      \endverb
+    \endentry
+    \entry{v28}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb news:comp.lang.perl[1]
+      \endverb
+      \verb{url}
+      \verb news:comp.lang.perl%5B1%5D
+      \endverb
+    \endentry
+    \entry{v29}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://%5Bhost%5D/x%5B
+      \endverb
+      \verb{url}
+      \verb http://[host]/x%5B
+      \endverb
+    \endentry
+    \entry{v30}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://h/a%5bb
+      \endverb
+      \verb{url}
+      \verb http://h/a%5bb
+      \endverb
+    \endentry
+    \entry{v31}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb mailto:x@y%5bz
+      \endverb
+      \verb{url}
+      \verb mailto:x@y[z
+      \endverb
+    \endentry
+    \entry{v32}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://ex.com/x%
+      \endverb
+      \verb{url}
+      \verb http://ex.com/x%
+      \endverb
+    \endentry
+    \entry{v33}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://ex.com:443x/path
+      \endverb
+      \verb{url}
+      \verb https://ex.com:443x/path
+      \endverb
+    \endentry
+    \entry{v34}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://ab\_c.com/x
+      \endverb
+      \verb{url}
+      \verb https://ab%5C_c.com/x
+      \endverb
+    \endentry
+    \entry{v35}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://éxample.com:8080
+      \endverb
+      \verb{url}
+      \verb https://xn--xample-9ua.com:8080
+      \endverb
+    \endentry
+    \entry{v36}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://éxample..com
+      \endverb
+      \verb{url}
+      \verb https://%C3%A9xample..com
+      \endverb
+    \endentry
+    \entry{v37}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://xn--éxample.com
+      \endverb
+      \verb{url}
+      \verb https://xn--%C3%A9xample.com
+      \endverb
+    \endentry
+    \entry{v38}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://ÉXAMPLE.com
+      \endverb
+      \verb{url}
+      \verb https://xn--xample-9ua.com
+      \endverb
+    \endentry
+    \entry{v39}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb //münchen.de/x
+      \endverb
+      \verb{url}
+      \verb //m%C3%BCnchen.de/x
+      \endverb
+    \endentry
+    \entry{v40}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb tel:+1-816-555-1212
+      \endverb
+      \verb{url}
+      \verb tel:+1-816-555-1212
+      \endverb
+    \endentry
+    \entry{v41}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://münchen.de?q
+      \endverb
+      \verb{url}
+      \verb http://xn--mnchen-3ya.de?q
+      \endverb
+    \endentry
+    \entry{v42}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb http://a@b@münchen.de/
+      \endverb
+      \verb{url}
+      \verb http://a@b@xn--mnchen-3ya.de/
+      \endverb
+    \endentry
+    \entry{v43}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://münchen.de#x
+      \endverb
+      \verb{url}
+      \verb https://xn--mnchen-3ya.de#x
+      \endverb
+    \endentry
+    \entry{v44}{online}{}{}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labeltitlesource}{title}
+      \field{title}{A}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://x.com/ﬁ
+      \endverb
+      \verb{url}
+      \verb https://x.com/%EF%AC%81
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

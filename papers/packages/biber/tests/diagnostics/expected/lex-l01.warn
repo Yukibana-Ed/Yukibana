@@ -1,0 +1,2 @@
+WARN - Name in key 'a' is empty (probably consecutive 'and'): skipping entry 'a'
+WARN - BibTeX subsystem: test.bib, line 1, name 2, warning: empty name

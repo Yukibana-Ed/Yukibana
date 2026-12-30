@@ -1,0 +1,4 @@
+ERROR - BibTeX subsystem: <TMP>, line 2, syntax error: found "this", expected one of: start of entry ("{" or "(") or quoted string ({...} or "...")
+WARN - legacy month field 'Jan.' in entry 'f' is not an integer - this will probably not sort properly.
+WARN - legacy month field 'March' in entry 'c' is not an integer - this will probably not sort properly.
+WARN - legacy month field 'sept' in entry 'd' is not an integer - this will probably not sort properly.

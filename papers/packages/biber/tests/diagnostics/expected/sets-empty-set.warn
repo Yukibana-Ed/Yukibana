@@ -1,0 +1,9 @@
+WARN - set entry 'k0' (test.bib): Invalid format '2001-02-30' of date field 'date' - ignoring
+WARN - Name in key 'dup' is empty (probably consecutive 'and'): skipping entry 'dup'
+WARN - legacy year field '{2001}' in entry 'k2' is not an integer - this will probably not sort properly.
+WARN - online entry 'k2' (test.bib): Invalid format 'A Title' of date field 'eventdate' - ignoring
+WARN - BibTeX subsystem: test.bib, line 6, warning: undefined macro "foo"
+WARN - BibTeX subsystem: test.bib, line 10, warning: undefined macro "foo"
+WARN - BibTeX subsystem: test.bib, line 14, name 2, warning: empty name
+WARN - BibTeX subsystem: test.bib, line 14, name 3, warning: empty name
+WARN - Set entry 'k0' has no entryset field, ignoring

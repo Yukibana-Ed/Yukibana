@@ -1,0 +1,200 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{anyt/global//global/global/global}
+    \entry{g3}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=bff7672dade0564874888e04ab887bce}{%
+           family={ǆemal},
+           familyi={ǆ\bibinitperiod},
+           given={ǈubo},
+           giveni={ǈ\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{bff7672dade0564874888e04ab887bce}
+      \strng{fullhash}{bff7672dade0564874888e04ab887bce}
+      \strng{fullhashraw}{bff7672dade0564874888e04ab887bce}
+      \strng{bibnamehash}{bff7672dade0564874888e04ab887bce}
+      \strng{authorbibnamehash}{bff7672dade0564874888e04ab887bce}
+      \strng{authornamehash}{bff7672dade0564874888e04ab887bce}
+      \strng{authorfullhash}{bff7672dade0564874888e04ab887bce}
+      \strng{authorfullhashraw}{bff7672dade0564874888e04ab887bce}
+      \field{labelalpha}{ǆem02}
+      \field{sortinit}{ǆ}
+      \field{sortinithash}{7c3a874cc9b2e80b2f0cf0e5540cc1a1}
+      \field{labelnamesource}{author}
+      \field{usera}{Ǆ TITLE}
+      \field{year}{2002}
+      \true{nocite}
+    \endentry
+    \entry{g4}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=30633c687909c11791196206bef62d57}{%
+           family={ﬁnn},
+           familyi={ﬁ\bibinitperiod},
+           given={Æ},
+           giveni={Æ\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{30633c687909c11791196206bef62d57}
+      \strng{fullhash}{30633c687909c11791196206bef62d57}
+      \strng{fullhashraw}{30633c687909c11791196206bef62d57}
+      \strng{bibnamehash}{30633c687909c11791196206bef62d57}
+      \strng{authorbibnamehash}{30633c687909c11791196206bef62d57}
+      \strng{authornamehash}{30633c687909c11791196206bef62d57}
+      \strng{authorfullhash}{30633c687909c11791196206bef62d57}
+      \strng{authorfullhashraw}{30633c687909c11791196206bef62d57}
+      \field{labelalpha}{ﬁnn03}
+      \field{sortinit}{ﬁ}
+      \field{sortinithash}{622d4558bee237c5bc6b3e7c0c105126}
+      \field{labelnamesource}{author}
+      \field{usera}{Μ TEST FFI}
+      \field{year}{2003}
+      \true{nocite}
+    \endentry
+    \entry{g5}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=8897728ae74a2c25922db86dbc3a5e22}{%
+           family={İnci},
+           familyi={İ\bibinitperiod},
+           given={Işık},
+           giveni={I\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{fullhash}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{fullhashraw}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{bibnamehash}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{authorbibnamehash}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{authornamehash}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{authorfullhash}{8897728ae74a2c25922db86dbc3a5e22}
+      \strng{authorfullhashraw}{8897728ae74a2c25922db86dbc3a5e22}
+      \field{labelalpha}{İnc04}
+      \field{sortinit}{İ}
+      \field{sortinithash}{8d291c51ee89b6cd86bf5379f0b151d8}
+      \field{labelnamesource}{author}
+      \field{usera}{İSTANBUL}
+      \field{year}{2004}
+      \true{nocite}
+    \endentry
+    \entry{g6}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=eb49f9b4c3818560e9c83e5b474934f6}{%
+           family={ẞtraße},
+           familyi={ẞ\bibinitperiod},
+           given={ß},
+           giveni={ß\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{fullhash}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{fullhashraw}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{bibnamehash}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{authorbibnamehash}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{authornamehash}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{authorfullhash}{eb49f9b4c3818560e9c83e5b474934f6}
+      \strng{authorfullhashraw}{eb49f9b4c3818560e9c83e5b474934f6}
+      \field{labelalpha}{ẞtr05}
+      \field{sortinit}{ẞ}
+      \field{sortinithash}{f1c46eede1c030dac846490f559a4c2a}
+      \field{labelnamesource}{author}
+      \field{usera}{ẞ}
+      \field{year}{2005}
+      \true{nocite}
+    \endentry
+    \entry{g7}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=d82078582d4844adbbbdb87f54407210}{%
+           family={ŉame},
+           familyi={ŉ\bibinitperiod},
+           given={X},
+           giveni={X\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{d82078582d4844adbbbdb87f54407210}
+      \strng{fullhash}{d82078582d4844adbbbdb87f54407210}
+      \strng{fullhashraw}{d82078582d4844adbbbdb87f54407210}
+      \strng{bibnamehash}{d82078582d4844adbbbdb87f54407210}
+      \strng{authorbibnamehash}{d82078582d4844adbbbdb87f54407210}
+      \strng{authornamehash}{d82078582d4844adbbbdb87f54407210}
+      \strng{authorfullhash}{d82078582d4844adbbbdb87f54407210}
+      \strng{authorfullhashraw}{d82078582d4844adbbbdb87f54407210}
+      \field{labelalpha}{ŉam06}
+      \field{sortinit}{ŉ}
+      \field{sortinithash}{2d805bc00ca4a9135afac5a32b2df9a6}
+      \field{labelnamesource}{author}
+      \field{usera}{ʼN}
+      \field{year}{2006}
+      \true{nocite}
+    \endentry
+    \entry{g1}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=af51c20b9ea0b1a1bbec8ead90a436ed}{%
+           family={ΣΩΚΡΑΤΗΣ},
+           familyi={Σ\bibinitperiod},
+           given={ΑΘΗΝΑΙΟΣ},
+           giveni={Α\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{fullhash}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{fullhashraw}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{bibnamehash}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{authorbibnamehash}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{authornamehash}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{authorfullhash}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \strng{authorfullhashraw}{af51c20b9ea0b1a1bbec8ead90a436ed}
+      \field{labelalpha}{ΣΩΚ00}
+      \field{sortinit}{Σ}
+      \field{sortinithash}{e82c214756424d8a6f049714614f615f}
+      \field{labelnamesource}{author}
+      \field{usera}{ΟΔΥΣΣΕΙΑΣ}
+      \field{year}{2000}
+      \true{nocite}
+    \endentry
+    \entry{g2}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=f1381e9c0d8a00c2cb3b9f8be310084d}{%
+           family={Σωκράτης},
+           familyi={Σ\bibinitperiod},
+           given={Ο.},
+           giveni={Ο\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{fullhash}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{fullhashraw}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{bibnamehash}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{authorbibnamehash}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{authornamehash}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{authorfullhash}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \strng{authorfullhashraw}{f1381e9c0d8a00c2cb3b9f8be310084d}
+      \field{labelalpha}{Σωκ01}
+      \field{sortinit}{Σ}
+      \field{sortinithash}{e82c214756424d8a6f049714614f615f}
+      \field{labelnamesource}{author}
+      \field{usera}{ΣΑΣ}
+      \field{year}{2001}
+      \true{nocite}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

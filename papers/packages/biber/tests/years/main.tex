@@ -1,0 +1,11 @@
+\documentclass{article}
+\usepackage[style=authoryear,uniquelist=minyear,maxcitenames=1,labeldateparts]{biblatex}
+\addbibresource{refs.bib}
+\DeclareSourcemap{\maps[datatype=bibtex]{\map{\step[fieldsource=journal,fieldtarget=journaltitle]\step[fieldset=keywords,fieldvalue={mapped},append]}\map[foreach=LISTA]{\step[fieldset=$MAPLOOP,fieldvalue={x}]}}}
+\DeclareDatafieldSet{lista}{\member[field=note]}
+\begin{document}\defbibentryset{dset}{lamport,sym}\cite{dset}\cite{lamport}
+\cite{smith1,smith2}\cite{set1}\nocite{*}\cite{knuth}
+\printbibliography
+\newrefcontext[sorting=none]
+\printbibliography[keyword=mapped]
+\end{document}

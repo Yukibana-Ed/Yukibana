@@ -44,6 +44,8 @@ body {
     background: #fff;
     /* Its own stacking context: the highlights multiply with this page and nothing behind it. */
     isolation: isolate;
+    /* A page out of view is not laid out: a font a new build adds would otherwise lay out every text layer again. */
+    content-visibility: auto;
     box-shadow:
         0 0 0 1px color-mix(in oklab, var(--yk-ink) 8%, transparent),
         0 1px 3px color-mix(in oklab, var(--yk-ink) 10%, transparent),

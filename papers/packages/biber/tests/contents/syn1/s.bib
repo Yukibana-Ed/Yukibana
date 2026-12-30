@@ -1,0 +1,47 @@
+﻿% comment line with é
+@COMMENT{ this is a comment {nested} }
+@STRING{ JN = "Journal" }
+@String(pub = {Pub} # " Inc.")
+@ARTICLE{a1,
+  AUTHOR = {Smith, John},
+  TITLE = {Title with CRLF
+   continued},
+  Journal = JN # " of " # {Things},
+  YEAR = 2001,
+}
+@book(a2, author = "Doe, {Jane}", title = "A ""quoted"" {"}word{"}", publisher = pub, year = "2002")
+junk text between entries
+@misc{a3, title = {Latin}, author={Muller, J.}, year=2003}
+@misc{a4, title = {Duplicate}, title = {Second}, year = 2004, author={A, B}}
+@misc{a5, title = {Missing comma} year = 2005, author={A, B}}
+@misc{a6, title = {Trailing},,, year = 2006, author={A, B},}
+@misc{a7, title = {Tabs	here	and  spaces   and
+
+ paragraphs}, author={A, B}, year=2007}
+@misc{a8, title = 12345, author = {A, B}, year = {2008}, note = {%not a comment
+ x}}
+@misc{a9 , title={Space before comma}, author={A, B}, year=2009}
+@misc{a10, title={Unbalanced {brace}, author={A, B}, year=2010}
+@misc{a11, title={After unbalanced}, author={A, B}, year=2011}
+@misc{a12, title={x}, author={A, B}, year=2012, editor = {}, note = {  }, pages={ 1--2 }}
+@misc{a13, title={\"a\"o}, author={{\"O}rs, B}, year=2013, Keywords={a,b}, KEYWORDS={c}}
+@misc{a14, title={Undefined macro}, journal = undefmacro, author={A, B}, year=2014}
+@misc{a15, title={Month macro}, month = jan # "~" # feb, author={A, B}, year=2015}
+@misc{a16, title={Number concat}, volume = 1 # 2, author={A, B}, year=2016}
+@misc{a17, title={Valid}, author={A, B}, year=2017}
+@misc{A18, title={Case key}, author={A, B}, year=2018}
+@misc{a18, title={case dup}, author={A, B}, year=2018}
+@misc{a19, title={Dup key}, author={A, B}, year=2019}
+@misc{a19, title={Dup key 2}, author={A, B}, year=2019}
+@misc{a20, title="Brace in quote {a"b}", author={A, B}, year=2020}
+@misc{a21, title={a}#{b}, author={A, B}, year=2021}
+@misc{a22, title={x}, author={A, B}, year=2022, url={http://x.y/%41 {b}}}
+@misc{a23, title={Comment % inside braces}, author={A, B}, year=2023}
+@misc{a24, title={x}, author={A, B}, year=2024 % trailing comment
+, note={n}}
+@misc{a25, title={\\}, author={A, B}, year=2025}
+@misc{a26, title=xéy, author={A, B}, year=2026}
+@misc{a27,
+}
+@misc{,title={no key}}
+@misc{a28 title={no comma after key}}

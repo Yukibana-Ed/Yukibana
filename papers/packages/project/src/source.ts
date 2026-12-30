@@ -1,3 +1,4 @@
+import { bibliographyTool } from '@yukibana/papers-tex';
 import type { BibliographyTool, Engine, IndexTool } from './config.ts';
 
 /** What the project's sources say, read without compiling: a quick, forgiving reading of LaTeX as typed. The compiler
@@ -70,13 +71,10 @@ export function guessEngine(sources: readonly string[]): Engine {
     return 'pdflatex';
 }
 
-/** The bibliography tool `sources` need: Biber for biblatex (unless `backend=bibtex`), BibTeX for `\bibliography`,
- *  else none. */
+/** The bibliography tool `sources` need: Biber for biblatex (unless its options choose a BibTeX backend), BibTeX for
+ *  `\bibliography`, else none (`bibliographyTool` of `@yukibana/papers-tex`, which the content frame shares). */
 export function guessBibliography(sources: readonly string[]): BibliographyTool {
-    const all = sources.map(stripComments).join('\n');
-    const biblatex = /\\usepackage(\[[^\]]*\])?\{biblatex\}/.exec(all);
-    if (biblatex) return /backend\s*=\s*bibtex/.test(biblatex[1] ?? '') ? 'bibtex' : 'biber';
-    return /\\bibliography\{/.test(all) ? 'bibtex' : 'none';
+    return bibliographyTool(sources) ?? 'none';
 }
 
 /** The index tool `sources` need: `\makeindex` or imakeidx means makeindex (xindy when asked for), else none. */

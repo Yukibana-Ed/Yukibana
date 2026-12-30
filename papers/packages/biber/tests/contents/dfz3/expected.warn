@@ -1,0 +1,816 @@
+WARN - Overwriting field 'month' with month value from field 'date' for entry 'd482'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd004'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd142'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd160'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd218'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd273'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd324'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd328'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd345'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd383'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd532'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd546'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd574'
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'd583'
+WARN - legacy month field '{May}' in entry 'd082' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd120' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd127' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd141' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd267' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd381' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd506' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd570' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd583' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd640' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd641' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd644' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd645' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd696' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd740' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd757' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd834' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd853' is not an integer - this will probably not sort properly.
+WARN - legacy month field '{May}' in entry 'd878' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd027' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd052' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd341' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd350' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd353' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd461' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd500' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd572' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd589' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd609' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd632' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-5' in entry 'd779' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd006' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd049' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd185' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd190' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd195' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd224' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd246' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd314' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd354' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd374' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd469' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd483' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd659' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd711' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd787' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd815' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2001a' in entry 'd890' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd010' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd088' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd094' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd133' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd164' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd223' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd296' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd669' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd757' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd781' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c2001' in entry 'd875' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd025' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd091' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd132' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd145' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd183' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd235' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd255' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd336' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd391' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd424' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd485' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd516' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd560' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd576' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd656' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd744' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd806' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd818' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd845' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd860' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2001}' in entry 'd866' is not an integer - this will probably not sort properly.
+WARN - misc entry 'd000' (d.bib): Invalid format '-0001-12-32 ?/+2004~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd001' (d.bib): Invalid format '2004.05.23' of date field 'origdate' - ignoring
+WARN - misc entry 'd003' (d.bib): Invalid format '2004--12 ?/-12-02' of date field 'date' - ignoring
+WARN - misc entry 'd005' (d.bib): Invalid format '../200-24-28' of end date field 'origdate' - ignoring
+WARN - misc entry 'd007' (d.bib): Invalid format '20X4%' of date field 'date' - ignoring
+WARN - misc entry 'd009' (d.bib): Invalid format '200' of date field 'date' - ignoring
+WARN - misc entry 'd010' (d.bib): Invalid format '2004-XX-00T23:59:59-12:00/12345~' of date field 'date' - ignoring
+WARN - misc entry 'd011' (d.bib): Invalid format '2004-2005' of date field 'urldate' - ignoring
+WARN - misc entry 'd012' (d.bib): Invalid format 'Y170000002-25-01?/..' of date field 'date' - ignoring
+WARN - misc entry 'd014' (d.bib): Invalid format '2004-XX-31 ?' of date field 'date' - ignoring
+WARN - misc entry 'd015' (d.bib): Invalid format '20X4?' of date field 'date' - ignoring
+WARN - misc entry 'd017' (d.bib): Invalid format '/ 2004-13-1' of end date field 'date' - ignoring
+WARN - misc entry 'd018' (d.bib): Invalid format '{2004}' of date field 'date' - ignoring
+WARN - misc entry 'd019' (d.bib): Invalid format '2004-00-00' of date field 'date' - ignoring
+WARN - misc entry 'd020' (d.bib): Invalid format 'y-12000-32-28T14:34:00+05' of date field 'date' - ignoring
+WARN - misc entry 'd021' (d.bib): Invalid format 'XXXX ?/12345 ?' of date field 'date' - ignoring
+WARN - misc entry 'd022' (d.bib): Invalid format '0000-21-31~/12345-00 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd023' (d.bib): Invalid format '12345-21' of date field 'date' - ignoring
+WARN - misc entry 'd025' (d.bib): Invalid format '04-24-31/c.2004-1~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd026' (d.bib): Invalid format '2004 -24/Y170000002-00?' of date field 'origdate' - ignoring
+WARN - misc entry 'd027' (d.bib): Invalid format '200-21~/..' of date field 'urldate' - ignoring
+WARN - misc entry 'd028' (d.bib): Invalid format '00' of date field 'eventdate' - ignoring
+WARN - misc entry 'd029' (d.bib): Invalid format '../0000-40-01T25:00' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd031' (d.bib): Invalid format 'Y170000002-25 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd032' (d.bib): Invalid format 'Y170000002-XX-29' of date field 'eventdate' - ignoring
+WARN - misc entry 'd033' (d.bib): Invalid format '2004--00-30/..' of date field 'urldate' - ignoring
+WARN - misc entry 'd034' (d.bib): Invalid format 'XXXX?' of date field 'origdate' - ignoring
+WARN - misc entry 'd036' (d.bib): Invalid format 'c.2004-21-28T14:34:00.123%' of date field 'urldate' - ignoring
+WARN - misc entry 'd038' (d.bib): Invalid format '../1-00-00T14:34:00Z?' of end date field 'date' - ignoring
+WARN - misc entry 'd040' (d.bib): Invalid format '04-12-32?' of date field 'date' - ignoring
+WARN - misc entry 'd041' (d.bib): Invalid format '１９９９-XX-1/-0044-31' of date field 'origdate' - ignoring
+WARN - misc entry 'd042' (d.bib): Invalid format '12345-32' of date field 'eventdate' - ignoring
+WARN - misc entry 'd043' (d.bib): Invalid format '../19XX-XX~' of end date field 'date' - ignoring
+WARN - misc entry 'd046' (d.bib): Invalid format '1XXX-31-01' of date field 'date' - ignoring
+WARN - misc entry 'd047' (d.bib): Invalid format '12345-21-31T00:00:00Z?/+2004-41-31' of date field 'date' - ignoring
+WARN - misc entry 'd048' (d.bib): Invalid format '-0001-XX' of date field 'date' - ignoring
+WARN - misc entry 'd049' (d.bib): Invalid format 'y-12000-40%' of date field 'date' - ignoring
+WARN - misc entry 'd051' (d.bib): Invalid format '2004- ?' of date field 'date' - ignoring
+WARN - misc entry 'd052' (d.bib): Invalid format '-0001-23-29 ?' of date field 'date' - ignoring
+WARN - misc entry 'd053' (d.bib): Invalid format '2004-01-32' of date field 'date' - ignoring
+WARN - misc entry 'd054' (d.bib): Invalid format '/04-40?' of end date field 'urldate' - ignoring
+WARN - misc entry 'd055' (d.bib): Invalid format '１９９９-12-28/+2004-21~' of end date field 'date' - ignoring
+WARN - misc entry 'd057' (d.bib): Invalid format '1XXX-XX-29' of date field 'eventdate' - ignoring
+WARN - misc entry 'd058' (d.bib): Invalid format 'circa 1900' of date field 'eventdate' - ignoring
+WARN - misc entry 'd059' (d.bib): Invalid format '1999-13-31T24:00:00' of date field 'date' - ignoring
+WARN - misc entry 'd060' (d.bib): Invalid format '04%' of date field 'date' - ignoring
+WARN - misc entry 'd061' (d.bib): Invalid format '[1999]' of date field 'date' - ignoring
+WARN - misc entry 'd062' (d.bib): Invalid format '20X4' of date field 'urldate' - ignoring
+WARN - misc entry 'd063' (d.bib): Invalid format '0000-22-31/2004 -31' of date field 'date' - ignoring
+WARN - misc entry 'd064' (d.bib): Invalid format '2004--23' of date field 'urldate' - ignoring
+WARN - misc entry 'd066' (d.bib): Invalid format '../1-00~' of end date field 'date' - ignoring
+WARN - misc entry 'd067' (d.bib): Invalid format '12345-21-XX' of date field 'urldate' - ignoring
+WARN - misc entry 'd068' (d.bib): Invalid format '12345-24-31T00:00:00Z?' of date field 'origdate' - ignoring
+WARN - misc entry 'd069' (d.bib): Invalid format '[1999]' of date field 'date' - ignoring
+WARN - misc entry 'd071' (d.bib): Invalid format '../04-31~' of end date field 'origdate' - ignoring
+WARN - misc entry 'd072' (d.bib): Invalid format '-0044-23-XX' of date field 'date' - ignoring
+WARN - misc entry 'd073' (d.bib): Invalid format '2004-40-32' of date field 'urldate' - ignoring
+WARN - misc entry 'd075' (d.bib): Invalid format '2004- ?' of date field 'date' - ignoring
+WARN - misc entry 'd077' (d.bib): Invalid format '19XX?/' of date field 'origdate' - ignoring
+WARN - misc entry 'd078' (d.bib): Invalid format '0000-40-32/-12-02-1' of date field 'urldate' - ignoring
+WARN - misc entry 'd079' (d.bib): Invalid format '0000-1-31/' of date field 'origdate' - ignoring
+WARN - misc entry 'd081' (d.bib): Invalid format 'c.2004/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd082' (d.bib): Invalid format '04-25%/' of date field 'date' - ignoring
+WARN - misc entry 'd083' (d.bib): Invalid format '04/..' of date field 'urldate' - ignoring
+WARN - misc entry 'd084' (d.bib): Invalid format 'XXXX~/04-25-32T14:34' of date field 'date' - ignoring
+WARN - misc entry 'd085' (d.bib): Invalid format 'XXXX' of date field 'date' - ignoring
+WARN - misc entry 'd086' (d.bib): Invalid format 'Y170000002-31-29T23:59:59-12:00' of date field 'origdate' - ignoring
+WARN - misc entry 'd087' (d.bib): Invalid format '-12-23-30T24:00:00?' of date field 'date' - ignoring
+WARN - misc entry 'd089' (d.bib): Invalid format '1999-21-XX/..' of date field 'date' - ignoring
+WARN - misc entry 'd090' (d.bib): Invalid format '/-0044-XX ?' of end date field 'origdate' - ignoring
+WARN - misc entry 'd091' (d.bib): Invalid format '2004-1-01' of date field 'date' - ignoring
+WARN - misc entry 'd092' (d.bib): Invalid format '19XX-32-32t14:34/-12-XX-XXT00:00:00Z' of date field 'eventdate' - ignoring
+WARN - misc entry 'd093' (d.bib): Invalid format '200?' of date field 'date' - ignoring
+WARN - misc entry 'd094' (d.bib): Invalid format '12345-XX/Y170000002 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd095' (d.bib): Invalid format '12345' of date field 'date' - ignoring
+WARN - misc entry 'd097' (d.bib): Invalid format '0099-24-31 ?/20X4-01%' of date field 'date' - ignoring
+WARN - misc entry 'd098' (d.bib): Invalid format '1XXX' of date field 'urldate' - ignoring
+WARN - misc entry 'd099' (d.bib): Invalid format '200-41?/٢٠٠٤' of date field 'date' - ignoring
+WARN - misc entry 'd100' (d.bib): Invalid format '12345/+2004-01-01T23:59:59-12:00' of date field 'urldate' - ignoring
+WARN - misc entry 'd101' (d.bib): Invalid format 'c.2004-25/0099%' of date field 'urldate' - ignoring
+WARN - misc entry 'd102' (d.bib): Invalid format '+2004-1-32/' of date field 'eventdate' - ignoring
+WARN - misc entry 'd103' (d.bib): Invalid format 'XXXX-12 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd104' (d.bib): Invalid format '1' of date field 'date' - ignoring
+WARN - misc entry 'd105' (d.bib): Invalid format '+2004-01-01T14:34/-0044%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd106' (d.bib): Invalid format '19XX-13-30T14:34:00.123%' of date field 'origdate' - ignoring
+WARN - misc entry 'd108' (d.bib): Invalid format 'c.2004-13 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd109' (d.bib): Invalid format '23.05.2004' of date field 'date' - ignoring
+WARN - misc entry 'd110' (d.bib): Invalid format '2004-13-XXT14:34:00.123 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd111' (d.bib): Invalid format '1XXX?' of date field 'date' - ignoring
+WARN - misc entry 'd112' (d.bib): Invalid format '200 ?' of date field 'date' - ignoring
+WARN - misc entry 'd114' (d.bib): Invalid format '-0001-01-XX' of date field 'date' - ignoring
+WARN - misc entry 'd115' (d.bib): Invalid format '../0000-13-28~' of end date field 'date' - ignoring
+WARN - misc entry 'd117' (d.bib): Invalid format '/2004-25-29T14:34:00+05~' of end date field 'date' - ignoring
+WARN - misc entry 'd119' (d.bib): Invalid format '0099-02/04~' of end date field 'date' - ignoring
+WARN - misc entry 'd120' (d.bib): Invalid format '12345-32/1-41-31' of date field 'date' - ignoring
+WARN - misc entry 'd121' (d.bib): Invalid format '0099-1?' of date field 'origdate' - ignoring
+WARN - misc entry 'd122' (d.bib): Invalid format 'c.2004-23/Y170000002-40' of date field 'date' - ignoring
+WARN - misc entry 'd123' (d.bib): Invalid format '+2004-31%/0099 ?' of date field 'date' - ignoring
+WARN - misc entry 'd124' (d.bib): Invalid format '+2004%' of date field 'date' - ignoring
+WARN - misc entry 'd126' (d.bib): Invalid format '12345-12' of date field 'date' - ignoring
+WARN - misc entry 'd127' (d.bib): Invalid format '٢٠٠٤-XX-31T00:00:00Z' of date field 'origdate' - ignoring
+WARN - misc entry 'd128' (d.bib): Invalid format '04-32-32T23:59:59-12:00' of date field 'date' - ignoring
+WARN - misc entry 'd129' (d.bib): Invalid format '1999-21-29' of date field 'origdate' - ignoring
+WARN - misc entry 'd130' (d.bib): Invalid format '0099/2004-' of end date field 'date' - ignoring
+WARN - misc entry 'd132' (d.bib): Invalid format '-0001-22-29%/2004%' of date field 'origdate' - ignoring
+WARN - misc entry 'd133' (d.bib): Invalid format '0000-00' of date field 'date' - ignoring
+WARN - misc entry 'd134' (d.bib): Invalid format 'c.2004-13-XXT14:34:60' of date field 'eventdate' - ignoring
+WARN - misc entry 'd135' (d.bib): Invalid format 'XXXX-40-32T25:00' of date field 'date' - ignoring
+WARN - misc entry 'd136' (d.bib): Invalid format 'XXXX%/0099~' of date field 'date' - ignoring
+WARN - misc entry 'd137' (d.bib): Invalid format '04-22' of date field 'date' - ignoring
+WARN - misc entry 'd138' (d.bib): Invalid format '1XXX-00-1t14:34' of date field 'eventdate' - ignoring
+WARN - misc entry 'd139' (d.bib): Invalid format '20X4-25-29~/..' of date field 'date' - ignoring
+WARN - misc entry 'd144' (d.bib): Invalid format '0000-25-28T14' of date field 'origdate' - ignoring
+WARN - misc entry 'd145' (d.bib): Invalid format '19XX-12-1T23:59:59-12:00?' of date field 'date' - ignoring
+WARN - misc entry 'd146' (d.bib): Invalid format '1' of date field 'date' - ignoring
+WARN - misc entry 'd147' (d.bib): Invalid format 'y-12000-32-31T14:34:00-0830~/200-32-00T00:00:00Z' of date field 'date' - ignoring
+WARN - misc entry 'd148' (d.bib): Invalid format '2004--22-01' of date field 'date' - ignoring
+WARN - misc entry 'd149' (d.bib): Invalid format '+2004?' of date field 'date' - ignoring
+WARN - misc entry 'd150' (d.bib): Invalid format '/20X4' of end date field 'date' - ignoring
+WARN - misc entry 'd151' (d.bib): Invalid format '12345~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd152' (d.bib): Invalid format '٢٠٠٤-40-29T14:34:00+05' of date field 'date' - ignoring
+WARN - misc entry 'd153' (d.bib): Invalid format '2004-?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd154' (d.bib): Invalid format '../-0044-23-00T14:34:00+05:00%' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd155' (d.bib): Invalid format 'Y170000002-25 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd157' (d.bib): Invalid format '１９９９-02-XX?' of date field 'date' - ignoring
+WARN - misc entry 'd158' (d.bib): Invalid format '200-22' of date field 'date' - ignoring
+WARN - misc entry 'd159' (d.bib): Invalid format '1/c.2004-XX' of date field 'date' - ignoring
+WARN - misc entry 'd160' (d.bib): Invalid format '-0044-31%/+2004' of end date field 'date' - ignoring
+WARN - misc entry 'd161' (d.bib): Invalid format '0' of date field 'date' - ignoring
+WARN - misc entry 'd162' (d.bib): Invalid format '1-13' of date field 'date' - ignoring
+WARN - misc entry 'd163' (d.bib): Invalid format '2004-W01' of date field 'date' - ignoring
+WARN - misc entry 'd165' (d.bib): Invalid format '[1999]' of date field 'date' - ignoring
+WARN - misc entry 'd166' (d.bib): Invalid format '٢٠٠٤-40/-0044-1-01t14:34~' of end date field 'date' - ignoring
+WARN - misc entry 'd168' (d.bib): Invalid format '20X4-25-1T23:59:59-12:00' of date field 'eventdate' - ignoring
+WARN - misc entry 'd169' (d.bib): Invalid format '2004 -24?/1XXX' of date field 'date' - ignoring
+WARN - misc entry 'd171' (d.bib): Invalid format '/1-22 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd172' (d.bib): Invalid format '-0044-12-XX' of date field 'urldate' - ignoring
+WARN - misc entry 'd174' (d.bib): Invalid format '../0099-12-XX' of end date field 'date' - ignoring
+WARN - misc entry 'd175' (d.bib): Invalid format '04-12-31%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd176' (d.bib): Invalid format 'y-12000-40%/0099' of date field 'urldate' - ignoring
+WARN - misc entry 'd177' (d.bib): Invalid format '-0001-41-29T24:00:00/' of date field 'date' - ignoring
+WARN - misc entry 'd178' (d.bib): Invalid format '-12/20X4-32-32t14:34' of date field 'urldate' - ignoring
+WARN - misc entry 'd179' (d.bib): Invalid format 'XXXX-XX' of date field 'eventdate' - ignoring
+WARN - misc entry 'd182' (d.bib): Invalid format '19XX-23-32' of date field 'date' - ignoring
+WARN - misc entry 'd183' (d.bib): Invalid format '2004 -23-1 ?/-12-12-XX' of date field 'origdate' - ignoring
+WARN - misc entry 'd184' (d.bib): Invalid format '１９９９-XX-29T14:34:00+05' of date field 'origdate' - ignoring
+WARN - misc entry 'd185' (d.bib): Invalid format '0000-24-XX' of date field 'urldate' - ignoring
+WARN - misc entry 'd186' (d.bib): Invalid format 'Y170000002 ?/2004-' of end date field 'date' - ignoring
+WARN - misc entry 'd187' (d.bib): Invalid format '12345-02-32' of date field 'eventdate' - ignoring
+WARN - misc entry 'd188' (d.bib): Invalid format '2004-W01' of date field 'origdate' - ignoring
+WARN - misc entry 'd189' (d.bib): Invalid format '１９９９-31-31 ?' of date field 'date' - ignoring
+WARN - misc entry 'd190' (d.bib): Invalid format '0000-32-00T25:00/-0044-40?' of date field 'origdate' - ignoring
+WARN - misc entry 'd191' (d.bib): Invalid format '٢٠٠٤-12/0099-XX-XX?' of end date field 'date' - ignoring
+WARN - misc entry 'd192' (d.bib): Invalid format '2004?/2004--41-28t14:34%' of end date field 'urldate' - ignoring
+WARN - misc entry 'd193' (d.bib): Invalid format '2004-12-1T14:34:00-0830' of date field 'date' - ignoring
+WARN - misc entry 'd195' (d.bib): Invalid format 'c.2004' of date field 'origdate' - ignoring
+WARN - misc entry 'd196' (d.bib): Invalid format '2004--23-1' of date field 'eventdate' - ignoring
+WARN - misc entry 'd197' (d.bib): Invalid format '2004-~' of date field 'urldate' - ignoring
+WARN - misc entry 'd198' (d.bib): Invalid format '12345-23-31%/..' of date field 'date' - ignoring
+WARN - misc entry 'd199' (d.bib): Invalid format 'Y170000002-01-00' of date field 'origdate' - ignoring
+WARN - misc entry 'd201' (d.bib): Invalid format '0000?/200-12' of end date field 'date' - ignoring
+WARN - misc entry 'd202' (d.bib): Invalid format '2004-/1999-40-00' of date field 'date' - ignoring
+WARN - misc entry 'd203' (d.bib): Invalid format '04-02-31T23:59:59-12:00' of date field 'date' - ignoring
+WARN - misc entry 'd204' (d.bib): Invalid format '0099?/0000-40-XX?' of end date field 'date' - ignoring
+WARN - misc entry 'd205' (d.bib): Invalid format '-12-00~' of date field 'origdate' - ignoring
+WARN - misc entry 'd206' (d.bib): Invalid format '/1XXX%' of end date field 'origdate' - ignoring
+WARN - misc entry 'd207' (d.bib): Invalid format '1XXX-25~' of date field 'date' - ignoring
+WARN - misc entry 'd208' (d.bib): Invalid format '2004-2005' of date field 'eventdate' - ignoring
+WARN - misc entry 'd209' (d.bib): Invalid format '+2004-XX-28%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd210' (d.bib): Invalid format '-0044-40-29 ?' of date field 'date' - ignoring
+WARN - misc entry 'd211' (d.bib): Invalid format '2004-00/..' of date field 'eventdate' - ignoring
+WARN - misc entry 'd212' (d.bib): Invalid format '/2004-~' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd213' (d.bib): Invalid format 'y-12000-41?' of date field 'date' - ignoring
+WARN - misc entry 'd214' (d.bib): Invalid format 'May 2004' of date field 'origdate' - ignoring
+WARN - misc entry 'd215' (d.bib): Invalid format 'May 2004' of date field 'date' - ignoring
+WARN - misc entry 'd216' (d.bib): Invalid format '19XX-41/٢٠٠٤~' of date field 'date' - ignoring
+WARN - misc entry 'd217' (d.bib): Invalid format '20X4-21' of date field 'date' - ignoring
+WARN - misc entry 'd219' (d.bib): Invalid format '19XX%' of date field 'date' - ignoring
+WARN - misc entry 'd220' (d.bib): Invalid format '+2004/..' of date field 'date' - ignoring
+WARN - misc entry 'd223' (d.bib): Invalid format '2004--1/' of date field 'date' - ignoring
+WARN - misc entry 'd224' (d.bib): Invalid format '2004-05-23 14:34' of date field 'origdate' - ignoring
+WARN - misc entry 'd225' (d.bib): Invalid format '１９９９-23-1~' of date field 'date' - ignoring
+WARN - misc entry 'd226' (d.bib): Invalid format '../19XX-1' of end date field 'urldate' - ignoring
+WARN - misc entry 'd227' (d.bib): Invalid format '200/2004-' of date field 'urldate' - ignoring
+WARN - misc entry 'd228' (d.bib): Invalid format '0000-23-XXT14:34:00+05:00 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd230' (d.bib): Invalid format '2004 -13~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd232' (d.bib): Invalid format '-0001-23-30' of date field 'origdate' - ignoring
+WARN - misc entry 'd233' (d.bib): Invalid format '1XXX-41-32?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd234' (d.bib): Invalid format '0000-22-01T24:00:00' of date field 'origdate' - ignoring
+WARN - misc entry 'd236' (d.bib): Invalid format '2004-~/0000 ?' of date field 'date' - ignoring
+WARN - misc entry 'd238' (d.bib): Invalid format '2004 /' of date field 'origdate' - ignoring
+WARN - misc entry 'd240' (d.bib): Invalid format '1XXX%' of date field 'urldate' - ignoring
+WARN - misc entry 'd241' (d.bib): Invalid format '04-XX~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd242' (d.bib): Invalid format '../c.2004' of end date field 'date' - ignoring
+WARN - misc entry 'd243' (d.bib): Invalid format 'XXXX-01-1 ?' of date field 'date' - ignoring
+WARN - misc entry 'd244' (d.bib): Invalid format 'XXXX~' of date field 'date' - ignoring
+WARN - misc entry 'd245' (d.bib): Invalid format '2004/2005/2006' of date field 'urldate' - ignoring
+WARN - misc entry 'd246' (d.bib): Invalid format '１９９９-13%' of date field 'date' - ignoring
+WARN - misc entry 'd247' (d.bib): Invalid format '/１９９９-23-32T14:34:00%' of end date field 'origdate' - ignoring
+WARN - misc entry 'd249' (d.bib): Invalid format '1-40?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd250' (d.bib): Invalid format 'XXXX-25-1' of date field 'date' - ignoring
+WARN - misc entry 'd251' (d.bib): Invalid format '20X4-23/..' of date field 'date' - ignoring
+WARN - misc entry 'd253' (d.bib): Invalid format '2004.05.23' of date field 'date' - ignoring
+WARN - misc entry 'd254' (d.bib): Invalid format '2004 -12-30%/..' of date field 'date' - ignoring
+WARN - misc entry 'd256' (d.bib): Invalid format '-12-32-1T14:34:00%' of date field 'urldate' - ignoring
+WARN - misc entry 'd257' (d.bib): Invalid format '20X4-31-00 ?' of date field 'date' - ignoring
+WARN - misc entry 'd258' (d.bib): Invalid format '0099-41-31?/٢٠٠٤-31%' of date field 'date' - ignoring
+WARN - misc entry 'd259' (d.bib): Invalid format '20X4-22-01?/' of date field 'date' - ignoring
+WARN - misc entry 'd261' (d.bib): Invalid format 'Y170000002-41 ?' of date field 'date' - ignoring
+WARN - misc entry 'd262' (d.bib): Invalid format '20X4' of date field 'origdate' - ignoring
+WARN - misc entry 'd263' (d.bib): Invalid format '12345-24-00' of date field 'date' - ignoring
+WARN - misc entry 'd264' (d.bib): Invalid format '1999~/2004-XX-30T23:59:59-12:00?' of end date field 'origdate' - ignoring
+WARN - misc entry 'd266' (d.bib): Invalid format '2004 -XX' of date field 'date' - ignoring
+WARN - misc entry 'd267' (d.bib): Invalid format '2004--41?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd268' (d.bib): Invalid format '200-32-01T23:59:59-12:00~' of date field 'date' - ignoring
+WARN - misc entry 'd269' (d.bib): Invalid format 'c.2004-25' of date field 'eventdate' - ignoring
+WARN - misc entry 'd270' (d.bib): Invalid format '1XXX-01-31t14:34' of date field 'origdate' - ignoring
+WARN - misc entry 'd271' (d.bib): Invalid format 'XXXX-32' of date field 'date' - ignoring
+WARN - misc entry 'd272' (d.bib): Invalid format '1-41-29~/-0001-21-31T00:00:00Z' of date field 'urldate' - ignoring
+WARN - misc entry 'd274' (d.bib): Invalid format '12345-02-29T14:34:60 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd275' (d.bib): Invalid format '2004/2005/2006' of date field 'date' - ignoring
+WARN - misc entry 'd277' (d.bib): Invalid format '+2004-32-01T14:34:60' of date field 'eventdate' - ignoring
+WARN - misc entry 'd278' (d.bib): Invalid format '../2004-XX%' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd279' (d.bib): Invalid format '1999-1-29T14:34:00+05:00%' of date field 'date' - ignoring
+WARN - misc entry 'd280' (d.bib): Invalid format '-12-13-32' of date field 'eventdate' - ignoring
+WARN - misc entry 'd282' (d.bib): Invalid format '200-25/y-12000?' of date field 'date' - ignoring
+WARN - misc entry 'd283' (d.bib): Invalid format '19XX-41' of date field 'date' - ignoring
+WARN - misc entry 'd285' (d.bib): Invalid format '2004-22-29t14:34/2004 -00-32' of date field 'origdate' - ignoring
+WARN - misc entry 'd286' (d.bib): Invalid format '2004 -12-01?' of date field 'urldate' - ignoring
+WARN - misc entry 'd287' (d.bib): Invalid format '2004-22-00' of date field 'eventdate' - ignoring
+WARN - misc entry 'd288' (d.bib): Invalid format '2004 -13-1T14:34:00+05' of date field 'eventdate' - ignoring
+WARN - misc entry 'd289' (d.bib): Invalid format '../200-XX-XX?' of end date field 'date' - ignoring
+WARN - misc entry 'd290' (d.bib): Invalid format 'y-12000-32-29/..' of date field 'date' - ignoring
+WARN - misc entry 'd291' (d.bib): Invalid format 'c.2004-22-1T14:34:60?/-0001~' of date field 'date' - ignoring
+WARN - misc entry 'd292' (d.bib): Invalid format '+2004-24/' of date field 'urldate' - ignoring
+WARN - misc entry 'd293' (d.bib): Invalid format '2004 -24-00T14:34:00-0830/' of date field 'origdate' - ignoring
+WARN - misc entry 'd295' (d.bib): Invalid format '04-32%' of date field 'date' - ignoring
+WARN - misc entry 'd297' (d.bib): Invalid format '1-02' of date field 'date' - ignoring
+WARN - misc entry 'd298' (d.bib): Invalid format 'Y170000002-02-28~/c.2004-40-1T24:00:00 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd299' (d.bib): Invalid format '0000-23-31' of date field 'date' - ignoring
+WARN - misc entry 'd301' (d.bib): Invalid format '1-25-00' of date field 'eventdate' - ignoring
+WARN - misc entry 'd302' (d.bib): Invalid format '+2004-01~' of date field 'urldate' - ignoring
+WARN - misc entry 'd304' (d.bib): Invalid format 'XXXX-02-30 ?' of date field 'date' - ignoring
+WARN - misc entry 'd305' (d.bib): Invalid format 'c.2004-41-30 ?/0000-32-28' of date field 'date' - ignoring
+WARN - misc entry 'd306' (d.bib): Invalid format '1/2004?' of date field 'date' - ignoring
+WARN - misc entry 'd307' (d.bib): Invalid format 'XXXX-1/..' of date field 'date' - ignoring
+WARN - misc entry 'd308' (d.bib): Invalid format '/c.2004-23%' of end date field 'date' - ignoring
+WARN - misc entry 'd309' (d.bib): Invalid format '04-00%/..' of date field 'urldate' - ignoring
+WARN - misc entry 'd311' (d.bib): Invalid format 'Y170000002-02?' of date field 'date' - ignoring
+WARN - misc entry 'd313' (d.bib): Invalid format 'c.2004-12/１９９９-22 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd314' (d.bib): Invalid format 'Y170000002-21' of date field 'eventdate' - ignoring
+WARN - misc entry 'd315' (d.bib): Invalid format '１９９９-41-30T25:00~' of date field 'date' - ignoring
+WARN - misc entry 'd316' (d.bib): Invalid format '19XX-01' of date field 'date' - ignoring
+WARN - misc entry 'd317' (d.bib): Invalid format '19XX-12' of date field 'urldate' - ignoring
+WARN - misc entry 'd318' (d.bib): Invalid format '٢٠٠٤-13-01 ?/19XX~' of date field 'urldate' - ignoring
+WARN - misc entry 'd320' (d.bib): Invalid format '1XXX-40-31T14:34:00-0830 ?/-0001?' of date field 'date' - ignoring
+WARN - misc entry 'd321' (d.bib): Invalid format '/XXXX~' of end date field 'date' - ignoring
+WARN - misc entry 'd322' (d.bib): Invalid format '2004-W01' of date field 'urldate' - ignoring
+WARN - misc entry 'd323' (d.bib): Invalid format '200?' of date field 'date' - ignoring
+WARN - misc entry 'd324' (d.bib): Invalid format '0099-02/19XX' of end date field 'date' - ignoring
+WARN - misc entry 'd325' (d.bib): Invalid format '-0001-1-00%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd327' (d.bib): Invalid format '2004--02-29?/0000-31-32' of date field 'date' - ignoring
+WARN - misc entry 'd329' (d.bib): Invalid format 'Y170000002-02-XX?/y-12000~' of date field 'urldate' - ignoring
+WARN - misc entry 'd330' (d.bib): Invalid format '0000-00-01/XXXX-23%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd331' (d.bib): Invalid format '-12-00/' of date field 'date' - ignoring
+WARN - misc entry 'd333' (d.bib): Invalid format '1-32 ?' of date field 'date' - ignoring
+WARN - misc entry 'd334' (d.bib): Invalid format '1-24-00' of date field 'origdate' - ignoring
+WARN - misc entry 'd335' (d.bib): Invalid format 'XXXX/' of date field 'origdate' - ignoring
+WARN - misc entry 'd336' (d.bib): Invalid format '-0044-21-XX ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd337' (d.bib): Invalid format '../1-02~' of end date field 'date' - ignoring
+WARN - misc entry 'd338' (d.bib): Invalid format '+2004-23-29T24:00:00%' of date field 'date' - ignoring
+WARN - misc entry 'd339' (d.bib): Invalid format '2004-123' of date field 'date' - ignoring
+WARN - misc entry 'd340' (d.bib): Invalid format '12345-02-01T14:34:00.123~/..' of date field 'date' - ignoring
+WARN - misc entry 'd341' (d.bib): Invalid format '../1-41-32' of end date field 'origdate' - ignoring
+WARN - misc entry 'd342' (d.bib): Invalid format '2004/2005/2006' of date field 'date' - ignoring
+WARN - misc entry 'd343' (d.bib): Invalid format 'XXXX?' of date field 'date' - ignoring
+WARN - misc entry 'd344' (d.bib): Invalid format 'XXXX~/Y170000002-00-29?' of date field 'date' - ignoring
+WARN - misc entry 'd346' (d.bib): Invalid format 'XXXX-01-28T25:00%' of date field 'origdate' - ignoring
+WARN - misc entry 'd347' (d.bib): Invalid format '20X4-02-32T14:34:60' of date field 'origdate' - ignoring
+WARN - misc entry 'd348' (d.bib): Invalid format '-0044-24-1T14:34:00%/' of date field 'date' - ignoring
+WARN - misc entry 'd349' (d.bib): Invalid format '+2004 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd350' (d.bib): Invalid format 'XXXX-02' of date field 'eventdate' - ignoring
+WARN - misc entry 'd351' (d.bib): Invalid format 'Y170000002-01-01/2004--32-28' of date field 'date' - ignoring
+WARN - misc entry 'd353' (d.bib): Invalid format 'c.2004-41-1/XXXX-01-00T24:00:00~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd354' (d.bib): Invalid format '2004.05.23' of date field 'date' - ignoring
+WARN - misc entry 'd356' (d.bib): Invalid format 'Y170000002-23?' of date field 'origdate' - ignoring
+WARN - misc entry 'd358' (d.bib): Invalid format '2004--23-29' of date field 'urldate' - ignoring
+WARN - misc entry 'd359' (d.bib): Invalid format '2004--21' of date field 'date' - ignoring
+WARN - misc entry 'd360' (d.bib): Invalid format '٢٠٠٤-01-XXT14:34:60/-12-13-28 ?' of date field 'date' - ignoring
+WARN - misc entry 'd361' (d.bib): Invalid format '٢٠٠٤-1-01%' of date field 'origdate' - ignoring
+WARN - misc entry 'd362' (d.bib): Invalid format '200/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd363' (d.bib): Invalid format '2004-40 ?/20X4-21-32T23:59:59-12:00?' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd364' (d.bib): Invalid format 'c.2004-01-00?' of date field 'date' - ignoring
+WARN - misc entry 'd366' (d.bib): Invalid format '200-31 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd367' (d.bib): Invalid format '12345-22' of date field 'date' - ignoring
+WARN - misc entry 'd368' (d.bib): Invalid format '1XXX-13 ?' of date field 'date' - ignoring
+WARN - misc entry 'd371' (d.bib): Invalid format '12345-XX-30 ?' of date field 'date' - ignoring
+WARN - misc entry 'd372' (d.bib): Invalid format '2004--40-28?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd373' (d.bib): Invalid format '2004-41-30~' of date field 'date' - ignoring
+WARN - misc entry 'd374' (d.bib): Invalid format '/2004 -31~' of end date field 'date' - ignoring
+WARN - misc entry 'd375' (d.bib): Invalid format '1-32-28?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd377' (d.bib): Invalid format '٢٠٠٤-31/y-12000-22 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd379' (d.bib): Invalid format '2004-2005' of date field 'date' - ignoring
+WARN - misc entry 'd380' (d.bib): Invalid format 'y-12000-22~' of date field 'date' - ignoring
+WARN - misc entry 'd382' (d.bib): Invalid format '12345-21-32~' of date field 'date' - ignoring
+WARN - misc entry 'd384' (d.bib): Invalid format '20X4~' of date field 'urldate' - ignoring
+WARN - misc entry 'd385' (d.bib): Invalid format '-12-22-1?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd386' (d.bib): Invalid format 'XXXX-31-01/19XX-22-32' of date field 'eventdate' - ignoring
+WARN - misc entry 'd387' (d.bib): Invalid format 'May 2004' of date field 'date' - ignoring
+WARN - misc entry 'd388' (d.bib): Invalid format '../1XXX' of end date field 'date' - ignoring
+WARN - misc entry 'd389' (d.bib): Invalid format '[1999]' of date field 'date' - ignoring
+WARN - misc entry 'd390' (d.bib): Invalid format '2004-~' of date field 'date' - ignoring
+WARN - misc entry 'd391' (d.bib): Invalid format '+2004-XX-XX~' of date field 'date' - ignoring
+WARN - misc entry 'd392' (d.bib): Invalid format '2004--2005' of date field 'urldate' - ignoring
+WARN - misc entry 'd393' (d.bib): Invalid format '../12345-41%' of end date field 'urldate' - ignoring
+WARN - misc entry 'd394' (d.bib): Invalid format '23.05.2004' of date field 'date' - ignoring
+WARN - misc entry 'd396' (d.bib): Invalid format '20X4-32-1/' of date field 'date' - ignoring
+WARN - misc entry 'd397' (d.bib): Invalid format '2004-21-XXT24:00:00 ?' of date field 'date' - ignoring
+WARN - misc entry 'd398' (d.bib): Invalid format 'Y170000002-32-32T24:00:00%/c.2004-31-32~' of date field 'date' - ignoring
+WARN - misc entry 'd399' (d.bib): Invalid format '04-31-31' of date field 'origdate' - ignoring
+WARN - misc entry 'd400' (d.bib): Invalid format '12345' of date field 'date' - ignoring
+WARN - misc entry 'd403' (d.bib): Invalid format '0000-XX?' of date field 'date' - ignoring
+WARN - misc entry 'd404' (d.bib): Invalid format '-0001~/y-12000-02-1' of end date field 'date' - ignoring
+WARN - misc entry 'd405' (d.bib): Invalid format '1999-XX-31T23:59:59-12:00/1-02' of date field 'eventdate' - ignoring
+WARN - misc entry 'd406' (d.bib): Invalid format '2004-/' of date field 'date' - ignoring
+WARN - misc entry 'd408' (d.bib): Invalid format '12345-13-00T14:34:00Z' of date field 'date' - ignoring
+WARN - misc entry 'd411' (d.bib): Invalid format '2004 -41-01~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd412' (d.bib): Invalid format '1999%/2004 -32~' of end date field 'origdate' - ignoring
+WARN - misc entry 'd413' (d.bib): Invalid format '2004 -41%/..' of date field 'urldate' - ignoring
+WARN - misc entry 'd414' (d.bib): Invalid format '٢٠٠٤/+2004 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd415' (d.bib): Invalid format '19XX-01-1 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd416' (d.bib): Invalid format '../ 2004-XX-30?' of end date field 'origdate' - ignoring
+WARN - misc entry 'd417' (d.bib): Invalid format '-0001-00%' of date field 'origdate' - ignoring
+WARN - misc entry 'd418' (d.bib): Invalid format '2004/2005/2006' of date field 'eventdate' - ignoring
+WARN - misc entry 'd419' (d.bib): Invalid format '1XXX-24-01?/ 2004-01 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd420' (d.bib): Invalid format '19XX-25%/0099-23' of date field 'date' - ignoring
+WARN - misc entry 'd421' (d.bib): Invalid format '200-02-32T14:34%' of date field 'date' - ignoring
+WARN - misc entry 'd422' (d.bib): Invalid format '+2004-40-28' of date field 'date' - ignoring
+WARN - misc entry 'd423' (d.bib): Invalid format '1 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd424' (d.bib): Invalid format '20X4~' of date field 'date' - ignoring
+WARN - misc entry 'd425' (d.bib): Invalid format '2004-W01' of date field 'urldate' - ignoring
+WARN - misc entry 'd427' (d.bib): Invalid format '1999-13 ?/' of date field 'urldate' - ignoring
+WARN - misc entry 'd428' (d.bib): Invalid format '1-24-29T00:00:00Z' of date field 'urldate' - ignoring
+WARN - misc entry 'd429' (d.bib): Invalid format 'c.2004' of date field 'date' - ignoring
+WARN - misc entry 'd430' (d.bib): Invalid format '../Y170000002-25-31%' of end date field 'date' - ignoring
+WARN - misc entry 'd431' (d.bib): Invalid format '+2004-00-01 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd432' (d.bib): Invalid format '2004--01' of date field 'origdate' - ignoring
+WARN - misc entry 'd433' (d.bib): Invalid format '2004-41-XX' of date field 'date' - ignoring
+WARN - misc entry 'd434' (d.bib): Invalid format 'c.2004-41' of date field 'origdate' - ignoring
+WARN - misc entry 'd436' (d.bib): Invalid format '2004-40-1T14:34:00+05:00/2004%' of date field 'date' - ignoring
+WARN - misc entry 'd439' (d.bib): Invalid format 'c.2004?' of date field 'origdate' - ignoring
+WARN - misc entry 'd440' (d.bib): Invalid format '1-XX-31' of date field 'urldate' - ignoring
+WARN - misc entry 'd441' (d.bib): Invalid format '0000-31-01T14:34:00?/..' of date field 'date' - ignoring
+WARN - misc entry 'd442' (d.bib): Invalid format '1XXX-40%' of date field 'origdate' - ignoring
+WARN - misc entry 'd443' (d.bib): Invalid format '-12~' of date field 'date' - ignoring
+WARN - misc entry 'd444' (d.bib): Invalid format 'y-12000-40-1~' of date field 'date' - ignoring
+WARN - misc entry 'd445' (d.bib): Invalid format '+2004-41-1' of date field 'urldate' - ignoring
+WARN - misc entry 'd446' (d.bib): Invalid format '04-1-30' of date field 'eventdate' - ignoring
+WARN - misc entry 'd447' (d.bib): Invalid format '/2004 -00~' of end date field 'date' - ignoring
+WARN - misc entry 'd448' (d.bib): Invalid format 'c.2004-XX?' of date field 'date' - ignoring
+WARN - misc entry 'd449' (d.bib): Invalid format 'y-12000-13~' of date field 'urldate' - ignoring
+WARN - misc entry 'd450' (d.bib): Invalid format 'c.2004?' of date field 'origdate' - ignoring
+WARN - misc entry 'd451' (d.bib): Invalid format '-0001-13-01T23:59:59-12:00/XXXX-12' of date field 'origdate' - ignoring
+WARN - misc entry 'd452' (d.bib): Invalid format 'c.2004-24-00%' of date field 'date' - ignoring
+WARN - misc entry 'd453' (d.bib): Invalid format '2004-25-00/XXXX-13' of date field 'urldate' - ignoring
+WARN - misc entry 'd454' (d.bib): Invalid format '12345-41-1T14:34 ?/0099' of date field 'eventdate' - ignoring
+WARN - misc entry 'd456' (d.bib): Invalid format '2004-22-31t14:34%' of date field 'date' - ignoring
+WARN - misc entry 'd457' (d.bib): Invalid format '+2004-21~/c.2004-32-28' of date field 'origdate' - ignoring
+WARN - misc entry 'd458' (d.bib): Invalid format 'c.2004?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd459' (d.bib): Invalid format '20X4~/2004-01-00' of date field 'date' - ignoring
+WARN - misc entry 'd460' (d.bib): Invalid format '-12-25-XX~' of date field 'urldate' - ignoring
+WARN - misc entry 'd461' (d.bib): Invalid format '2004--13-28~' of date field 'urldate' - ignoring
+WARN - misc entry 'd463' (d.bib): Invalid format '2004-12-XXT14%' of date field 'date' - ignoring
+WARN - misc entry 'd465' (d.bib): Invalid format '-12-31-29T14:34:00Z?/' of date field 'urldate' - ignoring
+WARN - misc entry 'd466' (d.bib): Invalid format 'y-12000' of date field 'date' - ignoring
+WARN - misc entry 'd468' (d.bib): Invalid format '-12-12' of date field 'date' - ignoring
+WARN - misc entry 'd469' (d.bib): Invalid format '1XXX ?/-0001-02-00~' of date field 'urldate' - ignoring
+WARN - misc entry 'd470' (d.bib): Invalid format 'c.2004~/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd471' (d.bib): Invalid format '1-02-XX?' of date field 'date' - ignoring
+WARN - misc entry 'd472' (d.bib): Invalid format '04~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd473' (d.bib): Invalid format '٢٠٠٤-13-00 ?/' of date field 'date' - ignoring
+WARN - misc entry 'd474' (d.bib): Invalid format '-12-XX-XXT14~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd476' (d.bib): Invalid format 'c.2004' of date field 'date' - ignoring
+WARN - misc entry 'd477' (d.bib): Invalid format '12345-25-32%' of date field 'date' - ignoring
+WARN - misc entry 'd478' (d.bib): Invalid format '04-31~/٢٠٠٤-00-32' of date field 'date' - ignoring
+WARN - misc entry 'd479' (d.bib): Invalid format '/' of date field 'urldate' - ignoring
+WARN - misc entry 'd480' (d.bib): Invalid format 'c.2004-24-XX%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd485' (d.bib): Invalid format '-0044-21-XXT14' of date field 'urldate' - ignoring
+WARN - misc entry 'd486' (d.bib): Invalid format '04-40-28~' of date field 'origdate' - ignoring
+WARN - misc entry 'd487' (d.bib): Invalid format '20X4-12%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd488' (d.bib): Invalid format '2004-05-23 14:34' of date field 'origdate' - ignoring
+WARN - misc entry 'd490' (d.bib): Invalid format '-0001-25/y-12000-23-29~' of end date field 'origdate' - ignoring
+WARN - misc entry 'd491' (d.bib): Invalid format '٢٠٠٤-21-00 ?/Y170000002-01-29~' of date field 'date' - ignoring
+WARN - misc entry 'd492' (d.bib): Invalid format '1XXX ?' of date field 'date' - ignoring
+WARN - misc entry 'd493' (d.bib): Invalid format '{2004}' of date field 'urldate' - ignoring
+WARN - misc entry 'd495' (d.bib): Invalid format '2004.05.23' of date field 'urldate' - ignoring
+WARN - misc entry 'd496' (d.bib): Invalid format '-12-21/12345-24?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd497' (d.bib): Invalid format '2004 -XX-31~/..' of date field 'date' - ignoring
+WARN - misc entry 'd498' (d.bib): Invalid format '1-22-1T14:34:60/0099-41' of date field 'date' - ignoring
+WARN - misc entry 'd499' (d.bib): Invalid format 'c.2004-01' of date field 'eventdate' - ignoring
+WARN - misc entry 'd500' (d.bib): Invalid format '0000-02-32T14:34:00Z' of date field 'urldate' - ignoring
+WARN - misc entry 'd502' (d.bib): Invalid format '1-22-00T14/200-22-28T14:34:00-0830' of date field 'date' - ignoring
+WARN - misc entry 'd503' (d.bib): Invalid format '0000-24-00' of date field 'urldate' - ignoring
+WARN - misc entry 'd504' (d.bib): Invalid format '04-23' of date field 'date' - ignoring
+WARN - misc entry 'd505' (d.bib): Invalid format '23.05.2004' of date field 'eventdate' - ignoring
+WARN - misc entry 'd507' (d.bib): Invalid format '20X4-24-32T14:34:00.123%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd508' (d.bib): Invalid format '1XXX-XX-32' of date field 'urldate' - ignoring
+WARN - misc entry 'd509' (d.bib): Invalid format '{2004}' of date field 'urldate' - ignoring
+WARN - misc entry 'd510' (d.bib): Invalid format '../19XX-32-28 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd511' (d.bib): Invalid format '1XXX-02-01T14:34:00+05/1-12' of date field 'date' - ignoring
+WARN - misc entry 'd512' (d.bib): Invalid format '1-13-XX/' of date field 'eventdate' - ignoring
+WARN - misc entry 'd513' (d.bib): Invalid format '0000-XX-31T14:34:00 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd514' (d.bib): Invalid format '2004--25-1~' of date field 'origdate' - ignoring
+WARN - misc entry 'd515' (d.bib): Invalid format '200-40-32' of date field 'origdate' - ignoring
+WARN - misc entry 'd516' (d.bib): Invalid format '19XX%' of date field 'origdate' - ignoring
+WARN - misc entry 'd517' (d.bib): Invalid format 'y-12000-23/+2004~' of date field 'date' - ignoring
+WARN - misc entry 'd518' (d.bib): Invalid format 'XXXX-01-28~/200-00-30' of date field 'date' - ignoring
+WARN - misc entry 'd519' (d.bib): Invalid format '1XXX-01-29' of date field 'origdate' - ignoring
+WARN - misc entry 'd520' (d.bib): Invalid format '-0001-1%/1999?' of date field 'date' - ignoring
+WARN - misc entry 'd522' (d.bib): Invalid format '200-00-1T14:34:60' of date field 'date' - ignoring
+WARN - misc entry 'd523' (d.bib): Invalid format '04-01' of date field 'date' - ignoring
+WARN - misc entry 'd524' (d.bib): Invalid format '../ 2004-23' of end date field 'urldate' - ignoring
+WARN - misc entry 'd525' (d.bib): Invalid format '٢٠٠٤/y-12000-XX-31T25:00' of end date field 'date' - ignoring
+WARN - misc entry 'd526' (d.bib): Invalid format '2004--2005' of date field 'date' - ignoring
+WARN - misc entry 'd527' (d.bib): Invalid format '200-13?/' of date field 'origdate' - ignoring
+WARN - misc entry 'd528' (d.bib): Invalid format '１９９９-13-30 ?/0099?' of date field 'date' - ignoring
+WARN - misc entry 'd530' (d.bib): Invalid format '2004- ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd531' (d.bib): Invalid format '+2004-21-00' of date field 'date' - ignoring
+WARN - misc entry 'd533' (d.bib): Invalid format '200-21-XXT14 ?/200-25-30T14:34:00Z ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd534' (d.bib): Invalid format '2004--01-28 ?/12345' of date field 'eventdate' - ignoring
+WARN - misc entry 'd535' (d.bib): Invalid format 'c.2004' of date field 'date' - ignoring
+WARN - misc entry 'd536' (d.bib): Invalid format '/12345?' of end date field 'date' - ignoring
+WARN - misc entry 'd537' (d.bib): Invalid format '200-31 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd539' (d.bib): Invalid format '2004 -21-28 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd540' (d.bib): Invalid format '-0044-13-00 ?/-0044-31-XX ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd541' (d.bib): Invalid format '1XXX-40 ?' of date field 'date' - ignoring
+WARN - misc entry 'd542' (d.bib): Invalid format '12345-23-30%/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd543' (d.bib): Invalid format 'c.2004-XX ?/0000' of date field 'date' - ignoring
+WARN - misc entry 'd544' (d.bib): Invalid format '12345-02~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd545' (d.bib): Invalid format '1-02 ?' of date field 'date' - ignoring
+WARN - misc entry 'd548' (d.bib): Invalid format '200-31-1?' of date field 'date' - ignoring
+WARN - misc entry 'd549' (d.bib): Invalid format 'XXXX?' of date field 'urldate' - ignoring
+WARN - misc entry 'd550' (d.bib): Invalid format '+2004-13-30' of date field 'origdate' - ignoring
+WARN - misc entry 'd551' (d.bib): Invalid format '1999-22/٢٠٠٤-13-00T14:34:00Z' of end date field 'date' - ignoring
+WARN - misc entry 'd552' (d.bib): Invalid format '2004--22-XX' of date field 'date' - ignoring
+WARN - misc entry 'd553' (d.bib): Invalid format '-12-00-32' of date field 'date' - ignoring
+WARN - misc entry 'd554' (d.bib): Invalid format '-12-32-00 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd555' (d.bib): Invalid format '2004-1%' of date field 'date' - ignoring
+WARN - misc entry 'd556' (d.bib): Invalid format 'y-12000-22/2004--32-01T14:34:60' of date field 'urldate' - ignoring
+WARN - misc entry 'd557' (d.bib): Invalid format '20X4-02 ?' of date field 'date' - ignoring
+WARN - misc entry 'd558' (d.bib): Invalid format 'c.2004/' of date field 'date' - ignoring
+WARN - misc entry 'd560' (d.bib): Invalid format '23.05.2004' of date field 'date' - ignoring
+WARN - misc entry 'd563' (d.bib): Invalid format '2004.05.23' of date field 'date' - ignoring
+WARN - misc entry 'd565' (d.bib): Invalid format '2004-05-23 14:34' of date field 'origdate' - ignoring
+WARN - misc entry 'd567' (d.bib): Invalid format '0000-22-32T14:34 ?' of date field 'date' - ignoring
+WARN - misc entry 'd568' (d.bib): Invalid format 'Y170000002-23' of date field 'origdate' - ignoring
+WARN - misc entry 'd569' (d.bib): Invalid format '1-XX-XX~/1-1' of date field 'date' - ignoring
+WARN - misc entry 'd570' (d.bib): Invalid format '0000-31?/04-25-XX' of end date field 'origdate' - ignoring
+WARN - misc entry 'd571' (d.bib): Invalid format '20X4-01' of date field 'eventdate' - ignoring
+WARN - misc entry 'd573' (d.bib): Invalid format '+2004-24-28/19XX' of date field 'origdate' - ignoring
+WARN - misc entry 'd574' (d.bib): Invalid format '2004~/1XXX-40 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd575' (d.bib): Invalid format '2004 -41~' of date field 'date' - ignoring
+WARN - misc entry 'd576' (d.bib): Invalid format '12345-41-XX?/y-12000-13~' of date field 'date' - ignoring
+WARN - misc entry 'd577' (d.bib): Invalid format '１９９９-25-XX~/' of date field 'eventdate' - ignoring
+WARN - misc entry 'd578' (d.bib): Invalid format 'c.2004%' of date field 'date' - ignoring
+WARN - misc entry 'd579' (d.bib): Invalid format '٢٠٠٤-21-30T25:00/-12-13-XX ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd580' (d.bib): Invalid format '20X4-31/2004-XX-28%' of date field 'date' - ignoring
+WARN - misc entry 'd581' (d.bib): Invalid format '+2004-XX' of date field 'date' - ignoring
+WARN - misc entry 'd582' (d.bib): Invalid format '{2004}' of date field 'date' - ignoring
+WARN - misc entry 'd586' (d.bib): Invalid format '../19XX-24-29' of end date field 'origdate' - ignoring
+WARN - misc entry 'd588' (d.bib): Invalid format '/' of date field 'date' - ignoring
+WARN - misc entry 'd589' (d.bib): Invalid format 'XXXX-24-28T14:34:00+05:00 ?/..' of date field 'eventdate' - ignoring
+WARN - misc entry 'd591' (d.bib): Invalid format '04-13/1XXX' of date field 'urldate' - ignoring
+WARN - misc entry 'd592' (d.bib): Invalid format '1XXX-02 ?' of date field 'date' - ignoring
+WARN - misc entry 'd593' (d.bib): Invalid format '2004 -00~' of date field 'date' - ignoring
+WARN - misc entry 'd594' (d.bib): Invalid format '-0001-02-28T14:34:60/..' of date field 'date' - ignoring
+WARN - misc entry 'd595' (d.bib): Invalid format '12345-XX-29' of date field 'origdate' - ignoring
+WARN - misc entry 'd596' (d.bib): Invalid format '2004 -23' of date field 'urldate' - ignoring
+WARN - misc entry 'd597' (d.bib): Invalid format '2004-12/04?' of end date field 'date' - ignoring
+WARN - misc entry 'd598' (d.bib): Invalid format '2004.05.23' of date field 'eventdate' - ignoring
+WARN - misc entry 'd599' (d.bib): Invalid format '200' of date field 'date' - ignoring
+WARN - misc entry 'd600' (d.bib): Invalid format '1XXX-24%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd601' (d.bib): Invalid format '{2004}' of date field 'urldate' - ignoring
+WARN - misc entry 'd602' (d.bib): Invalid format '2004 -23-29' of date field 'date' - ignoring
+WARN - misc entry 'd603' (d.bib): Invalid format '2004.05.23' of date field 'date' - ignoring
+WARN - misc entry 'd604' (d.bib): Invalid format '/-0001-31-01?' of end date field 'date' - ignoring
+WARN - misc entry 'd605' (d.bib): Invalid format '-12-40 ?' of date field 'date' - ignoring
+WARN - misc entry 'd606' (d.bib): Invalid format '0099/2004-' of end date field 'urldate' - ignoring
+WARN - misc entry 'd607' (d.bib): Invalid format '2004--12-1T14:34:00 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd608' (d.bib): Invalid format 'c.2004-32-29T14:34:00+05:00~/04?' of date field 'urldate' - ignoring
+WARN - misc entry 'd609' (d.bib): Invalid format '19XX-00-00' of date field 'date' - ignoring
+WARN - misc entry 'd610' (d.bib): Invalid format '１９９９-13' of date field 'date' - ignoring
+WARN - misc entry 'd611' (d.bib): Invalid format 'XXXX%/..' of date field 'date' - ignoring
+WARN - misc entry 'd612' (d.bib): Invalid format 'y-12000-24-30/' of date field 'date' - ignoring
+WARN - misc entry 'd613' (d.bib): Invalid format '１９９９%/0000-41-00T23:59:59-12:00 ?' of end date field 'origdate' - ignoring
+WARN - misc entry 'd614' (d.bib): Invalid format '04-12-32%' of date field 'date' - ignoring
+WARN - misc entry 'd617' (d.bib): Invalid format '2004-~' of date field 'date' - ignoring
+WARN - misc entry 'd618' (d.bib): Invalid format '04-01?' of date field 'date' - ignoring
+WARN - misc entry 'd619' (d.bib): Invalid format '2004--XX' of date field 'date' - ignoring
+WARN - misc entry 'd620' (d.bib): Invalid format '/c.2004-01 ?' of end date field 'urldate' - ignoring
+WARN - misc entry 'd623' (d.bib): Invalid format '+2004-02' of date field 'date' - ignoring
+WARN - misc entry 'd624' (d.bib): Invalid format '2004-41~/+2004' of end date field 'date' - ignoring
+WARN - misc entry 'd625' (d.bib): Invalid format '1999-00-XX%' of date field 'origdate' - ignoring
+WARN - misc entry 'd626' (d.bib): Invalid format '12345?' of date field 'urldate' - ignoring
+WARN - misc entry 'd627' (d.bib): Invalid format '+2004/Y170000002?' of date field 'date' - ignoring
+WARN - misc entry 'd628' (d.bib): Invalid format '2004--31-32T00:00:00Z?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd629' (d.bib): Invalid format '04-24-31T25:00 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd630' (d.bib): Invalid format '2004-W01' of date field 'date' - ignoring
+WARN - misc entry 'd632' (d.bib): Invalid format '20X4' of date field 'eventdate' - ignoring
+WARN - misc entry 'd633' (d.bib): Invalid format '../c.2004-25-29~' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd634' (d.bib): Invalid format '12345-32?' of date field 'date' - ignoring
+WARN - misc entry 'd635' (d.bib): Invalid format '-0044 ?/1-40' of end date field 'urldate' - ignoring
+WARN - misc entry 'd636' (d.bib): Invalid format '-12' of date field 'urldate' - ignoring
+WARN - misc entry 'd637' (d.bib): Invalid format '1-25-00T14:34:00' of date field 'date' - ignoring
+WARN - misc entry 'd638' (d.bib): Invalid format '0099-21-30T14:34' of date field 'date' - ignoring
+WARN - misc entry 'd639' (d.bib): Invalid format '/2004 -32' of end date field 'origdate' - ignoring
+WARN - misc entry 'd640' (d.bib): Invalid format '23.05.2004' of date field 'date' - ignoring
+WARN - misc entry 'd644' (d.bib): Invalid format '-12-23-32T14:34:00' of date field 'date' - ignoring
+WARN - misc entry 'd646' (d.bib): Invalid format '2004--22-32?/0099-00-30 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd647' (d.bib): Invalid format '/1XXX' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd649' (d.bib): Invalid format '1XXX-1-32' of date field 'eventdate' - ignoring
+WARN - misc entry 'd650' (d.bib): Invalid format 'c.2004 ?/12345 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd651' (d.bib): Invalid format '19XX-00-32T14:34:00-0830~' of date field 'date' - ignoring
+WARN - misc entry 'd652' (d.bib): Invalid format 'y-12000-23' of date field 'date' - ignoring
+WARN - misc entry 'd654' (d.bib): Invalid format '20X4-31/ 2004-02-01T14:34:00%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd655' (d.bib): Invalid format '+2004-25%/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd658' (d.bib): Invalid format '2004-?' of date field 'origdate' - ignoring
+WARN - misc entry 'd660' (d.bib): Invalid format '0000-22-30T24:00:00%/' of date field 'date' - ignoring
+WARN - misc entry 'd661' (d.bib): Invalid format '-0044-00%' of date field 'date' - ignoring
+WARN - misc entry 'd662' (d.bib): Invalid format '20X4-00-1 ?' of date field 'date' - ignoring
+WARN - misc entry 'd663' (d.bib): Invalid format '12345-1-00T25:00/1?' of date field 'date' - ignoring
+WARN - misc entry 'd667' (d.bib): Invalid format '１９９９-41-32~/200-1-00%' of date field 'date' - ignoring
+WARN - misc entry 'd668' (d.bib): Invalid format 'y-12000 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd669' (d.bib): Invalid format '2004/2005/2006' of date field 'date' - ignoring
+WARN - misc entry 'd670' (d.bib): Invalid format 'y-12000-00-01' of date field 'date' - ignoring
+WARN - misc entry 'd671' (d.bib): Invalid format 'c.2004-22-29T14:34:00/Y170000002' of date field 'date' - ignoring
+WARN - misc entry 'd672' (d.bib): Invalid format '12345-32-00' of date field 'origdate' - ignoring
+WARN - misc entry 'd673' (d.bib): Invalid format '-0044-12/-0044-22-28T14:34:00?' of end date field 'date' - ignoring
+WARN - misc entry 'd675' (d.bib): Invalid format '-0044-13 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd676' (d.bib): Invalid format '04-XX-01T25:00' of date field 'urldate' - ignoring
+WARN - misc entry 'd677' (d.bib): Invalid format '20X4-31/..' of date field 'date' - ignoring
+WARN - misc entry 'd681' (d.bib): Invalid format '+2004-40 ?' of date field 'date' - ignoring
+WARN - misc entry 'd682' (d.bib): Invalid format '1-12' of date field 'eventdate' - ignoring
+WARN - misc entry 'd684' (d.bib): Invalid format '19XX-22-29T25:00~' of date field 'origdate' - ignoring
+WARN - misc entry 'd685' (d.bib): Invalid format 'Y170000002-00-29' of date field 'date' - ignoring
+WARN - misc entry 'd686' (d.bib): Invalid format '٢٠٠٤-1/..' of date field 'date' - ignoring
+WARN - misc entry 'd687' (d.bib): Invalid format '-0044-1-00~' of date field 'date' - ignoring
+WARN - misc entry 'd688' (d.bib): Invalid format '../20X4-21' of end date field 'date' - ignoring
+WARN - misc entry 'd689' (d.bib): Invalid format '20X4 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd691' (d.bib): Invalid format '1XXX-23-1T24:00:00%' of date field 'date' - ignoring
+WARN - misc entry 'd692' (d.bib): Invalid format '2004-W01' of date field 'urldate' - ignoring
+WARN - misc entry 'd693' (d.bib): Invalid format 'c.2004 ?/Y170000002?' of date field 'date' - ignoring
+WARN - misc entry 'd694' (d.bib): Invalid format '2004--XX-32' of date field 'origdate' - ignoring
+WARN - misc entry 'd695' (d.bib): Invalid format '20X4-12%/..' of date field 'date' - ignoring
+WARN - misc entry 'd696' (d.bib): Invalid format '2004-?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd698' (d.bib): Invalid format '12345 ?/200-1' of date field 'date' - ignoring
+WARN - misc entry 'd699' (d.bib): Invalid format 'circa 1900' of date field 'origdate' - ignoring
+WARN - misc entry 'd700' (d.bib): Invalid format 'Y170000002-12-28T14:34:00+05:00' of date field 'date' - ignoring
+WARN - misc entry 'd701' (d.bib): Invalid format '200~/-0001-21' of date field 'urldate' - ignoring
+WARN - misc entry 'd702' (d.bib): Invalid format '+2004-12 ?/1999-13%' of date field 'date' - ignoring
+WARN - misc entry 'd704' (d.bib): Invalid format '2004-41-31/y-12000%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd705' (d.bib): Invalid format '2004-2005' of date field 'date' - ignoring
+WARN - misc entry 'd706' (d.bib): Invalid format 'y-12000/..' of date field 'eventdate' - ignoring
+WARN - misc entry 'd707' (d.bib): Invalid format '-12-02~' of date field 'date' - ignoring
+WARN - misc entry 'd708' (d.bib): Invalid format '04-23 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd709' (d.bib): Invalid format '2004-W01' of date field 'urldate' - ignoring
+WARN - misc entry 'd711' (d.bib): Invalid format '-0001-00?/..' of date field 'date' - ignoring
+WARN - misc entry 'd712' (d.bib): Invalid format '20X4-1%' of date field 'date' - ignoring
+WARN - misc entry 'd713' (d.bib): Invalid format '/c.2004-12-29~' of end date field 'origdate' - ignoring
+WARN - misc entry 'd714' (d.bib): Invalid format 'May 2004' of date field 'date' - ignoring
+WARN - misc entry 'd715' (d.bib): Invalid format '2004-XX-01 ?' of date field 'date' - ignoring
+WARN - misc entry 'd716' (d.bib): Invalid format '[1999]' of date field 'eventdate' - ignoring
+WARN - misc entry 'd718' (d.bib): Invalid format '12345-41%/0099-01 ?' of date field 'date' - ignoring
+WARN - misc entry 'd719' (d.bib): Invalid format '12345-02%' of date field 'origdate' - ignoring
+WARN - misc entry 'd720' (d.bib): Invalid format '200-32-01' of date field 'origdate' - ignoring
+WARN - misc entry 'd721' (d.bib): Invalid format 'y-12000-00~' of date field 'urldate' - ignoring
+WARN - misc entry 'd722' (d.bib): Invalid format '2004--00-XX' of date field 'urldate' - ignoring
+WARN - misc entry 'd723' (d.bib): Invalid format '1-12/200-23-28' of date field 'urldate' - ignoring
+WARN - misc entry 'd724' (d.bib): Invalid format '+2004' of date field 'date' - ignoring
+WARN - misc entry 'd725' (d.bib): Invalid format '2004-123' of date field 'date' - ignoring
+WARN - misc entry 'd726' (d.bib): Invalid format '20X4~/20X4-24' of date field 'date' - ignoring
+WARN - misc entry 'd727' (d.bib): Invalid format '2004 /-0044-32-XXT14:34:00+05~' of date field 'origdate' - ignoring
+WARN - misc entry 'd728' (d.bib): Invalid format '2004--25?/' of date field 'date' - ignoring
+WARN - misc entry 'd729' (d.bib): Invalid format '0' of date field 'date' - ignoring
+WARN - misc entry 'd730' (d.bib): Invalid format '0099-25-31%' of date field 'date' - ignoring
+WARN - misc entry 'd731' (d.bib): Invalid format '20X4' of date field 'origdate' - ignoring
+WARN - misc entry 'd732' (d.bib): Invalid format '2004-1~/y-12000' of date field 'urldate' - ignoring
+WARN - misc entry 'd733' (d.bib): Invalid format '2004 -24 ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd734' (d.bib): Invalid format '20X4-22-31/1999?' of date field 'date' - ignoring
+WARN - misc entry 'd735' (d.bib): Invalid format '19XX-01-XX' of date field 'date' - ignoring
+WARN - misc entry 'd736' (d.bib): Invalid format '23.05.2004' of date field 'date' - ignoring
+WARN - misc entry 'd737' (d.bib): Invalid format 'c.2004-23?' of date field 'date' - ignoring
+WARN - misc entry 'd738' (d.bib): Invalid format 'XXXX/' of date field 'date' - ignoring
+WARN - misc entry 'd740' (d.bib): Invalid format '2004 -24/c.2004-31-01T14:34:00+05 ?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd741' (d.bib): Invalid format 'May 2004' of date field 'date' - ignoring
+WARN - misc entry 'd742' (d.bib): Invalid format 'y-12000~/XXXX-24-30?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd743' (d.bib): Invalid format 'c.2004-32' of date field 'urldate' - ignoring
+WARN - misc entry 'd744' (d.bib): Invalid format '1XXX-31' of date field 'eventdate' - ignoring
+WARN - misc entry 'd745' (d.bib): Invalid format '04-13-XX' of date field 'eventdate' - ignoring
+WARN - misc entry 'd746' (d.bib): Invalid format '../20X4-00-31' of end date field 'date' - ignoring
+WARN - misc entry 'd747' (d.bib): Invalid format '1XXX-31-30' of date field 'origdate' - ignoring
+WARN - misc entry 'd748' (d.bib): Invalid format '-0044-31-29T14:34:00' of date field 'date' - ignoring
+WARN - misc entry 'd749' (d.bib): Invalid format '2004-23-29T14~/200~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd750' (d.bib): Invalid format 'XXXX%' of date field 'urldate' - ignoring
+WARN - misc entry 'd751' (d.bib): Invalid format 'c.2004-25%/-12-00-1' of date field 'origdate' - ignoring
+WARN - misc entry 'd752' (d.bib): Invalid format '+2004-00-30~' of date field 'date' - ignoring
+WARN - misc entry 'd753' (d.bib): Invalid format '1XXX-12' of date field 'eventdate' - ignoring
+WARN - misc entry 'd755' (d.bib): Invalid format '2004 -XX~/' of date field 'urldate' - ignoring
+WARN - misc entry 'd756' (d.bib): Invalid format 'c.2004-25' of date field 'date' - ignoring
+WARN - misc entry 'd757' (d.bib): Invalid format '1-24 ?' of date field 'date' - ignoring
+WARN - misc entry 'd758' (d.bib): Invalid format '0099-25-32?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd759' (d.bib): Invalid format '0000-32-30%' of date field 'urldate' - ignoring
+WARN - misc entry 'd760' (d.bib): Invalid format '1999-25-00T14:34:00?' of date field 'date' - ignoring
+WARN - misc entry 'd761' (d.bib): Invalid format '2004-1 ?' of date field 'date' - ignoring
+WARN - misc entry 'd762' (d.bib): Invalid format '2004-W01' of date field 'date' - ignoring
+WARN - misc entry 'd763' (d.bib): Invalid format '1999/c.2004%' of end date field 'urldate' - ignoring
+WARN - misc entry 'd764' (d.bib): Invalid format '1-00-1%' of date field 'date' - ignoring
+WARN - misc entry 'd765' (d.bib): Invalid format '2004--41-29?' of date field 'urldate' - ignoring
+WARN - misc entry 'd766' (d.bib): Invalid format '٢٠٠٤-24/0000-1?' of end date field 'date' - ignoring
+WARN - misc entry 'd767' (d.bib): Invalid format '1XXX-1-1t14:34/04-32?' of date field 'date' - ignoring
+WARN - misc entry 'd768' (d.bib): Invalid format '04-24~' of date field 'date' - ignoring
+WARN - misc entry 'd770' (d.bib): Invalid format '0099-13?/' of date field 'origdate' - ignoring
+WARN - misc entry 'd771' (d.bib): Invalid format '+2004~' of date field 'date' - ignoring
+WARN - misc entry 'd773' (d.bib): Invalid format 'y-12000' of date field 'date' - ignoring
+WARN - misc entry 'd774' (d.bib): Invalid format '2004-1~' of date field 'origdate' - ignoring
+WARN - misc entry 'd776' (d.bib): Invalid format '/-12-1-XXT14:34:60 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd777' (d.bib): Invalid format '2004-23-31/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd778' (d.bib): Invalid format '1999?/XXXX-23-1' of end date field 'date' - ignoring
+WARN - misc entry 'd779' (d.bib): Invalid format '2004--2005' of date field 'date' - ignoring
+WARN - misc entry 'd780' (d.bib): Invalid format '+2004%' of date field 'origdate' - ignoring
+WARN - misc entry 'd781' (d.bib): Invalid format 'Y170000002-22-30T14:34:00Z' of date field 'date' - ignoring
+WARN - misc entry 'd782' (d.bib): Invalid format '2004-05-23 14:34' of date field 'date' - ignoring
+WARN - misc entry 'd784' (d.bib): Invalid format '200-24-32~/' of date field 'eventdate' - ignoring
+WARN - misc entry 'd785' (d.bib): Invalid format '1-02' of date field 'date' - ignoring
+WARN - misc entry 'd787' (d.bib): Invalid format '1XXX-40-28T14:34:00Z?' of date field 'origdate' - ignoring
+WARN - misc entry 'd788' (d.bib): Invalid format 'y-12000-24%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd789' (d.bib): Invalid format '2004-?' of date field 'urldate' - ignoring
+WARN - misc entry 'd790' (d.bib): Invalid format 'May 2004' of date field 'date' - ignoring
+WARN - misc entry 'd791' (d.bib): Invalid format '1XXX/2004--21-32T25:00%' of date field 'date' - ignoring
+WARN - misc entry 'd793' (d.bib): Invalid format 'XXXX-23-XXT14:34?/' of date field 'date' - ignoring
+WARN - misc entry 'd794' (d.bib): Invalid format 'XXXX-23-XXt14:34/2004--24-29%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd795' (d.bib): Invalid format 'y-12000-00-31/..' of date field 'urldate' - ignoring
+WARN - misc entry 'd797' (d.bib): Invalid format '/Y170000002-41-31' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd798' (d.bib): Invalid format '-0001-31%/XXXX ?' of end date field 'date' - ignoring
+WARN - misc entry 'd799' (d.bib): Invalid format 'y-12000' of date field 'urldate' - ignoring
+WARN - misc entry 'd800' (d.bib): Invalid format '-12-00-31T14:34:00Z~' of date field 'date' - ignoring
+WARN - misc entry 'd801' (d.bib): Invalid format '12345-01/Y170000002~' of date field 'origdate' - ignoring
+WARN - misc entry 'd802' (d.bib): Invalid format 'y-12000-01-01~/' of date field 'date' - ignoring
+WARN - misc entry 'd803' (d.bib): Invalid format 'Y170000002-25%' of date field 'urldate' - ignoring
+WARN - misc entry 'd805' (d.bib): Invalid format '200%/20X4-22 ?' of date field 'date' - ignoring
+WARN - misc entry 'd807' (d.bib): Invalid format '0000%/200%' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd809' (d.bib): Invalid format '2004-40-00T14:34:00Z/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd810' (d.bib): Invalid format '-0001-1-31T14:34:00+05:00' of date field 'eventdate' - ignoring
+WARN - misc entry 'd812' (d.bib): Invalid format '2004-2005' of date field 'origdate' - ignoring
+WARN - misc entry 'd813' (d.bib): Invalid format 'y-12000-21-1T24:00:00' of date field 'urldate' - ignoring
+WARN - misc entry 'd814' (d.bib): Invalid format '１９９９-31-29T23:59:59-12:00/ 2004-22-1T25:00?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd815' (d.bib): Invalid format 'y-12000~' of date field 'urldate' - ignoring
+WARN - misc entry 'd816' (d.bib): Invalid format '19XX-22-29/12345-22~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd817' (d.bib): Invalid format '１９９９-31-XXT23:59:59-12:00~' of date field 'date' - ignoring
+WARN - misc entry 'd818' (d.bib): Invalid format '2004 -00-1T14:34~/..' of date field 'date' - ignoring
+WARN - misc entry 'd819' (d.bib): Invalid format '1XXX~' of date field 'origdate' - ignoring
+WARN - misc entry 'd820' (d.bib): Invalid format 'May 2004' of date field 'date' - ignoring
+WARN - misc entry 'd821' (d.bib): Invalid format '04/-12-31' of date field 'urldate' - ignoring
+WARN - misc entry 'd822' (d.bib): Invalid format '200-41-29' of date field 'date' - ignoring
+WARN - misc entry 'd824' (d.bib): Invalid format '-0044-1~' of date field 'urldate' - ignoring
+WARN - misc entry 'd825' (d.bib): Invalid format 'XXXX?/' of date field 'date' - ignoring
+WARN - misc entry 'd826' (d.bib): Invalid format '2004-%' of date field 'date' - ignoring
+WARN - misc entry 'd827' (d.bib): Invalid format '1XXX ?/' of date field 'eventdate' - ignoring
+WARN - misc entry 'd830' (d.bib): Invalid format 'c.2004-XX-1' of date field 'date' - ignoring
+WARN - misc entry 'd831' (d.bib): Invalid format '20X4-12/' of date field 'urldate' - ignoring
+WARN - misc entry 'd832' (d.bib): Invalid format '2004.05.23' of date field 'urldate' - ignoring
+WARN - misc entry 'd833' (d.bib): Invalid format '0099-00-30%' of date field 'date' - ignoring
+WARN - misc entry 'd834' (d.bib): Invalid format '../04-02-30T14:34:60%' of end date field 'date' - ignoring
+WARN - misc entry 'd835' (d.bib): Invalid format 'Y170000002-XX-28~/-12-40~' of date field 'origdate' - ignoring
+WARN - misc entry 'd837' (d.bib): Invalid format '20X4' of date field 'date' - ignoring
+WARN - misc entry 'd838' (d.bib): Invalid format '1-02-29' of date field 'date' - ignoring
+WARN - misc entry 'd839' (d.bib): Invalid format '2004-123' of date field 'origdate' - ignoring
+WARN - misc entry 'd840' (d.bib): Invalid format '200-25-29/' of date field 'date' - ignoring
+WARN - misc entry 'd841' (d.bib): Invalid format '-0001-24-1' of date field 'origdate' - ignoring
+WARN - misc entry 'd842' (d.bib): Invalid format 'c.2004-12' of date field 'date' - ignoring
+WARN - misc entry 'd843' (d.bib): Invalid format '٢٠٠٤~/0000-32-00' of end date field 'origdate' - ignoring
+WARN - misc entry 'd844' (d.bib): Invalid format '12345-32/' of date field 'urldate' - ignoring
+WARN - misc entry 'd845' (d.bib): Invalid format '04-31-32T14:34:00.123?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd846' (d.bib): Invalid format '200-02/' of date field 'date' - ignoring
+WARN - misc entry 'd847' (d.bib): Invalid format '12345-1-30?' of date field 'origdate' - ignoring
+WARN - misc entry 'd848' (d.bib): Invalid format '0099-31-01/2004--XX~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd850' (d.bib): Invalid format '٢٠٠٤-31-01%/Y170000002~' of date field 'eventdate' - ignoring
+WARN - misc entry 'd851' (d.bib): Invalid format '../-12 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd853' (d.bib): Invalid format '200' of date field 'urldate' - ignoring
+WARN - misc entry 'd854' (d.bib): Invalid format '/+2004-24-1%' of end date field 'eventdate' - ignoring
+WARN - misc entry 'd856' (d.bib): Invalid format '20X4-23-01 ?/1-31-29' of date field 'date' - ignoring
+WARN - misc entry 'd857' (d.bib): Invalid format '0099-13-30/1999-32-00T14:34:00.123?' of date field 'date' - ignoring
+WARN - misc entry 'd858' (d.bib): Invalid format '0000/200-31' of end date field 'urldate' - ignoring
+WARN - misc entry 'd860' (d.bib): Invalid format '2004- ?' of date field 'origdate' - ignoring
+WARN - misc entry 'd861' (d.bib): Invalid format '2004 -XX-31 ?' of date field 'date' - ignoring
+WARN - misc entry 'd862' (d.bib): Invalid format '2004-21-00%' of date field 'eventdate' - ignoring
+WARN - misc entry 'd863' (d.bib): Invalid format '12345~/0000' of date field 'date' - ignoring
+WARN - misc entry 'd864' (d.bib): Invalid format '2004 -41 ?' of date field 'date' - ignoring
+WARN - misc entry 'd866' (d.bib): Invalid format '../1999-40-31' of end date field 'date' - ignoring
+WARN - misc entry 'd868' (d.bib): Invalid format '+2004~/1-32-29?' of date field 'eventdate' - ignoring
+WARN - misc entry 'd870' (d.bib): Invalid format '+2004/..' of date field 'eventdate' - ignoring
+WARN - misc entry 'd871' (d.bib): Invalid format '/1 ?' of end date field 'date' - ignoring
+WARN - misc entry 'd873' (d.bib): Invalid format 'May 2004' of date field 'eventdate' - ignoring
+WARN - misc entry 'd874' (d.bib): Invalid format '+2004-02-28T14:34:60 ?' of date field 'date' - ignoring
+WARN - misc entry 'd875' (d.bib): Invalid format '200 ?/..' of date field 'origdate' - ignoring
+WARN - misc entry 'd876' (d.bib): Invalid format '+2004/XXXX-23' of date field 'date' - ignoring
+WARN - misc entry 'd878' (d.bib): Invalid format '-0044-13-28T14:34:00+05' of date field 'eventdate' - ignoring
+WARN - misc entry 'd880' (d.bib): Invalid format '200-02-32t14:34?' of date field 'date' - ignoring
+WARN - misc entry 'd881' (d.bib): Invalid format '1~' of date field 'urldate' - ignoring
+WARN - misc entry 'd882' (d.bib): Invalid format '04-22?' of date field 'date' - ignoring
+WARN - misc entry 'd883' (d.bib): Invalid format '+2004-21 ?' of date field 'date' - ignoring
+WARN - misc entry 'd884' (d.bib): Invalid format '2004-13-31' of date field 'eventdate' - ignoring
+WARN - misc entry 'd885' (d.bib): Invalid format '-12/200-12-30?' of date field 'urldate' - ignoring
+WARN - misc entry 'd886' (d.bib): Invalid format '٢٠٠٤-23-30?' of date field 'urldate' - ignoring
+WARN - misc entry 'd889' (d.bib): Invalid format '1XXX-41-28?' of date field 'date' - ignoring
+WARN - misc entry 'd890' (d.bib): Invalid format '-0044-22-28' of date field 'date' - ignoring
+WARN - misc entry 'd891' (d.bib): Invalid format '1999-00-1%/0000-41-30?' of date field 'date' - ignoring
+WARN - misc entry 'd893' (d.bib): Invalid format '2004 -32 ?' of date field 'date' - ignoring
+WARN - misc entry 'd894' (d.bib): Invalid format '200%/Y170000002-40-01 ?' of date field 'urldate' - ignoring
+WARN - misc entry 'd895' (d.bib): Invalid format '1XXX' of date field 'urldate' - ignoring
+WARN - misc entry 'd896' (d.bib): Invalid format '2004 -XX-00 ?' of date field 'date' - ignoring
+WARN - misc entry 'd899' (d.bib): Invalid format '0' of date field 'date' - ignoring

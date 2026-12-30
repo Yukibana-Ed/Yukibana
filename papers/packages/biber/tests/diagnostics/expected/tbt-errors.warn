@@ -1,0 +1,4 @@
+ERROR - BibTeX subsystem: test.bib, line 24, syntax error: found "{No equals sign}", expected "="
+WARN - Name in key 'emptyname' is empty (probably consecutive 'and'): skipping entry 'emptyname'
+WARN - Name ", M.F." in key 'nofamily' has no family part: skipping entry 'nofamily'
+WARN - BibTeX subsystem: test.bib, line 12, warning: undefined macro "nosuchmacro"

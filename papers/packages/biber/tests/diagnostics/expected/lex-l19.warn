@@ -1,0 +1,2 @@
+ERROR - BibTeX subsystem: test.bib, line 1, syntax error: found "{", expected name (entry type, key, field, or macro name)
+WARN - BibTeX subsystem: test.bib, line 1, warning: "{" in strange place -- should get a syntax error

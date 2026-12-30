@@ -1,0 +1,8 @@
+ERROR - Circular inheritance between 'd'<->'e'
+WARN - Entry 'c' references XDATA entry 'missingxd' which does not exist, not resolving (section 0)
+WARN - I didn't find a database entry for crossref 'X2' in entry 'x1' - ignoring (section 0)
+WARN - I didn't find a database entry for crossref 'missingparent' in entry 'a' - ignoring (section 0)
+WARN - I didn't find a database entry for related entry 'nosuchrel' in entry 'f' - ignoring (section 0)
+WARN - I didn't find a database entry for static set member 'nosuchmember' in entry 'g' - ignoring (section 0)
+WARN - I didn't find a database entry for xdata entry 'missingxd' in entry 'c' - ignoring (section 0)
+WARN - I didn't find a database entry for xref 'missingx' in entry 'b' - ignoring (section 0)

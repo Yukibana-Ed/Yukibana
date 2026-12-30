@@ -1,0 +1,2 @@
+ERROR - BibTeX subsystem: <TMP>, line 8, syntax error: found "s2", expected end of entry ("}" or ")") (skipping to next "@")
+WARN - Entry d1 does not parse correctly

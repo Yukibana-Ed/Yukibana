@@ -1,0 +1,6 @@
+WARN - Name in key 'a' is empty (probably consecutive 'and'): skipping entry 'a'
+WARN - Name ", John" in key 'x2' has no family part: skipping entry 'x2'
+WARN - BibTeX subsystem: test.bib, line 4, warning: 18 characters of junk seen at toplevel
+WARN - BibTeX subsystem: test.bib, line 1, name 2, warning: empty name
+WARN - BibTeX subsystem: test.bib, line 2, name 1, warning: comma(s) at end of name (removing)
+WARN - BibTeX subsystem: test.bib, line 5, name 1, warning: name has no last name

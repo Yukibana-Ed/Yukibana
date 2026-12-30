@@ -1,0 +1,2 @@
+ERROR - BibTeX subsystem: test.bib, line 7, error: unbalanced braces: too many }'s
+WARN - BibTeX subsystem: test.bib, line 6, warning: possible runaway string started at line 1

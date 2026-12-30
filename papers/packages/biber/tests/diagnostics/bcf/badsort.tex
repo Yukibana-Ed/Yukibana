@@ -1,0 +1,8 @@
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=mysort]{biblatex}
+\DeclareSortingTemplate{mysort}{\sort{\field{yearr}}\sort{\field{date}\field{year}}\sort{\field{title}}}
+\addbibresource{test.bib}
+\begin{document}
+\nocite{*}
+\printbibliography
+\end{document}

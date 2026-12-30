@@ -1,0 +1,3 @@
+ERROR - BibTeX subsystem: test.bib, line 3, syntax error: found "with", expected ","
+WARN - Invalid or undefined BibTeX entry key in file 'test.bib', skipping ...
+WARN - Possible typo (case mismatch) between citation and datasource keys: 'A' and 'a' in file 'test.bib'

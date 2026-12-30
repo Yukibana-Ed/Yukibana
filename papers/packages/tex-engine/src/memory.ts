@@ -6,18 +6,38 @@
  *
  *  Which pages a run wrote is known from the module itself: the build rewrites it so that every write first sets a
  *  byte in a table (`inc_dirty`, one byte per page; `src/dirty.mjs` of the pdftex-wasm package). A mark on page p
- *  stands for p and p + 1, since a write of a few bytes may reach into the next page. */
+ *  stands for p and p + 1, since a write of a few bytes may reach into the next page.
+ *
+ *  A page that changed in a few words only is kept as those words over the page it was before (a delta), which holds
+ *  a tenth of a page's bytes or less for most pages a TeX engine writes between two snapshots: so many more snapshots
+ *  fit a budget. A chain of deltas is at most `DEPTH` long. */
 
 /** Bytes of a page: the unit of sharing between images. */
 export const PAGE = 4096;
 const WORDS = PAGE / 4;
 const WASM_PAGE = 65536;
+/** Words of a page that a store marked on the page before it may reach: a store writes at most 16 bytes. */
+const SPILL = 4;
 /** Pages of a chunk: an image is a list of chunks, so that images also share the tables of what did not change. */
 const CHUNK = 256;
 /** Bytes of the module's write-tracking table: a page of 4 KiB per byte, for a memory of at most 1 GiB. */
 const TABLE = 1 << 18;
 
-type Page = Uint32Array;
+/** How many deltas a page may be over a whole page at most. */
+const DEPTH = 8;
+/** A page that differs from `base` in the words at `at`, which have `values`. Immutable. */
+interface Delta {
+    readonly base: Page;
+    readonly at: Uint16Array;
+    readonly values: Uint32Array;
+    readonly depth: number;
+}
+/** The most words a delta has: beyond, the page is kept whole (a delta of more would hold about as much, and cost
+ *  more to put back). */
+const MOST = WORDS / 4;
+/** Bytes a delta holds beyond its words, as counted against a budget. */
+const DELTA_OVERHEAD = 64;
+type Page = Uint32Array | Delta;
 type Chunk = readonly Page[];
 const ZERO: Page = new Uint32Array(WORDS);
 const ZERO_CHUNK: Chunk = Array.from({ length: CHUNK }, () => ZERO);
@@ -71,6 +91,8 @@ export class Machine {
     readonly #module: WebAssembly.Module;
     readonly #verify: boolean;
     #owner: unknown = null;
+    /** What the owner does before another takes the machine: capture the state it has not captured yet. */
+    #leaving: (() => void) | null = null;
     #host: HostImports | null = null;
     #exports: EngineExports | null = null;
     /** The image the memory equals, except in the pages marked written since. */
@@ -81,6 +103,8 @@ export class Machine {
     #all = true;
     #sp = 0;
     #table = 0;
+    /** A page's room, to put a delta's page together in. */
+    readonly #scratch = new Uint32Array(WORDS);
 
     /** A machine for `module`, the engine with write tracking. With `verify`, every capture and restore also checks
      *  the whole memory against what the marks say, which finds a write the module did not mark (slow: for tests). */
@@ -129,8 +153,23 @@ export class Machine {
         return x;
     }
 
+    /** Has `leave` called before anyone but `owner` next calls `start` or `restore` (while the memory is still as
+     *  `owner` left it), once; a later call replaces it. Precondition: `owner` owns the machine. */
+    beforeLeaving(owner: unknown, leave: () => void): void {
+        if (owner !== this.#owner) throw new Error('only the owner of the machine can say what to do before it is left');
+        this.#leaving = leave;
+    }
+
+    /** Calls what the owner asked to be called before another takes the machine, when `owner` is another. */
+    #takenBy(owner: unknown): void {
+        const leave = this.#leaving;
+        this.#leaving = null;
+        if (leave !== null && owner !== this.#owner) leave();
+    }
+
     /** Makes the memory a new module's, for a run from its start, with `host` answering its imports. */
     start(owner: unknown, host: HostImports): void {
+        this.#takenBy(owner);
         this.#owner = owner;
         this.#host = host;
         this.#instantiate();
@@ -149,8 +188,9 @@ export class Machine {
         return p >= t && p < t + TABLE / PAGE;
     }
 
-    /** The pages below `pages` that may differ from `#base`, ascending, and clears the marks. */
-    #written(pages: number): number[] {
+    /** The pages below `pages` that may differ from `#base`, ascending, and clears the marks. A page in `spill` was not
+     *  marked itself, only the page before it: at most its first `SPILL` words may differ. */
+    #written(pages: number, spill?: Set<number>): number[] {
         const buffer = this.exports.memory.buffer;
         const out: number[] = [];
         if (this.#all) {
@@ -163,8 +203,14 @@ export class Machine {
                 if (words[i] === 0) continue;
                 for (let p = i * 4; p < i * 4 + 4; p++) {
                     if (table[p] === 0) continue;
-                    if (p > last && !this.#tracking(p)) out.push(p);
-                    if (p + 1 < pages && !this.#tracking(p + 1)) out.push(p + 1);
+                    if (p > last && !this.#tracking(p)) {
+                        out.push(p);
+                        spill?.delete(p);
+                    }
+                    if (p + 1 < pages && !this.#tracking(p + 1)) {
+                        out.push(p + 1);
+                        if (table[p + 1] === 0) spill?.add(p + 1);
+                    }
                     last = p + 1;
                 }
             }
@@ -195,7 +241,7 @@ export class Machine {
         if (!this.#verify) return;
         const memory = new Uint32Array(this.exports.memory.buffer);
         for (let p = 0; p < memory.length / WORDS; p++) {
-            if (!this.#tracking(p) && !same(memory, p, this.#basePage(p))) throw new Error(`${what}: page ${p} was written without a mark`);
+            if (!this.#tracking(p) && !same(memory, p, whole(this.#basePage(p), this.#scratch))) throw new Error(`${what}: page ${p} was written without a mark`);
         }
     }
 
@@ -204,9 +250,29 @@ export class Machine {
         const t0 = performance.now();
         const memory = new Uint32Array(this.exports.memory.buffer);
         const size = memory.byteLength;
-        for (const p of this.#written(size / PAGE)) {
-            if (same(memory, p, this.#basePage(p))) continue;
-            this.#setBasePage(p, zero(memory, p) ? ZERO : memory.slice(p * WORDS, (p + 1) * WORDS));
+        const at = new Uint16Array(MOST);
+        const spill = new Set<number>();
+        for (const p of this.#written(size / PAGE, spill)) {
+            const before = this.#basePage(p);
+            const end = spill.has(p) ? SPILL : WORDS;
+            const old = end === WORDS ? whole(before, this.#scratch) : head(before, this.#scratch);
+            const o = p * WORDS;
+            // The words that differ, while few enough for a delta.
+            let n = 0;
+            let i = 0;
+            for (; i < end; i++) {
+                if (memory[o + i] === old[i]) continue;
+                if (n === MOST) break;
+                at[n++] = i;
+            }
+            if (n === 0) continue;
+            let page: Page;
+            if (i === end && (before instanceof Uint32Array || before.depth < DEPTH)) {
+                const values = new Uint32Array(n);
+                for (let k = 0; k < n; k++) values[k] = memory[o + (at[k] ?? 0)] ?? 0;
+                page = { base: before, at: at.slice(0, n), values, depth: before instanceof Uint32Array ? 1 : before.depth + 1 };
+            } else page = zero(memory, p) ? ZERO : memory.slice(o, o + WORDS);
+            this.#setBasePage(p, page);
             this.stats.pagesCopied++;
         }
         while (this.#base.length < size / PAGE / CHUNK) this.#base.push(ZERO_CHUNK);
@@ -220,6 +286,7 @@ export class Machine {
     /** Makes the memory equal to `image`, with `host` answering the module's imports from now on. Pages the memory has
      *  beyond the image's size become zero, as they are in a memory that has just grown. */
     restore(owner: unknown, host: HostImports, image: MemoryImage): void {
+        this.#takenBy(owner);
         const t0 = performance.now();
         this.#owner = owner;
         this.#host = host;
@@ -229,7 +296,7 @@ export class Machine {
         const pages = memory.length / WORDS;
         const want = (p: number): Page => image.chunks[(p / CHUNK) | 0]?.[p % CHUNK] ?? ZERO;
         const put = (p: number): void => {
-            memory.set(want(p), p * WORDS);
+            write(memory, p * WORDS, want(p));
             this.stats.pagesRestored++;
         };
         // What ran since the last capture or restore is undone, and what the two images do not share is written.
@@ -251,7 +318,49 @@ export class Machine {
     }
 }
 
-function same(memory: Uint32Array, p: number, page: Page): boolean {
+/** The words of `page`: itself when it is whole, else put together in `room`. */
+function whole(page: Page, room: Uint32Array): Uint32Array {
+    if (page instanceof Uint32Array) return page;
+    write(room, 0, page);
+    return room;
+}
+
+/** The first `SPILL` words of `page` in `room`'s first words (the rest of `room` is left as it was). */
+function head(page: Page, room: Uint32Array): Uint32Array {
+    for (let i = 0; i < SPILL; i++) room[i] = wordOf(page, i);
+    return room;
+}
+
+/** Word `i` of `page`. */
+function wordOf(page: Page, i: number): number {
+    for (let p: Page = page; ;) {
+        if (p instanceof Uint32Array) return p[i] ?? 0;
+        // The words of a delta ascend.
+        const { at } = p;
+        let lo = 0;
+        let hi = at.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if ((at[mid] ?? 0) < i) lo = mid + 1;
+            else hi = mid;
+        }
+        if (at[lo] === i) return p.values[lo] ?? 0;
+        p = p.base;
+    }
+}
+
+/** Writes the words of `page` into `into` at `offset`. */
+function write(into: Uint32Array, offset: number, page: Page): void {
+    if (page instanceof Uint32Array) {
+        into.set(page, offset);
+        return;
+    }
+    write(into, offset, page.base);
+    const { at, values } = page;
+    for (let k = 0; k < at.length; k++) into[offset + (at[k] ?? 0)] = values[k] ?? 0;
+}
+
+function same(memory: Uint32Array, p: number, page: Uint32Array): boolean {
     const at = p * WORDS;
     for (let i = 0; i < WORDS; i++) if (memory[at + i] !== page[i]) return false;
     return true;
@@ -263,16 +372,91 @@ function zero(memory: Uint32Array, p: number): boolean {
     return true;
 }
 
-/** Bytes held by `images` together, counting a page they share once. */
+/** Bytes a page holds, as counted against a budget. */
+function pageBytes(page: Page): number {
+    return page instanceof Uint32Array ? PAGE : page.at.byteLength + page.values.byteLength + DELTA_OVERHEAD;
+}
+
+/** Bytes held by `images` together, counting a page they share once, and the pages under a delta as held too. */
 export function heldBytes(images: Iterable<MemoryImage>): number {
     const seen = new Set<Page>();
     const chunks = new Set<Chunk>();
+    let bytes = 0;
     for (const image of images) {
         for (const chunk of image.chunks) {
             if (chunk === ZERO_CHUNK || chunks.has(chunk)) continue;
             chunks.add(chunk);
-            for (const page of chunk) if (page !== ZERO) seen.add(page);
+            for (let page: Page | null = chunk[0] ?? null, i = 0; i < chunk.length; page = chunk[++i] ?? null) {
+                // A delta, the page under it, and so on, until one already counted.
+                while (page !== null && page !== ZERO && !seen.has(page)) {
+                    seen.add(page);
+                    bytes += pageBytes(page);
+                    page = page instanceof Uint32Array ? null : page.base;
+                }
+            }
         }
     }
-    return seen.size * PAGE + chunks.size * CHUNK * 8;
+    return bytes + chunks.size * CHUNK * 8;
+}
+
+/** The bytes that a changing collection of images holds together, counted as `heldBytes` counts them, kept up to date
+ *  as images come and go: adding or taking away an image costs the chunks it does not share with the others, not
+ *  every page of every image (which `heldBytes` walks). An image may be added more than once, and is held until taken
+ *  away as many times. */
+export class Holding {
+    /** How many held images have each chunk. */
+    readonly #chunks = new Map<Chunk, number>();
+    /** How many held chunks and deltas refer to each page. */
+    readonly #pages = new Map<Page, number>();
+    #bytes = 0;
+
+    /** Equals `heldBytes` of the images held. */
+    get bytes(): number {
+        return this.#bytes + this.#chunks.size * CHUNK * 8;
+    }
+
+    add(image: MemoryImage): void {
+        for (const chunk of image.chunks) {
+            if (chunk === ZERO_CHUNK) continue;
+            const n = this.#chunks.get(chunk) ?? 0;
+            this.#chunks.set(chunk, n + 1);
+            if (n === 0) for (const page of chunk) this.#hold(page);
+        }
+    }
+
+    /** Takes away an image added before. Precondition: `image` is held. */
+    delete(image: MemoryImage): void {
+        for (const chunk of image.chunks) {
+            if (chunk === ZERO_CHUNK) continue;
+            const n = this.#chunks.get(chunk);
+            if (n === undefined) throw new Error('the image is not held');
+            if (n > 1) this.#chunks.set(chunk, n - 1);
+            else {
+                this.#chunks.delete(chunk);
+                for (const page of chunk) this.#release(page);
+            }
+        }
+    }
+
+    /** A reference to `page` more: when it is the first, the page's bytes count, and it refers to the page under it. */
+    #hold(page: Page): void {
+        for (let p: Page | null = page; p !== null && p !== ZERO; p = p instanceof Uint32Array ? null : p.base) {
+            const n = this.#pages.get(p) ?? 0;
+            this.#pages.set(p, n + 1);
+            if (n > 0) return;
+            this.#bytes += pageBytes(p);
+        }
+    }
+
+    #release(page: Page): void {
+        for (let p: Page | null = page; p !== null && p !== ZERO; p = p instanceof Uint32Array ? null : p.base) {
+            const n = this.#pages.get(p) ?? 0;
+            if (n > 1) {
+                this.#pages.set(p, n - 1);
+                return;
+            }
+            this.#pages.delete(p);
+            this.#bytes -= pageBytes(p);
+        }
+    }
 }

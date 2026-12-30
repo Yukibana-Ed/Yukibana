@@ -1,4 +1,5 @@
 import type { Engine, FileContents } from '@yukibana/papers-frame-protocol';
+import { bibliographyTool } from '@yukibana/papers-tex';
 import type { BusyTexRunner as Runner } from 'texlyre-busytex';
 import { ASSETS } from '#lib/asset-path.ts';
 import { COMMON_TL_FILES } from '#lib/tl-common.ts';
@@ -15,6 +16,10 @@ export interface BuildOutput {
     readonly failure?: string;
     /** The TeX Live files the engine fetched one at a time so far (our pdfTeX's), from TeX Live's root. */
     readonly fetched?: readonly string[];
+    /** Our pdfTeX's: the build's number among those of its engine, and how many of its first pages are those of the
+     *  build numbered one less, page for page (`LatexResult.same`). */
+    readonly serial?: number;
+    readonly same?: number;
 }
 
 /** Where the engine's files and the TeX Live store are served, on this origin. */
@@ -22,18 +27,6 @@ const ENGINE_BASE = `${ASSETS}/engine`;
 const TL_ENDPOINT = `${ASSETS}/tl/`;
 
 const DRIVERS = { pdflatex: 'pdftex_bibtex8', xelatex: 'xetex_bibtex8_dvipdfmx', lualatex: 'luahbtex_bibtex8' } as const;
-
-/** Which bibliography tool a project needs, read from its sources: biber for biblatex (unless `backend=bibtex`),
- *  BibTeX for `\bibliography{...}`, none otherwise. */
-export function bibliographyTool(sources: Iterable<string>): 'biber' | 'bibtex' | null {
-    let bibtex = false;
-    for (const s of sources) {
-        const m = /\\usepackage(\[[^\]]*\])?\{biblatex\}/.exec(s);
-        if (m !== null) return /backend\s*=\s*bibtex/.test(m[1] ?? '') ? 'bibtex' : 'biber';
-        if (/\\bibliography\{/.test(s)) bibtex = true;
-    }
-    return bibtex ? 'bibtex' : null;
-}
 
 /** Whether a second pass can change the output: cross-references, citations, a table of contents. */
 export function needsRerun(sources: Iterable<string>): boolean {

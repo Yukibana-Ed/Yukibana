@@ -1,0 +1,23 @@
+WARN - Overwriting field 'year' with year value from field 'date' for entry 'e05'
+WARN - legacy month field '{05}' in entry 'e08' is not an integer - this will probably not sort properly.
+WARN - legacy year field '-500' in entry 'e11' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2004/2005' in entry 'e07' is not an integer - this will probably not sort properly.
+WARN - legacy year field '2004a' in entry 'e09' is not an integer - this will probably not sort properly.
+WARN - legacy year field 'c. 2004' in entry 'e03' is not an integer - this will probably not sort properly.
+WARN - legacy year field '{2004}' in entry 'e08' is not an integer - this will probably not sort properly.
+WARN - misc entry 'd08' (d.bib): Invalid format '2004-05-23T14:34' of date field 'date' - ignoring
+WARN - misc entry 'd09' (d.bib): Invalid format '2004-05-23T14' of date field 'date' - ignoring
+WARN - misc entry 'd30' (d.bib): Invalid format '2004-13' of date field 'date' - ignoring
+WARN - misc entry 'd31' (d.bib): Invalid format '2004-02-30' of date field 'date' - ignoring
+WARN - misc entry 'd32' (d.bib): Invalid format '1999-1-1' of date field 'date' - ignoring
+WARN - misc entry 'd33' (d.bib): Invalid format 'abc' of date field 'date' - ignoring
+WARN - misc entry 'd34' (d.bib): Invalid format '2004-05-23T25:00:00' of date field 'date' - ignoring
+WARN - misc entry 'd35' (d.bib): Invalid format '2004-05-23T14:34:00.5' of date field 'date' - ignoring
+WARN - misc entry 'd36' (d.bib): Invalid format '1XXX' of date field 'date' - ignoring
+WARN - misc entry 'd41' (d.bib): Invalid format 'y-12000' of date field 'date' - ignoring
+WARN - misc entry 'd43' (d.bib): Invalid format '2004-05-23T14:34:00+05' of date field 'date' - ignoring
+WARN - misc entry 'd47' (d.bib): Invalid format '2004 /2005' of date field 'date' - ignoring
+WARN - misc entry 'd49' (d.bib): Invalid format '2004-1' of date field 'date' - ignoring
+WARN - misc entry 'e13' (d.bib): Invalid format '20040523' of date field 'date' - ignoring
+WARN - misc entry 'j04' (d.bib): Invalid format '1500-02-29' of date field 'date' - ignoring
+WARN - misc entry 'j09' (d.bib): Invalid format '1700-02-29' of date field 'date' - ignoring

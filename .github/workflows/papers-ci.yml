@@ -179,6 +179,68 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
+  # biber (packages/biber, a port of biber 2.24), with its own pinned Rust: its tests, its WebAssembly built from source
+  # (the module the Assets workflow uploads is built the same way), the module run through its C ABI twice in one session
+  # (scripts/wasm-smoke.mjs) on a document whose .bbl biber 2.24 itself wrote, and the TypeScript package over it.
+  biber:
+    name: biber
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm and Node.js
+        uses: ./.github/actions/papers-setup
+
+      - name: Install Rust
+        working-directory: papers/packages/biber
+        run: rustup toolchain install && cargo --version
+
+      - name: Cache Cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            papers/packages/biber/target/
+          key: papers-biber-${{ hashFiles('papers/packages/biber/Cargo.lock', 'papers/packages/biber/rust-toolchain.toml') }}
+
+      - name: Tests
+        working-directory: papers/packages/biber
+        run: cargo test --locked --profile test-opt
+
+      - name: Build the WebAssembly module
+        working-directory: papers/packages/biber
+        run: |
+          cargo build --locked --release --lib --target wasm32-unknown-unknown
+          ls -l target/wasm32-unknown-unknown/release/biber.wasm
+
+      - name: Smoke test
+        working-directory: papers/packages/biber
+        run: node scripts/wasm-smoke.mjs target/wasm32-unknown-unknown/release/biber.wasm tests/fixtures/repeat tests/fixtures/repeat/main.bbl
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --fetch-timeout 100000 --filter @yukibana/papers-biber --filter @yukibana/papers-tex-engine...
+
+      # BIBER_WASM makes a missing module fail instead of skip.
+      - name: Package tests
+        env:
+          BIBER_WASM: ${{ github.workspace }}/papers/packages/biber/target/wasm32-unknown-unknown/release/biber.wasm
+        run: |
+          pnpm --filter @yukibana/papers-biber run test
+          pnpm --filter @yukibana/papers-tex-engine run test
+
+      - name: Upload the module
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: papers-biber
+          path: papers/packages/biber/target/wasm32-unknown-unknown/release/biber.wasm
+          if-no-files-found: error
+          retention-days: 5
+
   # The core flows in Chromium, and a smoke test in Firefox, against the built app and content Workers (wrangler dev, workerd): typing in the
   # editor, a comment typed and sent, the theme switch, tooltips at every edge, the new-paper dialog.
   e2e:

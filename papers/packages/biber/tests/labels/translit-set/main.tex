@@ -1,0 +1,7 @@
+\documentclass{article}
+\usepackage{fontspec}
+
+\usepackage[backend=biber,style=authortitle,]{biblatex}
+\DeclareSortTranslit[book]{\translit[russian,greek]{setnames}{russian}{ALA-LC}\translit{*}{greek}{latin}}
+\addbibresource{tr-s.bib}
+\begin{document}\nocite{*}\printbibliography\end{document}

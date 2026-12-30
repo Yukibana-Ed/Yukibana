@@ -200,6 +200,9 @@ catalogs:
     '@yukibana/luatex-wasm':
       specifier: https://github.com/Yukibana-Ed/papers/releases/download/luatex-wasm-1.24.0-yb.1/luatex-wasm-1.24.0-yb.1.tgz
       version: https://github.com/Yukibana-Ed/papers/releases/download/luatex-wasm-1.24.0-yb.1/luatex-wasm-1.24.0-yb.1.tgz
+    '@yukibana/papers-biber':
+      specifier: workspace:*
+      version: workspace:*
     '@yukibana/papers-compiler':
       specifier: workspace:*
       version: workspace:*
@@ -606,6 +609,18 @@ importers:
         specifier: 'catalog:'
         version: 4.168.0(@cloudflare/workers-types@5.20261127.1)(@types/node@24.19.2)(vitest@5.1.2(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2)))
 
+  packages/biber:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2))
+
   packages/cli:
     devDependencies:
       '@modelcontextprotocol/sdk':
@@ -614,6 +629,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      '@yukibana/papers-biber':
+        specifier: 'catalog:'
+        version: link:../biber
       '@yukibana/papers-compiler':
         specifier: 'catalog:'
         version: link:../compiler
@@ -729,6 +747,9 @@ importers:
 
   packages/project:
     dependencies:
+      '@yukibana/papers-tex':
+        specifier: 'catalog:'
+        version: link:../tex
       smol-toml:
         specifier: 'catalog:'
         version: 1.9.1
@@ -813,6 +834,10 @@ importers:
         version: 5.1.2(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2))
 
   packages/tex-engine:
+    dependencies:
+      '@yukibana/papers-biber':
+        specifier: 'catalog:'
+        version: link:../biber
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

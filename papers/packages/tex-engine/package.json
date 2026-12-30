@@ -13,6 +13,9 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "oxlint --type-aware --deny-warnings"
   },
+  "dependencies": {
+    "@yukibana/papers-biber": "catalog:"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "@yukibana/pdftex-wasm": "catalog:",

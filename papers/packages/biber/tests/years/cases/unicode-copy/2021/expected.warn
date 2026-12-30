@@ -1,0 +1,6 @@
+ERROR - BibTeX subsystem: <TMP>, line 6, syntax error: found ""Ã¼"", expected end of entry ("}" or ")") (skipping to next "@")
+WARN - BibTeX subsystem: <TMP>, line 2, warning: 31 characters of junk seen at toplevel
+WARN - BibTeX subsystem: <TMP>, line 2, warning: undefined macro "Ã¼nd"
+WARN - BibTeX subsystem: <TMP>, line 4, warning: 16 characters of junk seen at toplevel
+WARN - BibTeX subsystem: <TMP>, line 4, warning: undefined macro "bÃ¤r"
+WARN - BibTeX subsystem: <TMP>, line 4, warning: undefined macro "bÃ¤r"

@@ -1,6 +1,8 @@
 /// <reference lib="webworker" />
 import { Latex, RemoteTree, treeWith, type Flavor, type Project, type Tree } from '@yukibana/papers-tex-engine';
 import type { FileContents } from '@yukibana/papers-frame-protocol';
+import { bibliographyTool } from '@yukibana/papers-tex';
+import { BIBER_MODULE, biberUrl } from '#lib/biber-assets.ts';
 import { FORMAT_FILE, FORMAT_PATH, pdftexUrl, TL_FILE_PATH, TL_FILE_TIME } from '#lib/pdftex-assets.ts';
 import { FONT_INDEX_FILE, FONT_INDEX_PATH, XE_FORMAT_FILE, XE_FORMAT_PATH, xetexUrl } from '#lib/xetex-assets.ts';
 import { FONT_NAMES_FILE, FONT_NAMES_PATH, LUA_FORMAT_FILE, LUA_FORMAT_PATH, LUAOTFLOAD_CONF, LUAOTFLOAD_CONF_PATH, luatexUrl } from '#lib/luatex-assets.ts';
@@ -231,6 +233,14 @@ async function fetchFlavor(flavor: Flavor, tree: RemoteTree): Promise<Flavored> 
 
 const flavors = new Map<Flavor, Promise<Flavored>>();
 
+/** biber's module, fetched for the first document that loads biblatex; null when it could not be loaded (such
+ *  documents then build without it, and their builds say so: `biberUnsupported`). */
+let biberModule: Promise<WebAssembly.Module | null> | null = null;
+function loadBiber(): Promise<WebAssembly.Module | null> {
+    biberModule ??= compile(biberUrl(BIBER_MODULE)).catch(() => null);
+    return biberModule;
+}
+
 /** Loads the engine of `flavor`, once; a load that failed is tried again by the next build of that flavor. */
 function loadFlavor(flavor: Flavor, tree: RemoteTree): Promise<Flavored> {
     let loading = flavors.get(flavor);
@@ -253,11 +263,14 @@ let engine: Engine | null = null;
 /** The document being built, and the builder of each flavor, with the local day it was made on: a document's `\today`
  *  is that day. */
 let latex: Latex | null = null;
-const builders = new Map<Flavor, { readonly latex: Latex; readonly day: string }>();
+const builders = new Map<Flavor, { readonly latex: Latex; readonly day: string; readonly biber: boolean }>();
 /** The build the engine works on, and whether the frame still wants it. */
 let current = 0;
 let wanted = false;
 let working = false;
+/** How many passes were sent, and the builder and number (`LatexResult.serial`) of the one sent last. */
+let sent = 0;
+let lastSent: { readonly latex: Latex; readonly serial: number } | null = null;
 /** A build asked for before the engine was loaded. */
 let waiting: Extract<ToLatexWorker, { type: 'build' }> | null = null;
 
@@ -297,12 +310,20 @@ async function work(): Promise<void> {
             }
             const result = engineNow.result;
             if (finished && result !== null) {
+                const previous = lastSent;
+                lastSent = { latex: engineNow, serial: result.serial };
                 const pdf = result.pdf;
                 post(
                     {
                         type: 'pass',
                         id,
                         ok: result.ok,
+                        partial: result.partial,
+                        pages: result.pages,
+                        serial: ++sent,
+                        // Pages alike are counted from the builder's result before, which is what was sent last only
+                        // when this builder sent it.
+                        same: previous?.latex === engineNow && previous.serial === result.serial - 1 ? result.same : 0,
                         pdf,
                         synctex: result.synctex === null ? null : decoder.decode(result.synctex),
                         log: result.log || result.terminal,
@@ -310,6 +331,8 @@ async function work(): Promise<void> {
                         settled: result.settled,
                         ms: result.ms,
                         fetched: [...fetchedNow],
+                        biberMs: result.biberMs,
+                        biberUnsupported: result.biberUnsupported,
                     },
                     pdf === null ? [] : [pdf.buffer],
                 );
@@ -323,7 +346,7 @@ async function work(): Promise<void> {
 }
 
 /** The build the frame asked for last, while its files ahead (and LuaTeX) are awaited. */
-let preparing: { readonly id: number; readonly root: string; readonly flavor: Flavor } | null = null;
+let preparing: { readonly id: number; readonly root: string; readonly flavor: Flavor; readonly view: number | null } | null = null;
 /** Whether `start` is waiting for files ahead. */
 let starting = false;
 
@@ -334,7 +357,7 @@ function build(m: Extract<ToLatexWorker, { type: 'build' }>): void {
         waiting = { ...m, changes: [] };
         return;
     }
-    preparing = { id: m.id, root: m.root, flavor: m.flavor };
+    preparing = { id: m.id, root: m.root, flavor: m.flavor, view: m.view };
     // The engine may be at work on a text that is gone.
     wanted = false;
     if (!starting) void start(engine);
@@ -362,17 +385,22 @@ async function start(loaded: Engine): Promise<void> {
         }
         return;
     }
+    // A document that loads biblatex: biber, once (a builder made without it is made again with it).
+    const texts: string[] = [];
+    for (const [path, bytes] of sources) if (/\.(tex|sty|cls|ltx)$/i.test(path)) texts.push(decoder.decode(bytes));
+    const biber = bibliographyTool(texts) === 'biber' || biberModule !== null ? await loadBiber() : null;
     // A build asked for meanwhile is started by its own call.
     if (preparing !== asked) return;
     preparing = null;
     const today = new Date().toDateString();
     let builder = builders.get(asked.flavor);
-    if (builder === undefined || builder.day !== today) {
+    if (builder === undefined || builder.day !== today || (biber !== null && !builder.biber)) {
         const now = new Date();
         const made = new Latex({
             flavor: asked.flavor,
             engine: flavored.engine,
             bibtex: loaded.bibtex,
+            biber,
             tree: flavored.tree,
             program: flavored.program,
             format: flavored.format,
@@ -383,13 +411,14 @@ async function start(loaded: Engine): Promise<void> {
             // What fonts the builder of the day before worked out is good today.
             cache: builder?.latex.cache ?? flavored.cache,
         });
-        builder = { latex: made, day: today };
+        builder = { latex: made, day: today, biber: biber !== null };
         builders.set(asked.flavor, builder);
     }
     latex = builder.latex;
     current = asked.id;
     wanted = true;
     const project: Project = new Map(sources);
+    latex.watch(asked.view);
     latex.set(project, asked.root);
     void work();
 }

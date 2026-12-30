@@ -1,0 +1,53 @@
+\documentclass{article}
+\usepackage[style=numeric]{biblatex}
+\addbibresource{r.bib}
+\DeclareSourcemap{\maps[datatype=bibtex]{
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)00$}, replace=\regexp{\x{263A}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)01$}, replace=\regexp{\x41}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)02$}, replace=\regexp{\101}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)03$}, replace=\regexp{\e}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)04$}, replace=\regexp{\a}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)05$}, replace=\regexp{\r}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)06$}, replace=\regexp{\f}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)07$}, replace=\regexp{\0}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)08$}, replace=\regexp{\cA}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)09$}, replace=\regexp{\N{U+263A}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)10$}, replace=\regexp{a@b.com}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)11$}, replace=\regexp{\@x}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)12$}, replace=\regexp{\$1}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)13$}, replace=\regexp{$&}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)14$}, replace=\regexp{${1}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)15$}, replace=\regexp{$10}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)16$}, replace=\regexp{$1$2}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)17$}, replace=\regexp{\u\L$1}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)18$}, replace=\regexp{\U$1\E-$2}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)19$}, replace=\regexp{\Q$1.\E}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)20$}, replace=\regexp{$+}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)21$}, replace=\regexp{$`}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)22$}, replace=\regexp{$'}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)24$}, replace=\regexp{$1x}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)25$}, replace=\regexp{${1}0}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)27$}, replace=\regexp{$x[0]}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)28$}, replace=\regexp{$1[0]}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)29$}, replace=\regexp{$1{a}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)30$}, replace=\regexp{q"x}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)31$}, replace=\regexp{\"}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)32$}, replace=\regexp{\\\\textit{$1}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)33$}, replace=\regexp{\textit{$1}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)34$}, replace=\regexp{\newline}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)35$}, replace=\regexp{\lowercase}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)36$}, replace=\regexp{\\L$1}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)37$}, replace=\regexp{\l\U$1}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)38$}, replace=\regexp{$-[1]}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)39$}, replace=\regexp{$0}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)40$}, replace=\regexp{\u$1 \u$2}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)43$}, replace=\regexp{$1->[0]}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)44$}, replace=\regexp{$::x}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)45$}, replace=\regexp{\o{101}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)46$}, replace=\regexp{\x{}}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)47$}, replace=\regexp{$1\$}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)48$}, replace=\regexp{a\\}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)49$}, replace=\regexp{$}]}
+  \map{\step[fieldsource=note, match=\regexp{^(Hello)\s(World)50$}, replace=\regexp{end\\}]}
+}}
+\begin{document}\nocite{*}\printbibliography\end{document}

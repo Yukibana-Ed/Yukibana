@@ -1,0 +1,16 @@
+ERROR - Circular XDATA inheritance between 'x'<->'y'
+WARN - Possible typo (case mismatch) between citation and datasource keys: 'A' and 'a' in file 'test.bib'
+WARN - I didn't find a database entry for 'b' (section 0)
+WARN - I didn't find a database entry for 'c' (section 0)
+WARN - I didn't find a database entry for 'd' (section 0)
+WARN - I didn't find a database entry for 'e' (section 0)
+WARN - I didn't find a database entry for 'f' (section 0)
+WARN - I didn't find a database entry for 'g' (section 0)
+WARN - I didn't find a database entry for 'missing' (section 0)
+WARN - I didn't find a database entry for 'A' (section 0)
+WARN - I didn't find a database entry for 'Smith2020' (section 0)
+WARN - I didn't find a database entry for 'smith2020' (section 0)
+WARN - I didn't find a database entry for 'x1' (section 0)
+WARN - I didn't find a database entry for 'x2' (section 0)
+WARN - I didn't find a database entry for 'x3' (section 0)
+WARN - I didn't find a database entry for 'dup' (section 0)

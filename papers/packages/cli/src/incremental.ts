@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { parseLog, realFileInside, type Diagnostic } from '@yukibana/papers-compiler';
 import type { ProjectDocument } from '@yukibana/papers-project';
+import { BIBER_YEARS, biblatexVersion, texLiveYear } from '@yukibana/papers-biber';
 import { Latex } from '@yukibana/papers-tex-engine';
 import { DiskTree, keptFormat } from '@yukibana/papers-tex-engine/node';
 import type { Toolchain } from './toolchain.ts';
@@ -26,8 +27,11 @@ export interface IncrementalBuild {
     readonly pages: number;
     /** Errors first, then warnings, then box notes; paths are project paths. */
     readonly diagnostics: readonly Diagnostic[];
-    /** The programs that ran, in order: `pdflatex` once per pass, `bibtex` when BibTeX ran. */
+    /** The programs that ran, in order: `pdflatex` once per pass, `bibtex` when BibTeX ran, `biber` when biber did. */
     readonly steps: readonly string[];
+    /** Why the bibliography is not the one the document's biblatex asks for (see `LatexResult.biberUnsupported`): the
+     *  document is then to be built by the installation's own programs. Null otherwise. */
+    readonly unsupported: string | null;
     readonly ms: number;
 }
 
@@ -39,12 +43,26 @@ const FORMAT = '/format/pdflatex.fmt';
 /** Documents kept at most. */
 const KEEP = 2;
 
-/** Whether `doc` can be built incrementally with `toolchain`: pdfLaTeX, with BibTeX or no bibliography tool, no index
- *  tool and no shell escape, on a TeX Live installation. Anything else is built by the installation's own programs. */
-export function incrementalFits(doc: ProjectDocument, toolchain: Toolchain, shellEscape: boolean): boolean {
+/** The version of the biblatex of the TeX Live installation at `root` (`\abx@version` of its biblatex.sty, as `3.23`);
+ *  null when it has none. */
+export function installedBiblatex(root: string): string | null {
+    try {
+        return biblatexVersion(readFileSync(join(root, 'texmf-dist', 'tex', 'latex', 'biblatex', 'biblatex.sty'), 'latin1'));
+    } catch {
+        return null;
+    }
+}
+
+/** Whether `doc` can be built incrementally with `toolchain`: pdfLaTeX, with BibTeX, no bibliography tool or (when
+ *  `biber`, the module is there) biber on an installation whose biblatex is of a year biber is paired with
+ *  (`BIBER_YEARS`), no index tool and no shell escape, on a TeX Live installation. Anything else is built by the
+ *  installation's own programs, and so is a document whose control file turns out to be one biber cannot make the
+ *  bibliography of (`IncrementalBuild.unsupported`). */
+export function incrementalFits(doc: ProjectDocument, toolchain: Toolchain, shellEscape: boolean, biber = false): boolean {
+    const biblatex = doc.bibliography === 'biber' ? installedBiblatex(toolchain.root) : null;
     return (
         doc.engine === 'pdflatex' &&
-        doc.bibliography !== 'biber' &&
+        (doc.bibliography !== 'biber' || (biber && biblatex !== null && BIBER_YEARS.includes(texLiveYear(biblatex) ?? ''))) &&
         doc.index === 'none' &&
         !(doc.shellEscape && shellEscape) &&
         existsSync(join(toolchain.root, 'texmf-dist', 'web2c', 'texmf.cnf'))
@@ -54,12 +72,28 @@ export function incrementalFits(doc: ProjectDocument, toolchain: Toolchain, shel
 /** The folder with the engine's modules: `PAPERS_PDFTEX` when set, else the one beside the bundled program
  *  (`../native/pdftex` from `lib/`), else the installed `@yukibana/pdftex-wasm`; null when there is none. */
 export function engineFolder(): string | null {
+    // (biberFile, below, finds biber's module the same way.)
     const named = process.env['PAPERS_PDFTEX'];
     if (named !== undefined && named !== '') return named;
     const beside = fileURLToPath(new URL('../native/pdftex', import.meta.url));
     if (existsSync(join(beside, 'pdftex.wasm'))) return beside;
     try {
         return dirname(createRequire(import.meta.url).resolve('@yukibana/pdftex-wasm/package.json'));
+    } catch {
+        return null;
+    }
+}
+
+/** biber's module: `PAPERS_BIBER` when set, else the one beside the bundled program (`../native/biber/biber.wasm` from
+ *  `lib/`), else the release build of packages/biber; null when there is none. */
+export function biberFile(): string | null {
+    const named = process.env['PAPERS_BIBER'];
+    if (named !== undefined && named !== '') return existsSync(named) ? named : null;
+    const beside = fileURLToPath(new URL('../native/biber/biber.wasm', import.meta.url));
+    if (existsSync(beside)) return beside;
+    try {
+        const built = join(dirname(createRequire(import.meta.url).resolve('@yukibana/papers-biber/package.json')), 'target', 'wasm32-unknown-unknown', 'release', 'biber.wasm');
+        return existsSync(built) ? built : null;
     } catch {
         return null;
     }
@@ -77,6 +111,7 @@ export class IncrementalBuilds {
     readonly #cache: string;
     readonly #documents = new Map<string, Kept>();
     #modules: { readonly pdftex: WebAssembly.Module; readonly bytes: Uint8Array; readonly bibtex: WebAssembly.Module } | null = null;
+    #biber: WebAssembly.Module | null | undefined;
 
     /** Builds with the engine in the folder `engine` (`pdftex.wasm` and `bibtex8.wasm`, of the `@yukibana/pdftex-wasm`
      *  package), keeping what is made once per installation (its format) under the folder `cache`. */
@@ -88,6 +123,19 @@ export class IncrementalBuilds {
     /** Whether the engine's files are there. */
     get available(): boolean {
         return existsSync(join(this.#engine, 'pdftex.wasm')) && existsSync(join(this.#engine, 'bibtex8.wasm'));
+    }
+
+    /** Whether biber's module is there (`biberFile`). */
+    get biber(): boolean {
+        return this.#biberModule() !== null;
+    }
+
+    #biberModule(): WebAssembly.Module | null {
+        if (this.#biber === undefined) {
+            const file = biberFile();
+            this.#biber = file === null ? null : new WebAssembly.Module(readFileSync(file));
+        }
+        return this.#biber;
     }
 
     /** Builds `doc` from the files `paths` (project paths) of the folder `dir`, until no further pass would change
@@ -128,12 +176,16 @@ export class IncrementalBuilds {
         const { latex } = kept;
         latex.set(sources, doc.root);
         let bibtexLog = latex.result?.bibtexLog ?? null;
+        let biberMs = 0;
         step('pdflatex');
         while (latex.working) {
             if (!latex.work(Infinity)) continue;
             const log = latex.result?.bibtexLog ?? null;
             if (log !== bibtexLog) step('bibtex');
             bibtexLog = log;
+            const ms = latex.result?.biberMs ?? 0;
+            if (ms !== biberMs) step('biber');
+            biberMs = ms;
             if (latex.working) step('pdflatex');
         }
         const result = latex.result;
@@ -155,6 +207,7 @@ export class IncrementalBuilds {
             pages: summary.pages,
             diagnostics,
             steps,
+            unsupported: result.biberUnsupported,
             ms: performance.now() - started,
         };
     }
@@ -166,9 +219,10 @@ export class IncrementalBuilds {
 
     #kept(dir: string, doc: ProjectDocument, toolchain: Toolchain): Kept {
         const bibtex = doc.bibliography === 'bibtex';
+        const biber = doc.bibliography === 'biber' ? this.#biberModule() : null;
         const now = new Date();
         // The day is part of what a document is told (`\\today`): a document kept overnight starts again.
-        const key = `${dir}\n${doc.root}\n${toolchain.root}\n${bibtex}\n${now.toDateString()}`;
+        const key = `${dir}\n${doc.root}\n${toolchain.root}\n${doc.bibliography}\n${now.toDateString()}`;
         let kept = this.#documents.get(key);
         if (kept !== undefined) {
             // Used last, dropped last.
@@ -188,6 +242,7 @@ export class IncrementalBuilds {
             latex: new Latex({
                 engine: this.#modules.pdftex,
                 bibtex: bibtex ? this.#modules.bibtex : null,
+                biber,
                 tree: new DiskTree(new Map([...place, [FORMAT, format]]), mount),
                 program: PROGRAM,
                 format: FORMAT,
