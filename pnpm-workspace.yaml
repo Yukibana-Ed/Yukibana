@@ -54,8 +54,8 @@ catalog:
   '@playwright/test': 1.65.1
   '@supabase/ssr': 0.12.7
   '@supabase/supabase-js': 2.120.0
-  '@sveltejs/adapter-cloudflare': 9.0.1
-  '@sveltejs/kit': 3.4.1
+  '@sveltejs/adapter-cloudflare': 10.0.1
+  '@sveltejs/kit': 3.5.3
   '@sveltejs/vite-plugin-svelte': 7.3.3
   '@theia/ai-anthropic': 1.77.0
   '@theia/ai-chat': 1.77.0
@@ -140,11 +140,11 @@ catalog:
   shiki: 4.6.0
   squawk-cli: 2.74.0
   supabase: 3.4.0
-  svelte: 5.60.2
-  svelte-check: 4.7.9
+  svelte: 5.61.1
+  svelte-check: 4.8.1
   typescript: 7.0.2
   uuid: 14.0.3
-  vite: 8.4.1
+  vite: 8.4.4
   vitest: 5.1.2
   wrangler: 4.171.0
   ws: 8.23.0
